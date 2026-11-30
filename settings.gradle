@@ -1,0 +1,15 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+plugins {
+	// Downloads the JDK 23 toolchain from build.gradle when it isn't installed (e.g. in Codespaces)
+	id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}

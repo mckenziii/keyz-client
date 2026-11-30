@@ -1,0 +1,302 @@
+package free.minced.framework.interfaces;
+
+
+import free.minced.Minced;
+import free.minced.framework.animation.normal.Animation;
+import free.minced.framework.animation.normal.Easing;
+import free.minced.framework.color.ClientColors;
+import free.minced.framework.font.Fonts;
+import free.minced.framework.interfaces.impl.module.ModuleComponent;
+import free.minced.framework.interfaces.impl.panel.CategoryPanel;
+import free.minced.framework.interfaces.impl.window.AboutWindow;
+import free.minced.framework.render.DrawHandler;
+import free.minced.framework.render.GuiHandler;
+import free.minced.modules.Module;
+import free.minced.modules.api.ModuleCategory;
+import free.minced.modules.api.ModuleManager;
+import free.minced.modules.impl.display.ClickGUI;
+import free.minced.primary.IHolder;
+import lombok.Getter;
+import lombok.Setter;
+import net.minecraft.client.gui.Click;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.input.CharInput;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
+
+import java.awt.*;
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+
+/**
+ * Dropdown style ClickGUI: one draggable panel per category, every panel
+ * expands / collapses smoothly and modules open their settings inline.
+ */
+@Getter @Setter
+public class InterfaceScreen extends Screen implements IHolder {
+
+    public int dWheel;
+
+    private ClickGUI clickGUIModule;
+
+    private Animation alpha;
+
+    private AboutWindow aboutWindow;
+
+    private final ConcurrentLinkedQueue<ModuleComponent> moduleList = new ConcurrentLinkedQueue<>();
+
+    /** Panels in draw order, the last one is on top. */
+    private final List<CategoryPanel> panels = new ArrayList<>();
+
+    private boolean closing;
+
+    // title chip at the top of the screen
+    private float titleX, titleY, titleWidth, titleHeight;
+    private final Animation titleHover = new Animation(Easing.EASE_OUT_CUBIC, 150);
+
+    public InterfaceScreen() {
+        super(Text.of("ClickScreen"));
+    }
+
+    @Override
+    protected void init() {
+        this.clickGUIModule = Minced.getInstance().getModuleHandler().get(ClickGUI.class);
+
+        if (moduleList.isEmpty()) {
+            rebuildModules();
+        }
+        if (panels.isEmpty()) {
+            buildPanels();
+        }
+
+        for (CategoryPanel panel : panels) {
+            panel.init();
+            panel.clampToScreen();
+        }
+
+        this.alpha = new Animation(Easing.EASE_OUT_CUBIC, 200);
+        closing = false;
+
+        titleHeight = 16;
+        titleY = 6;
+
+        float windowWidth = 125;
+        float windowHeight = 155;
+        aboutWindow = new AboutWindow(sr.getScaledWidth().floatValue() / 2f - windowWidth / 2f, titleY + titleHeight + 6, windowWidth, windowHeight);
+        aboutWindow.init();
+
+        super.init();
+    }
+
+    private void buildPanels() {
+        panels.clear();
+
+        float screenWidth = sr.getScaledWidth().floatValue();
+        float gap = 8;
+        float panelWidth = CategoryPanel.WIDTH;
+        ModuleCategory[] categories = ModuleCategory.values();
+
+        int columns = Math.max(1, Math.min(categories.length, (int) ((screenWidth - 20 + gap) / (panelWidth + gap))));
+        float rowWidth = columns * panelWidth + (columns - 1) * gap;
+        float startX = (screenWidth - rowWidth) / 2f;
+        float startY = 32;
+
+        for (int i = 0; i < categories.length; i++) {
+            int column = i % columns;
+            int row = i / columns;
+            CategoryPanel panel = new CategoryPanel(categories[i],
+                    startX + column * (panelWidth + gap),
+                    startY + row * (CategoryPanel.HEADER_HEIGHT + 150));
+
+            for (ModuleComponent component : moduleList) {
+                if (component.getModule().getModuleCategory() == categories[i]) {
+                    panel.getModules().add(component);
+                }
+            }
+            panels.add(panel);
+        }
+    }
+
+    @Override
+    public void render(DrawContext ctx, int mouseX, int mouseY, float partialTick) {
+        alpha.run(closing ? 0 : 1);
+        float a = Math.max(0, Math.min(1, alpha.getValue()));
+
+        ctx.getMatrices().pushMatrix();
+
+        // slight dim behind the gui
+        DrawHandler.drawRect(ctx.getMatrices(), 0, 0, sr.getScaledWidth().floatValue(), sr.getScaledHeight().floatValue(),
+                new Color(0, 0, 0, (int) (90 * a)));
+
+        renderTitle(ctx, mouseX, mouseY, a);
+
+        // panels slide down slightly while fading in
+        float slide = (1 - a) * -8;
+        for (CategoryPanel panel : panels) {
+            panel.render(ctx, mouseX, mouseY, slide);
+        }
+
+        aboutWindow.render(ctx, mouseX, mouseY);
+
+        ctx.getMatrices().popMatrix();
+
+        if (closing && alpha.getValue() < 0.05) {
+            mc.setScreen(null);
+        }
+    }
+
+    private void renderTitle(DrawContext ctx, int mouseX, int mouseY, float a) {
+        String name = Minced.NAME;
+        String hint = "LMB toggle  •  RMB settings  •  MMB bind";
+
+        float nameWidth = Fonts.SEMI_15.getStringWidth(name);
+        float hintWidth = Fonts.SEMI_12.getStringWidth(hint);
+        float logoSize = 11;
+        titleWidth = 6 + logoSize + 5 + nameWidth + 8 + 1 + 8 + hintWidth + 8;
+        titleX = sr.getScaledWidth().floatValue() / 2f - titleWidth / 2f;
+
+        boolean hovering = GuiHandler.isHovered(titleX, titleY, titleWidth, titleHeight, mouseX, mouseY);
+        titleHover.run(hovering ? 1 : 0);
+        float hover = Math.max(0, Math.min(1, titleHover.getValue()));
+
+        Color bg = ClientColors.getBackgroundColor();
+        Color font = ClientColors.getFontColor();
+
+        DrawHandler.drawRound(ctx.getMatrices(), titleX - 0.75f, titleY - 0.75f, titleWidth + 1.5f, titleHeight + 1.5f, 5.5f,
+                withAlpha(ClientColors.getSecondaryBackgroundColor(), 200 * a));
+        DrawHandler.drawRound(ctx.getMatrices(), titleX, titleY, titleWidth, titleHeight, 5,
+                withAlpha(bg, 240 * a));
+        if (hover > 0.01f) {
+            DrawHandler.drawRound(ctx.getMatrices(), titleX, titleY, titleWidth, titleHeight, 5, withAlpha(font, 10 * hover * a));
+        }
+
+        if (a > 0.05f) {
+            try {
+                free.minced.framework.render2.Render2D.texture(free.minced.systems.SharedClass.LOGO_LOCATION,
+                        titleX + 6, titleY + (titleHeight - logoSize) / 2f, logoSize, logoSize, 1.0f, logoSize / 2f,
+                        new Color(255, 255, 255, (int) (255 * a)).getRGB());
+            } catch (RuntimeException ignored) {
+                // logo is purely decorative
+            }
+            float textX = titleX + 6 + logoSize + 5;
+            Fonts.SEMI_15.drawGradientString(ctx.getMatrices(), name, textX, titleY + 5.5f, 10);
+            float sepX = textX + nameWidth + 8;
+            DrawHandler.drawRect(ctx.getMatrices(), sepX, titleY + 4, 1, titleHeight - 8, withAlpha(font, 40 * a));
+            Fonts.SEMI_12.drawString(ctx.getMatrices(), hint, sepX + 9, titleY + 6.5f, withAlpha(font, 120 * a).getRGB());
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(Click click, boolean doubled) {
+        double mx = click.x(), my = click.y();
+        int button = click.button();
+
+        // about window sits on top of everything
+        if (aboutWindow.isDisplayingElement()) {
+            aboutWindow.mouseClicked(mx, my, button);
+            if (GuiHandler.isHovered(aboutWindow.getX(), aboutWindow.getY(), aboutWindow.getWidth(), aboutWindow.getHeight(), mx, my)) {
+                return true;
+            }
+        }
+
+        if (GuiHandler.isHovered(titleX, titleY, titleWidth, titleHeight, mx, my) && button == 0) {
+            aboutWindow.setDisplayingElement(!aboutWindow.isDisplayingElement());
+            return true;
+        }
+
+        // topmost panel first, the clicked one is brought to the front
+        for (int i = panels.size() - 1; i >= 0; i--) {
+            CategoryPanel panel = panels.get(i);
+            if (panel.handleClick(mx, my, button)) {
+                panels.remove(i);
+                panels.add(panel);
+                return true;
+            }
+        }
+        return super.mouseClicked(click, doubled);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        dWheel = (int) verticalAmount;
+
+        for (int i = panels.size() - 1; i >= 0; i--) {
+            CategoryPanel panel = panels.get(i);
+            if (panel.isMouseOver(mouseX, mouseY)) {
+                panel.scroll(verticalAmount);
+                break;
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    public boolean mouseReleased(Click click) {
+        for (CategoryPanel panel : panels) {
+            panel.mouseReleased(click.x(), click.y(), click.button());
+        }
+        return super.mouseReleased(click);
+    }
+
+    @Override
+    public boolean keyPressed(KeyInput input) {
+        boolean binding = panels.stream().anyMatch(CategoryPanel::isBinding);
+
+        if (input.key() == GLFW.GLFW_KEY_ESCAPE && !binding) {
+            closing = true;
+        }
+
+        for (CategoryPanel panel : panels) {
+            panel.keyPressed(input.key(), input.scancode(), input.modifiers());
+        }
+        return super.keyPressed(input);
+    }
+
+    @Override
+    public boolean charTyped(CharInput input) {
+        for (CategoryPanel panel : panels) {
+            panel.charTyped((char) input.codepoint(), input.modifiers());
+        }
+        return super.charTyped(input);
+    }
+
+    @Override
+    public boolean shouldPause() {
+        return false;
+    }
+
+    @Override
+    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+        // menu background blur disabled, a light dim is drawn in render()
+    }
+
+    @Override
+    public void renderInGameBackground(DrawContext context) {
+        // in-game background disabled
+    }
+
+    public void rebuildModules() {
+        moduleList.clear();
+
+        List<Module> sortedModules = new ArrayList<>(ModuleManager.modules);
+        sortedModules.sort((o1, o2) -> Collator.getInstance().compare(o1.getName(), o2.getName()));
+        sortedModules.forEach(module -> moduleList.add(new ModuleComponent(module)));
+
+        // panels hold references to the old components, rebuild them as well
+        panels.clear();
+    }
+
+    @Override
+    public boolean shouldCloseOnEsc() {
+        return false;
+    }
+
+    private static Color withAlpha(Color c, float a) {
+        return new Color(c.getRed(), c.getGreen(), c.getBlue(), (int) Math.max(0, Math.min(255, a)));
+    }
+}

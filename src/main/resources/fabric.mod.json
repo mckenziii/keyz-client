@@ -1,0 +1,47 @@
+{
+	"schemaVersion": 1,
+	"id": "minced",
+	"version": "2.0",
+	"icon": "icon.png",
+	"name": "KeYZ Client",
+	"description": "KeYZ Client - a Fabric utility mod (based on Minced, GPLv3)",
+	"authors": [
+	  {
+		"name": "etc1337",
+		"contact": {
+		  "discord": "etc1337"
+		}
+	  },
+		{
+			"name": "tuskevich",
+			"contact": {
+				"discord": "tusky1337"
+			}
+		}
+	],
+	"license": "GNU General Public License v3.0",
+	"accessWidener": "minced.accesswidener",
+	"environment": "client",
+	"entrypoints": {
+	  "main": [
+		"free.minced.Minced"
+	  ]
+	},
+	"mixins": [
+	  "minced.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.16.9",
+		"fabric-api": "*",
+		"minecraft": ">=1.21.4",
+		"java": ">=21"
+	},
+	"suggests": {
+	  "sodium": "*",
+	  "lithium": "*",
+	  "starlight": "*",
+	  "ias": "*",
+	  "viafabricplus": "*"
+	}
+  }
+  

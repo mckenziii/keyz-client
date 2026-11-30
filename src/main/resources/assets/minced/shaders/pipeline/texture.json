@@ -1,0 +1,7 @@
+{
+  "vertex": "minced:core/texture",
+  "fragment": "minced:core/texture",
+  "samplers": [
+    { "name": "Sampler0" }
+  ]
+}

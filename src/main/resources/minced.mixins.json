@@ -1,0 +1,56 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "free.minced.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"MixinCamera",
+		"MixinBlockCollisionSpliterator",
+		"MixinKeyboard",
+		"MixinKeyboardInput",
+		"MixinEntityRenderer",
+		"MixinLightmapTextureManager",
+		"MixinHandledScreen",
+		"MixinClientBrandRetriever",
+		"MixinMouse",
+		"MixinTextVisitFactory",
+		"MixinParticleManager",
+		"MixinMinecraftClient",
+		"MixinInGameHud",
+		"MixinTitleScreen",
+		"MixinInGameOverlayRenderer",
+		"MixinItemStack",
+		"MixinOtherClientPlayerEntity",
+		"MixinRenderTickCounter",
+		"MixinClientPlayerInteractionManager",
+		"MixinClientConnection",
+		"MixinShaderProgram",
+		"MixinGameRenderer",
+		"MixinClientPlayNetworkHandler",
+		"MixinClientPlayerEntity",
+		"MixinHeldItemRenderer",
+		"MixinWorldRenderer",
+		"accesors.IMinecraftClient",
+		"accesors.ShaderProgramAccessor",
+		"accesors.IInteractionManager",
+		"accesors.IClientWorldMixin",
+		"accesors.IClientPlayerEntity",
+		"accesors.ILivingEntity",
+		"accesors.INativeImage"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"mixins": [
+		"MixinPlayerEntity",
+		"MixinProjectileUtil",
+		"MixinFlowableFluid",
+		"MixinBlock",
+		"FireworkRocketEntityMixin",
+		"MixinEntity",
+		"MixinLivingEntity",
+		"MixinEntityLiving",
+		"accesors.IExplosionS2CPacket"
+	]
+}
+  
