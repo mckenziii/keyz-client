@@ -67,6 +67,7 @@ public class DrawHandler implements IHolder {
     private static float circleStep;
 
     public static void onRender3D(MatrixStack stack) {
+        RenderSystemCompat.reset();
         if (!FILLED_QUEUE.isEmpty() || !FADE_QUEUE.isEmpty() || !FILLED_SIDE_QUEUE.isEmpty()) {
             BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
@@ -83,8 +84,9 @@ public class DrawHandler implements IHolder {
             FILLED_QUEUE.clear();
         }
 
+        // DEBUG_LINES are real 1px lines; LINES needs the line shader's normals and would come out invisible here
         if (!OUTLINE_QUEUE.isEmpty() || !OUTLINE_SIDE_QUEUE.isEmpty()) {
-            BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.LINES, VertexFormats.POSITION_COLOR);
+            BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
             OUTLINE_QUEUE.forEach(action -> setOutlinePoints(action.box(), matrixFrom(action.box().minX, action.box().minY, action.box().minZ), BUILDER, action.color()));
 
@@ -106,7 +108,7 @@ public class DrawHandler implements IHolder {
         }
 
         if (!LINE_QUEUE.isEmpty()) {
-            BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.LINES, VertexFormats.POSITION_COLOR);
+            BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
             LINE_QUEUE.forEach(action -> {
                 MatrixStack matrices = matrixFrom(action.start.getX(), action.start.getY(), action.start.getZ());
                 vertexLine(matrices, BUILDER, 0f, 0f, 0f, (float) (action.end.getX() - action.start.getX()), (float) (action.end.getY() - action.start.getY()), (float) (action.end.getZ() - action.start.getZ()), action.color);
@@ -342,9 +344,9 @@ public class DrawHandler implements IHolder {
     public static @NotNull MatrixStack matrixFrom(double x, double y, double z) {
         MatrixStack matrices = new MatrixStack();
 
-        Object camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        try { matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float)camera.getClass().getMethod("getPitch").invoke(camera))); } catch (Throwable ignored) {}
-        try { matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float)camera.getClass().getMethod("getYaw").invoke(camera) + 180.0F)); } catch (Throwable ignored) {}
+        net.minecraft.client.render.Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
+        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
 
         Vec3d cameraPos = CameraCompat.getPos(camera);
         matrices.translate(x - cameraPos.x, y - cameraPos.y, z - cameraPos.z);
@@ -543,11 +545,11 @@ public class DrawHandler implements IHolder {
         Render2D.rect(x, y, width, height, color.getRGB());
     }
 
+    /** Draws part of the texture last passed to RenderSystemCompat.setShaderTexture(0, ...). */
     public static void renderTexture(Object matrices, double x0, double y0, double width, double height, float u, float v, double regionWidth, double regionHeight, double textureWidth, double textureHeight) {
-        double x1 = x0 + width;
-        double y1 = y0 + height;
-        double z = 0;
-        Render2D.rect((float) x0, (float) y0, (float) width, (float) height, -1);
+        Identifier texture = RenderSystemCompat.getShaderTexture();
+        if (texture == null) return;
+        Render2D.drawTexture(null, texture, (float) x0, (float) y0, (float) width, (float) height, u, v, (float) regionWidth, (float) regionHeight, (float) textureWidth, (float) textureHeight, -1);
     }
 
     public static void registerBufferedImageTexture(Identifier i, BufferedImage bi) {
@@ -604,25 +606,13 @@ public class DrawHandler implements IHolder {
     }
 
     private static double getEntityPrevX(Entity entity) {
-        try { return Entity.class.getField("lastRenderX").getDouble(entity); } catch (Exception e) {
-            try { return Entity.class.getField("prevX").getDouble(entity); } catch (Exception e2) {
-                return entity.getX();
-            }
-        }
+        return entity.lastRenderX;
     }
     private static double getEntityPrevY(Entity entity) {
-        try { return Entity.class.getField("lastRenderY").getDouble(entity); } catch (Exception e) {
-            try { return Entity.class.getField("prevY").getDouble(entity); } catch (Exception e2) {
-                return entity.getY();
-            }
-        }
+        return entity.lastRenderY;
     }
     private static double getEntityPrevZ(Entity entity) {
-        try { return Entity.class.getField("lastRenderZ").getDouble(entity); } catch (Exception e) {
-            try { return Entity.class.getField("prevZ").getDouble(entity); } catch (Exception e2) {
-                return entity.getZ();
-            }
-        }
+        return entity.lastRenderZ;
     }
 
     public record FillAction(Box box, Color color) {

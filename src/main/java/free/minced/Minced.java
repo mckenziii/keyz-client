@@ -24,6 +24,7 @@ import free.minced.systems.partner.PartnerHandler;
 import free.minced.systems.theme.PrimaryTheme;
 import free.minced.systems.theme.Theme;
 import free.minced.systems.theme.ThemeHandler;
+import free.minced.selftest.SelfTest;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -93,6 +94,7 @@ public class Minced implements ModInitializer {
 			moduleHandler.initModules();
 			commandHandler.initCommands();
 			setupModlist();
+			if (SelfTest.ACTIVE) SelfTest.start();
 
             LogUtils.getLogger().info("[KeYZ Client] Init time: {} ms.", System.currentTimeMillis() - initTime);
 

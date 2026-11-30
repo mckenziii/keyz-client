@@ -192,8 +192,9 @@ public class PlayerHandler implements IHolder {
         }
         return slot;
     }
+    /** Attack charge, 0-1. (The old accessor read lastAttackedTime, which is when you were last hit, so this was always ~0.) */
     public static float getAttackStrengthScale(float pAdjustTicks) {
-        return MathHelper.clamp(((float) ((ILivingEntity) mc.player).getLastAttackedTicks() + pAdjustTicks) / getCurrentItemAttackStrengthDelay(), 0.0F, 1.0F);
+        return mc.player.getAttackCooldownProgress(pAdjustTicks);
     }
 
     public static boolean isAboveWater() {

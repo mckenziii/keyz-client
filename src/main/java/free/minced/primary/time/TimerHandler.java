@@ -28,8 +28,9 @@ public class TimerHandler {
         return System.currentTimeMillis() - delay >= millis;
     }
 
+    // millis holds System.currentTimeMillis(); comparing it with nanoTime made these always true
     public boolean every(long ms) {
-        boolean passed = getMs(System.nanoTime() - millis) >= ms;
+        boolean passed = System.currentTimeMillis() - millis >= ms;
         if (passed)
             reset();
         return passed;
@@ -84,7 +85,7 @@ public class TimerHandler {
     }
 
     public boolean passedMs(long ms) {
-        return getMs(System.nanoTime() - millis) >= ms;
+        return System.currentTimeMillis() - millis >= ms;
     }
 
 }

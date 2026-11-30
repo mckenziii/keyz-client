@@ -19,6 +19,7 @@ import free.minced.modules.api.ModuleDescriptor;
 import free.minced.primary.IHolder;
 import free.minced.primary.chat.ChatHandler;
 import free.minced.primary.game.InventoryHandler;
+import free.minced.primary.game.KeyPresser;
 import free.minced.primary.game.SearchInvResult;
 import free.minced.systems.setting.impl.BindSetting;
 
@@ -36,6 +37,8 @@ public class ElytraUtils extends Module {
     public final BooleanSetting silentStart = new BooleanSetting("Silent Start", this, false);
 
     public final ModeSetting mode = new ModeSetting("Swing Mode",  this, "Packet",  "Packet", "None");
+
+    public final BooleanSetting keyPresses = new BooleanSetting("Key Presses", this, true);
 
     @Override
     public void onEvent(Event event) {
@@ -82,7 +85,8 @@ public class ElytraUtils extends Module {
                 clickSlot(6);
                 clickSlot(result.slot());
                 if(silentStart.isEnabled() && mc.player.fallDistance > 0) {
-                    IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+                    if (keyPresses.isEnabled() && KeyPresser.canPress()) tapJump();
+                    else IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
                 }
         } else {
             ChatHandler.display("You don't have an elytra!");
@@ -117,6 +121,11 @@ public class ElytraUtils extends Module {
 
         int bestEmptySlotH = InventoryHandler.findBestEmpySlot(true);
 
+        if (keyPresses.isEnabled() && KeyPresser.canPress()) {
+            useFireWorkWithKeys(fireworkSlotH, fireworkSlotI, bestEmptySlotH);
+            return;
+        }
+
         if (fireworkSlotH == -1) {
             if (take.isEnabled()) {
                 mc.interactionManager.clickSlot(0, fireworkSlotI, 0, SlotActionType.PICKUP, mc.player);
@@ -146,6 +155,46 @@ public class ElytraUtils extends Module {
 
         }
 
+    }
+
+    /** Firework's hotbar key + use, then the old slot's key. From the main inventory it's moved to the hotbar and back. */
+    private void useFireWorkWithKeys(int hotbarFirework, int inventoryFirework, int emptyHotbar) {
+        int prevSlot = mc.player.getInventory().getSelectedSlot();
+        if (hotbarFirework != -1) {
+            KeyPresser.sequence(
+                    () -> {
+                        KeyPresser.selectHotbar(hotbarFirework);
+                        KeyPresser.press(mc.options.useKey);
+                    },
+                    () -> KeyPresser.selectHotbar(prevSlot));
+            return;
+        }
+        if (!take.isEnabled() || inventoryFirework == -1 || emptyHotbar == -1) return;
+        mc.interactionManager.clickSlot(0, inventoryFirework, 0, SlotActionType.PICKUP, mc.player);
+        mc.interactionManager.clickSlot(0, emptyHotbar + 36, 0, SlotActionType.PICKUP, mc.player);
+        KeyPresser.sequence(
+                () -> {
+                    KeyPresser.selectHotbar(emptyHotbar);
+                    KeyPresser.press(mc.options.useKey);
+                },
+                () -> KeyPresser.selectHotbar(prevSlot),
+                () -> {
+                    mc.interactionManager.clickSlot(0, emptyHotbar + 36, 0, SlotActionType.PICKUP, mc.player);
+                    mc.interactionManager.clickSlot(0, inventoryFirework, 0, SlotActionType.PICKUP, mc.player);
+                });
+    }
+
+    /**
+     * Holds jump for exactly one player tick. Pressing jump while falling with an elytra makes the
+     * game itself start gliding (and send the start-flying packet).
+     */
+    private void tapJump() {
+        if (mc.options.jumpKey.isPressed()) return; // already held: the press has to be a new one
+        KeyPresser.sequence(
+                () -> mc.options.jumpKey.setPressed(true),
+                () -> {
+                },
+                () -> mc.options.jumpKey.setPressed(KeyPresser.isPhysicallyHeld(mc.options.jumpKey)));
     }
 
 

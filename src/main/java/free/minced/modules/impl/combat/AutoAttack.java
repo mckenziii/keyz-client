@@ -14,6 +14,7 @@ import free.minced.modules.Module;
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import free.minced.modules.impl.movement.Speed;
+import free.minced.primary.game.KeyPresser;
 import free.minced.primary.game.PlayerHandler;
 import free.minced.systems.setting.impl.BooleanSetting;
 
@@ -23,6 +24,7 @@ public class AutoAttack extends Module {
     public final BooleanSetting pauseEating = new BooleanSetting("Pause If Eating", this, true);
     public final BooleanSetting onlyCriticals = new BooleanSetting("Only Criticals", this, true);
     public final BooleanSetting spaceOnly = new BooleanSetting("Space Only", this, false, () -> !onlyCriticals.isEnabled());
+    public final BooleanSetting keyPresses = new BooleanSetting("Key Presses", this, true);
 
     private int delay;
 
@@ -43,6 +45,20 @@ public class AutoAttack extends Module {
             Entity ent = mc.targetedEntity;
             if (ent != null) {
                 boolean isBeforeSprint = mc.player.isSprinting();
+                if (keyPresses.isEnabled() && KeyPresser.canPress()) {
+                    if (KeyPresser.isBusy()) return;
+                    if (onlyCriticals.isEnabled()) {
+                        PlayerHandler.disableSprint();
+                    }
+                    // the attack key runs the game's own attack: crosshair target, swing, cooldown
+                    KeyPresser.sequence(
+                            () -> KeyPresser.press(mc.options.attackKey),
+                            () -> {
+                                if (onlyCriticals.isEnabled() && isBeforeSprint) PlayerHandler.enableSprint();
+                            });
+                    delay = 10;
+                    return;
+                }
                 if (onlyCriticals.isEnabled()) {
                     PlayerHandler.disableSprint();
                 }

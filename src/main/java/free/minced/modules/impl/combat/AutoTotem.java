@@ -10,6 +10,7 @@ import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import free.minced.modules.impl.display.hud.impl.TargetHUD;
 import free.minced.primary.IHolder;
+import free.minced.primary.game.KeyPresser;
 import free.minced.primary.game.PlayerHandler;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
@@ -39,7 +40,7 @@ import static free.minced.modules.impl.combat.AutoSwap.findNearestCurrentItem;
 
 @ModuleDescriptor(name = "AutoTotem", category = ModuleCategory.COMBAT)
 public class AutoTotem extends Module {
-    private final ModeSetting swapMode = new ModeSetting("Swap Mode", this, "Window", "Window", "ViaVersion 1.17+");
+    private final ModeSetting swapMode = new ModeSetting("Swap Mode", this, "Keys", "Keys", "Window", "ViaVersion 1.17+");
 
     private final NumberSetting health = new NumberSetting("Health", this, 4F, 1F, 20F, 1F);
     private final BooleanSetting drawCounter = new BooleanSetting("Display quantity", this, true);
@@ -55,6 +56,14 @@ public class AutoTotem extends Module {
     @Override
     public void onEvent(Event event) {
         if (event instanceof UpdatePlayerEvent) {
+            // a key swap only shows up once the server answers; don't swap again before that
+            if (keySwapWait > 0) {
+                if (mc.player.getOffHandStack().getItem() != keySwapOffhand) keySwapWait = 0;
+                else {
+                    keySwapWait--;
+                    return;
+                }
+            }
             int slot = PlayerHandler.findItemSlot(Items.TOTEM_OF_UNDYING);
             boolean totemInHand = mc.player.getOffHandStack().getItem().equals(Items.TOTEM_OF_UNDYING);
             boolean handNotNull = !(mc.player.getOffHandStack().getItem() instanceof AirBlockItem);
@@ -141,7 +150,20 @@ public class AutoTotem extends Module {
         return stack.getName().getString().toLowerCase().contains("шар") || stack.getName().getString().toLowerCase().contains("голова") || stack.getName().getString().toLowerCase().contains("head");
     }
 
+    private int keySwapWait;
+    private net.minecraft.item.Item keySwapOffhand;
+
     public void swapItem(int slot) {
+        if (swapMode.is("Keys")) {
+            if (KeyPresser.canPress()) {
+                swapWithKeys(slot);
+                return;
+            }
+            // a screen is open, so keys won't be handled: use inventory clicks instead
+            mc.interactionManager.clickSlot(0, slot, 1, SlotActionType.PICKUP, mc.player);
+            mc.interactionManager.clickSlot(0, 45, 1, SlotActionType.PICKUP, mc.player);
+            return;
+        }
         if (swapMode.is("Window")) {
             mc.interactionManager.clickSlot(0, slot, 1, SlotActionType.PICKUP, mc.player);
             mc.interactionManager.clickSlot(0, 45, 1, SlotActionType.PICKUP, mc.player);
@@ -149,6 +171,24 @@ public class AutoTotem extends Module {
         if (swapMode.is("ViaVersion 1.17+")) {
             mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, slot, 40, SlotActionType.SWAP, mc.player);
             IHolder.sendPacket(new CloseHandledScreenC2SPacket(mc.player.currentScreenHandler.syncId));
+        }
+    }
+
+    /** Hotbar item: its hotbar key + the swap-hands key. Main-inventory item: the swap click F sends over a slot. */
+    private void swapWithKeys(int slot) {
+        if (KeyPresser.isBusy()) return;
+        keySwapOffhand = mc.player.getOffHandStack().getItem();
+        keySwapWait = 10;
+        if (slot >= 36 && slot <= 44) {
+            int hotbarSlot = slot - 36;
+            int prevSlot = mc.player.getInventory().getSelectedSlot();
+            // F one tick after the hotbar key, once the server knows the new slot (see AutoSwap)
+            KeyPresser.sequence(
+                    () -> KeyPresser.selectHotbar(hotbarSlot),
+                    () -> KeyPresser.press(mc.options.swapHandsKey),
+                    () -> KeyPresser.selectHotbar(prevSlot));
+        } else {
+            mc.interactionManager.clickSlot(0, slot, 40, SlotActionType.SWAP, mc.player);
         }
     }
    private int getTotemCount() {

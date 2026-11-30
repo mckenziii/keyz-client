@@ -22,6 +22,7 @@ import free.minced.modules.api.ModuleDescriptor;
 import free.minced.modules.impl.movement.Flight;
 import free.minced.modules.impl.movement.Speed;
 import free.minced.primary.IHolder;
+import free.minced.primary.game.KeyPresser;
 import free.minced.primary.game.MobilityFix;
 import free.minced.primary.game.PlayerHandler;
 import free.minced.primary.math.MathHandler;
@@ -82,6 +83,7 @@ public class TPAura extends Module {
     public final BooleanSetting rotate = new BooleanSetting("Rotate", this, true);
     public final BooleanSetting calculateY = new BooleanSetting("Calculate Y", this, true);
     public final BooleanSetting shieldBreaker = new BooleanSetting("Shield Breaker", this, true);
+    public final BooleanSetting keySwap = new BooleanSetting("Key Swap", this, true, () -> !shieldBreaker.isEnabled());
 
     public Path path;
 
@@ -296,6 +298,25 @@ public class TPAura extends Module {
         if (!((PlayerEntity) target).isUsingItem()) return false;
         if (((PlayerEntity) target).getOffHandStack().getItem() != Items.SHIELD && ((PlayerEntity) target).getMainHandStack().getItem() != Items.SHIELD)
             return false;
+
+        if (keySwap.isEnabled() && KeyPresser.canPress()) {
+            if (KeyPresser.isBusy()) return true;
+            int hotbarSlot = axe;
+            int prevSlot = mc.player.getInventory().getSelectedSlot();
+            Entity shieldTarget = target;
+            // press the axe's hotbar key; once the game has switched to it, hit and press the old slot's key
+            KeyPresser.sequence(
+                    () -> KeyPresser.selectHotbar(hotbarSlot),
+                    () -> {
+                        if (shieldTarget.isAlive() && mc.player.getInventory().getSelectedSlot() == hotbarSlot) {
+                            mc.interactionManager.attackEntity(mc.player, shieldTarget);
+                            mc.player.swingHand(Hand.MAIN_HAND);
+                        }
+                        KeyPresser.selectHotbar(prevSlot);
+                    });
+            cpsLimit = 10;
+            return true;
+        }
 
         IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(axe));
         mc.interactionManager.attackEntity(mc.player, target);

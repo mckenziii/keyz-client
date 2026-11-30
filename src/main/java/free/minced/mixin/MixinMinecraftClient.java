@@ -4,6 +4,7 @@ import free.minced.framework.render.shaders.WindowResizeCallback;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.RunArgs;
 import free.minced.framework.font.Fonts;
+import free.minced.primary.game.KeyPresser;
 
 import net.minecraft.client.util.Window;
 import org.spongepowered.asm.mixin.Final;
@@ -31,6 +32,16 @@ public abstract class MixinMinecraftClient {
     @Inject(method = "onResolutionChanged", at = @At("TAIL"))
     private void captureResize(CallbackInfo ci) {
         WindowResizeCallback.EVENT.invoker().onResized((MinecraftClient) (Object) this, this.window);
+    }
+
+    @Inject(method = "handleInputEvents", at = @At("RETURN"))
+    private void afterInputEvents(CallbackInfo ci) {
+        KeyPresser.onInputHandled();
+    }
+
+    @Inject(method = "tick", at = @At("RETURN"))
+    private void afterTick(CallbackInfo ci) {
+        KeyPresser.onClientTick();
     }
 
 }

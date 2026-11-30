@@ -7,6 +7,7 @@ import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import free.minced.primary.IHolder;
 import free.minced.primary.chat.ChatHandler;
+import free.minced.primary.game.KeyPresser;
 import free.minced.primary.game.PlayerHandler;
 import free.minced.systems.setting.impl.BindSetting;
 import free.minced.systems.setting.impl.BooleanSetting;
@@ -22,7 +23,7 @@ import net.minecraft.util.math.Direction;
 
 @ModuleDescriptor(name = "AutoSwap", category = ModuleCategory.COMBAT)
 public class AutoSwap extends Module {
-    private final ModeSetting swapMode = new ModeSetting("Swap Mode", this, "Window", "Window", "ViaVersion 1.17+", "Pick");
+    private final ModeSetting swapMode = new ModeSetting("Swap Mode", this, "Keys", "Keys", "Window", "ViaVersion 1.17+", "Pick");
 
     private final BindSetting bindSetting = new BindSetting("Key for swap", this, 0);
     private final BooleanSetting takeIfEmpty = new BooleanSetting("Take If Empty", this, false);
@@ -85,6 +86,10 @@ public class AutoSwap extends Module {
         return i - 1;
     }
     public void swapItem(int slot) {
+        if (swapMode.is("Keys")) {
+            swapWithKeys(slot);
+            return;
+        }
         if (swapMode.is("Window")) {
             mc.interactionManager.clickSlot(0, slot, 1, SlotActionType.PICKUP, mc.player);
             mc.interactionManager.clickSlot(0, 45, 1, SlotActionType.PICKUP, mc.player);
@@ -105,6 +110,26 @@ public class AutoSwap extends Module {
             IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(prevCurrentItem));
 
         }
+    }
+
+    /** Hotbar key for the item's slot + the swap-hands key, then the old slot's key. */
+    private void swapWithKeys(int slot) {
+        if (slot < 0 || !KeyPresser.canPress() || KeyPresser.isBusy()) return;
+        int prevSlot = mc.player.getInventory().getSelectedSlot();
+        int hotbarSlot;
+        if (slot >= 36 && slot <= 44) {
+            hotbarSlot = slot - 36;
+        } else {
+            // in the main inventory: a swap click moves it to the hotbar, like pressing that number over it
+            hotbarSlot = findNearestCurrentItem();
+            mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, slot, hotbarSlot, SlotActionType.SWAP, mc.player);
+        }
+        // F goes one tick after the hotbar key: the game sends the swap at once but tells the server
+        // about the new slot only at the start of the next tick, so the same tick would swap the old slot
+        KeyPresser.sequence(
+                () -> KeyPresser.selectHotbar(hotbarSlot),
+                () -> KeyPresser.press(mc.options.swapHandsKey),
+                () -> KeyPresser.selectHotbar(prevSlot));
     }
 
 

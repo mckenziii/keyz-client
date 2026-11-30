@@ -123,7 +123,7 @@ public class Scaffold extends Module {
 
 
             if (silent.isEnabled()) {
-                try { PlayerInventory.class.getField("selectedSlot").set(mc.player.getInventory(), prevItemSwap); } catch (Exception ignored) {}
+                mc.player.getInventory().setSelectedSlot(prevItemSwap);
             }
         }
 

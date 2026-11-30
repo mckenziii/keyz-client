@@ -16,6 +16,7 @@ import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import free.minced.primary.IHolder;
 import free.minced.primary.game.InventoryHandler;
+import free.minced.primary.game.KeyPresser;
 import free.minced.primary.time.TimerHandler;
 
 import free.minced.systems.setting.impl.BooleanSetting;
@@ -28,7 +29,40 @@ public class MiddleClick extends Module {
 
     @Getter
     private final BooleanSetting inventory = new BooleanSetting("Inventory", this, false, () -> !pearl.isEnabled());
+    @Getter
+    private final BooleanSetting keyPresses = new BooleanSetting("Key Presses", this, true, () -> !pearl.isEnabled());
     private static final TimerHandler timer = new TimerHandler();
+
+    /** Pearl's hotbar key + use, then the old slot's key. From the main inventory it's moved to the hotbar and back. */
+    private static void throwPearlWithKeys(MiddleClick module, int hotbarPearl) {
+        if (KeyPresser.isBusy() || mc.player.isUsingItem()) return;
+        int prevSlot = mc.player.getInventory().getSelectedSlot();
+        if (hotbarPearl != -1) {
+            KeyPresser.sequence(
+                    () -> {
+                        KeyPresser.selectHotbar(hotbarPearl);
+                        KeyPresser.press(mc.options.useKey);
+                    },
+                    () -> KeyPresser.selectHotbar(prevSlot));
+            return;
+        }
+        if (!module.getInventory().isEnabled()) return;
+        int inventoryPearl = InventoryHandler.findItemInInventory(Items.ENDER_PEARL).slot();
+        int emptyHotbar = InventoryHandler.findBestEmpySlot(true);
+        if (inventoryPearl == -1 || emptyHotbar == -1) return;
+        mc.interactionManager.clickSlot(0, inventoryPearl, 0, SlotActionType.PICKUP, mc.player);
+        mc.interactionManager.clickSlot(0, emptyHotbar + 36, 0, SlotActionType.PICKUP, mc.player);
+        KeyPresser.sequence(
+                () -> {
+                    KeyPresser.selectHotbar(emptyHotbar);
+                    KeyPresser.press(mc.options.useKey);
+                },
+                () -> KeyPresser.selectHotbar(prevSlot),
+                () -> {
+                    mc.interactionManager.clickSlot(0, emptyHotbar + 36, 0, SlotActionType.PICKUP, mc.player);
+                    mc.interactionManager.clickSlot(0, inventoryPearl, 0, SlotActionType.PICKUP, mc.player);
+                });
+    }
 
     @Override
     public void onEvent(Event event) {
@@ -47,6 +81,11 @@ public class MiddleClick extends Module {
         Pearl((EventSync e) -> {
             if (timer.every(500)) {
                 int epSlot1 = InventoryHandler.findItemInHotBar(Items.ENDER_PEARL).slot();
+                MiddleClick module = Minced.getInstance().getModuleHandler().get(MiddleClick.class);
+                if (module.getKeyPresses().isEnabled() && KeyPresser.canPress()) {
+                    throwPearlWithKeys(module, epSlot1);
+                    return;
+                }
                 if (!Minced.getInstance().getModuleHandler().get(MiddleClick.class).getInventory().isEnabled() || (Minced.getInstance().getModuleHandler().get(MiddleClick.class).getInventory().isEnabled() && epSlot1 != -1)) {
                     if (epSlot1 != -1) {
                         mc.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(epSlot1));

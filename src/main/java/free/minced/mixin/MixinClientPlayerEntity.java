@@ -55,7 +55,8 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
 
 
 
-    @Redirect(method = "tickMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;isUsingItem()Z"), require = 0)
+    // 1.21.11 checks item use in applyMovementSpeedFactors (slowdown) and isBlockedFromSprinting (sprint stop)
+    @Redirect(method = {"applyMovementSpeedFactors", "isBlockedFromSprinting"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;isUsingItem()Z"))
     private boolean tickMovementHook(ClientPlayerEntity player) {
         if (Minced.getInstance().getModuleHandler().get(NoSlowDown.class).isEnabled() && Minced.getInstance().getModuleHandler().get(NoSlowDown.class).canNoSlow())
             return false;

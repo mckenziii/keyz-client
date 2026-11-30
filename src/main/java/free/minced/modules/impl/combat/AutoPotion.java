@@ -20,14 +20,19 @@ import free.minced.modules.Module;
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import free.minced.primary.IHolder;
+import free.minced.primary.game.KeyPresser;
 import free.minced.primary.time.TimerHandler;
 import free.minced.systems.setting.impl.BooleanSetting;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @ModuleDescriptor(name = "AutoPotion", category = ModuleCategory.COMBAT)
 
 public class AutoPotion extends Module {
     // тут пиздец коду)) зато заработал
     private final BooleanSetting autoOff = new BooleanSetting("Auto Off", this, true);
+    private final BooleanSetting keyPresses = new BooleanSetting("Key Presses", this, true);
 
     public final TimerHandler timer = new TimerHandler();
     private boolean spoofed = false;
@@ -75,6 +80,10 @@ public class AutoPotion extends Module {
 
     @Override
     public void onEvent(Event e) {
+        if (keyPresses.isEnabled()) {
+            if (e instanceof EventPostSync) throwWithKeys();
+            return;
+        }
         if (e instanceof EventAfterRotate eventAfterRotate) {
 
             if ( shouldThrow() ) {
@@ -99,6 +108,37 @@ public class AutoPotion extends Module {
                 if (this.autoOff.isEnabled()) this.toggle();
             }
         }
+    }
+
+    /** One step per potion (its hotbar key + use, aimed straight down), then the old slot's key. */
+    private void throwWithKeys() {
+        if (!KeyPresser.canPress() || KeyPresser.isBusy() || mc.player.isUsingItem() || !shouldThrow()) return;
+
+        List<Integer> slots = new ArrayList<>();
+        addPotionSlot(slots, StatusEffects.STRENGTH, 5);
+        addPotionSlot(slots, StatusEffects.SPEED, 1);
+        addPotionSlot(slots, StatusEffects.FIRE_RESISTANCE, 12);
+        if (slots.isEmpty()) return;
+
+        int prevSlot = mc.player.getInventory().getSelectedSlot();
+        List<Runnable> steps = new ArrayList<>();
+        for (int slot : slots) {
+            steps.add(() -> {
+                KeyPresser.selectHotbar(slot);
+                KeyPresser.pressUse(mc.player.getYaw(), 90.0f);
+            });
+        }
+        steps.add(() -> KeyPresser.selectHotbar(prevSlot));
+        KeyPresser.sequence(steps.toArray(new Runnable[0]));
+
+        timer.reset();
+        if (this.autoOff.isEnabled()) this.toggle();
+    }
+
+    private void addPotionSlot(List<Integer> slots, RegistryEntry<StatusEffect> effect, int id) {
+        if (mc.player.hasStatusEffect(effect)) return;
+        int slot = findPotionSlot(id);
+        if (slot != -1 && !slots.contains(slot)) slots.add(slot);
     }
 
     private boolean shouldThrow() {

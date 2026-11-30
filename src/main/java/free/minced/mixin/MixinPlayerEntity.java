@@ -6,12 +6,14 @@ import net.minecraft.util.math.Vec3d;
 import free.minced.Minced;
 import free.minced.events.EventCollects;
 import free.minced.events.impl.mobility.EventPlayerTravel;
+import free.minced.modules.impl.combat.Reach;
 import free.minced.modules.impl.movement.AutoSprint;
 import free.minced.primary.IHolder;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = PlayerEntity.class, priority = 900)
 public class MixinPlayerEntity {
@@ -25,6 +27,21 @@ public class MixinPlayerEntity {
             }
             IHolder.mc.player.setSprinting(true);
         }
+    }
+
+    // Reach is attribute-based since 1.20.5: these two methods replace the old getReachDistance()
+    @Inject(method = "getBlockInteractionRange", at = @At("RETURN"), cancellable = true)
+    private void reachBlocks(CallbackInfoReturnable<Double> cir) {
+        if ((Object) this != IHolder.mc.player) return;
+        Reach reach = Minced.getInstance().getModuleHandler().get(Reach.class);
+        if (reach.isEnabled() && reach.getBlocks()) cir.setReturnValue((double) reach.getRange());
+    }
+
+    @Inject(method = "getEntityInteractionRange", at = @At("RETURN"), cancellable = true)
+    private void reachEntities(CallbackInfoReturnable<Double> cir) {
+        if ((Object) this != IHolder.mc.player) return;
+        Reach reach = Minced.getInstance().getModuleHandler().get(Reach.class);
+        if (reach.isEnabled() && reach.getPlayers()) cir.setReturnValue((double) reach.getRange());
     }
 
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)

@@ -179,13 +179,8 @@ public class TargetHUD extends Module {
         free.minced.framework.render.RenderSystemCompat.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
          if (entity instanceof PlayerEntity) {
-                try {
-                    Object skinTextures = ((AbstractClientPlayerEntity) entity).getClass().getMethod("getSkinTextures").invoke(entity);
-                    Object tex = skinTextures.getClass().getMethod("texture").invoke(skinTextures);
-                    free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, (net.minecraft.util.Identifier) tex);
-                } catch (Throwable ignored) {
-                    return;
-                }
+                if (!(entity instanceof AbstractClientPlayerEntity clientPlayer)) return;
+                free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, clientPlayer.getSkin().body().texturePath());
             } else {
                 return;
             }

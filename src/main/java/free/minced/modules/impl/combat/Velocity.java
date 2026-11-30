@@ -30,7 +30,7 @@ public class Velocity extends Module {
     private final ModeSetting mode = new ModeSetting("Mode", this, "Cancel", "Cancel", "Grim");
 
     private static int getHurtTime(net.minecraft.entity.LivingEntity e) {
-        try { return (int) net.minecraft.entity.LivingEntity.class.getDeclaredField("hurtTime").get(e); } catch (Throwable ex) { return 0; }
+        return e.hurtTime;
     }
 
     @Override

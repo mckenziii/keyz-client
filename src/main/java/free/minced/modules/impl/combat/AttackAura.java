@@ -5,6 +5,7 @@ import free.minced.events.impl.mobility.ElytraFixEvent;
 import free.minced.events.impl.player.EventSync;
 import free.minced.primary.chat.ChatHandler;
 import free.minced.primary.game.InventoryHandler;
+import free.minced.primary.game.KeyPresser;
 import free.minced.systems.helpers.IEntityLiving;
 import free.minced.systems.helpers.IOtherClientPlayerEntity;
 
@@ -89,6 +90,7 @@ public class AttackAura extends Module {
     public final BooleanSetting rotateBackTrack = new BooleanSetting("Rotate BackTrack", this, true, () -> !mode.is("Rotate"));
 
     public final BooleanSetting shieldBreaker = new BooleanSetting("Shield Breaker", this, true);
+    public final BooleanSetting keySwap = new BooleanSetting("Key Swap", this, true, () -> !shieldBreaker.isEnabled());
     public final BooleanSetting unpressShield = new BooleanSetting("Unpress Shield", this, false);
     public final BooleanSetting resolver = new BooleanSetting("Resolver", this, false);
 
@@ -486,7 +488,34 @@ public class AttackAura extends Module {
         if (((PlayerEntity) target).getOffHandStack().getItem() != Items.SHIELD && ((PlayerEntity) target).getMainHandStack().getItem() != Items.SHIELD)
             return false;
 
-        if (axe > 9) {
+        if (keySwap.isEnabled() && KeyPresser.canPress()) {
+            if (KeyPresser.isBusy()) return true;
+            int axeHotbar = axe;
+            if (axe >= 9) {
+                if (bestEmptySlotH == -1) return false;
+                // bring the axe from the main inventory to the hotbar with ordinary inventory clicks
+                mc.interactionManager.clickSlot(0, axe, 0, SlotActionType.PICKUP, mc.player);
+                mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
+                axeHotbar = bestEmptySlotH;
+            }
+            int hotbarSlot = axeHotbar;
+            int prevSlot = mc.player.getInventory().getSelectedSlot();
+            Entity shieldTarget = target;
+            // press the axe's hotbar key; once the game has switched to it, hit and press the old slot's key
+            KeyPresser.sequence(
+                    () -> KeyPresser.selectHotbar(hotbarSlot),
+                    () -> {
+                        if (shieldTarget.isAlive() && mc.player.getInventory().getSelectedSlot() == hotbarSlot) {
+                            mc.interactionManager.attackEntity(mc.player, shieldTarget);
+                            mc.player.swingHand(Hand.MAIN_HAND);
+                        }
+                        KeyPresser.selectHotbar(prevSlot);
+                    });
+            cpsLimit = 10;
+            return true;
+        }
+
+        if (axe >= 9) {
             mc.interactionManager.clickSlot(0, axe, 0, SlotActionType.PICKUP, mc.player);
             mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
 

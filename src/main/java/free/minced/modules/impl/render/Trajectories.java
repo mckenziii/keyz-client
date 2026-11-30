@@ -94,7 +94,7 @@ public class Trajectories extends Module {
     }
 
     private double getPrev(net.minecraft.entity.Entity e, String field, double fallback) {
-        try { return (double) net.minecraft.entity.Entity.class.getDeclaredField(field).get(e); } catch (Throwable ex) { return fallback; }
+        return free.minced.primary.math.MathHandler.getPrev(e, field, fallback);
     }
     private void calcTrajectory(Item item, float yaw) {
         double x = DrawHandler.interpolate(getPrev(mc.player, "prevX", mc.player.getX()), mc.player.getX(), mc.getRenderTickCounter().getTickProgress(false));

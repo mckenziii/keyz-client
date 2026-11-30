@@ -14,28 +14,20 @@ public class Rotations implements IHolder {
     public static final LinkedBlockingQueue<RotationRequest> rotationQueue = new LinkedBlockingQueue<>();
 
     private static float preYaw, prePitch;
+    private static boolean rotated;
 
     public static void rotate(double yaw, double pitch) {
         rotationQueue.add(new RotationRequest(yaw, pitch));
     }
 
-    private static net.minecraft.entity.Entity getCameraEntity() {
-        try {
-            java.lang.reflect.Field f = net.minecraft.client.MinecraftClient.class.getDeclaredField("cameraEntity");
-            f.setAccessible(true);
-            return (net.minecraft.entity.Entity) f.get(mc);
-        } catch (Exception e) {
-            return mc.player;
-        }
-    }
-
     public static void onSendMovementPacketsPre() {
-        if (getCameraEntity() != mc.player) return;
+        if (mc.getCameraEntity() != mc.player) return;
 
         RotationRequest request = rotationQueue.poll();
-        if (request!= null) {
+        if (request != null) {
             preYaw = mc.player.getYaw();
             prePitch = mc.player.getPitch();
+            rotated = true;
 
             mc.player.setYaw((float) request.yaw);
             mc.player.setPitch((float) request.pitch);
@@ -43,11 +35,11 @@ public class Rotations implements IHolder {
     }
 
     public static void onSendMovementPacketsPost() {
-        if (preYaw!= 0 && prePitch!= 0) {
+        // a flag, not "preYaw != 0": looking exactly level (pitch 0) must still be restored
+        if (rotated) {
             mc.player.setYaw(preYaw);
             mc.player.setPitch(prePitch);
-            preYaw = 0;
-            prePitch = 0;
+            rotated = false;
         }
     }
 

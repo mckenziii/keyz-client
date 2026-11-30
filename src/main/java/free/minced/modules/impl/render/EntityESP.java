@@ -72,13 +72,13 @@ public class EntityESP extends Module {
         }
     }
     private static double getPrevX(Entity e) {
-        try { return (double) Entity.class.getDeclaredField("prevX").get(e); } catch (Throwable ex) { return e.getX(); }
+        return e.lastRenderX;
     }
     private static double getPrevY(Entity e) {
-        try { return (double) Entity.class.getDeclaredField("prevY").get(e); } catch (Throwable ex) { return e.getY(); }
+        return e.lastRenderY;
     }
     private static double getPrevZ(Entity e) {
-        try { return (double) Entity.class.getDeclaredField("prevZ").get(e); } catch (Throwable ex) { return e.getZ(); }
+        return e.lastRenderZ;
     }
 
     private void renderNameTag(Render2DEvent e, PlayerEntity player) {

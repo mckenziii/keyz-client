@@ -91,7 +91,7 @@ public class SharedClass {
                 if (entity1 instanceof IEntityLiving entity52) {
                     for (BackTrack.Position pos : entity52.getBackTrack()) {
                         double margin;
-            try { margin = (double) Entity.class.getMethod("getTargetingMargin").invoke(entity1); } catch (Throwable ignored) { margin = 0.0; }
+            margin = entity1.getTargetingMargin();
             Box axisalignedbb1 = entity1.getBoundingBox().expand(margin);
 
                         Vec3d entPos = new Vec3d(entity1.getX(), entity1.getY(), entity1.getZ());
@@ -134,7 +134,7 @@ public class SharedClass {
                 }
 
             double margin2;
-            try { margin2 = (double) Entity.class.getMethod("getTargetingMargin").invoke(entity1); } catch (Throwable ignored) { margin2 = 0.0; }
+            margin2 = entity1.getTargetingMargin();
             Box Box = entity1.getBoundingBox().expand(margin2);
 
 
@@ -174,10 +174,7 @@ public class SharedClass {
 
         for (PlayerListEntry ple : mc.getNetworkHandler().getPlayerList())
             if (n.contains(ple.getProfile().name())) {
-                try {
-                    id = (net.minecraft.util.Identifier) ple.getSkinTextures().getClass().getMethod("texture").invoke(ple.getSkinTextures());
-                } catch (Exception ignored) {
-                }
+                id = ple.getSkinTextures().body().texturePath();
                 if (!skinMap.containsKey(n))
                     skinMap.put(n, id);
                 break;

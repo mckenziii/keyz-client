@@ -27,8 +27,14 @@ public class MathHandler implements IHolder {
     public static Vec3d getInterpolatedPosition(Entity entity, float tickDelta) {
         return new Vec3d(MathHelper.lerp(tickDelta, getPrev(entity, "prevX", entity.getX()), entity.getX()), MathHelper.lerp(tickDelta, getPrev(entity, "prevY", entity.getY()), entity.getY()), MathHelper.lerp(tickDelta, getPrev(entity, "prevZ", entity.getZ()), entity.getZ()));
     }
-    private static double getPrev(Entity e, String field, double fallback) {
-        try { return (double) Entity.class.getDeclaredField(field).get(e); } catch (Throwable ex) { return fallback; }
+    /** Previous-tick position by its old Yarn name ("prevX" is "lastX" since 1.21.5). */
+    public static double getPrev(Entity e, String field, double fallback) {
+        return switch (field) {
+            case "prevX", "lastX" -> e.lastX;
+            case "prevY", "lastY" -> e.lastY;
+            case "prevZ", "lastZ" -> e.lastZ;
+            default -> fallback;
+        };
     }
     public static double clamp(double min, double max, double number) {
         return Math.max(min, Math.min(max, number));

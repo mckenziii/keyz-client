@@ -2,6 +2,7 @@ package free.minced.mixin;
 
 import free.minced.Minced;
 import free.minced.modules.impl.render.SwingAnimations;
+import free.minced.modules.impl.render.ViewModel;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.HeldItemRenderer;
@@ -19,9 +20,12 @@ public abstract class MixinHeldItemRenderer {
 
     @Inject(method = "renderFirstPersonItem", at = @At(value = "HEAD"), cancellable = true)
     private void onRenderItemHook(AbstractClientPlayerEntity player, float tickDelta, float pitch, Hand hand, float swingProgress, ItemStack item, float equipProgress, MatrixStack matrices, OrderedRenderCommandQueue orderedRenderCommandQueue, int light, CallbackInfo ci) {
-        if (!(item.isEmpty()) && !(item.getItem() instanceof FilledMapItem)) {
+        // SwingAnimations' renderer also applies ViewModel; with both off, vanilla draws the item
+        SwingAnimations swingAnimations = Minced.getInstance().getModuleHandler().get(SwingAnimations.class);
+        boolean customRender = swingAnimations.isEnabled() || Minced.getInstance().getModuleHandler().get(ViewModel.class).isEnabled();
+        if (customRender && !item.isEmpty() && !(item.getItem() instanceof FilledMapItem)) {
             ci.cancel();
-            Minced.getInstance().getModuleHandler().get(SwingAnimations.class).renderFirstPersonItem(player, tickDelta, pitch, hand, swingProgress, item, equipProgress, matrices, orderedRenderCommandQueue, light);
+            swingAnimations.renderFirstPersonItem(player, tickDelta, pitch, hand, swingProgress, item, equipProgress, matrices, orderedRenderCommandQueue, light);
         }
     }
 }

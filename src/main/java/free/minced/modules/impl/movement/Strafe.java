@@ -93,10 +93,10 @@ public class Strafe extends Module {
     }
 
     private static double getPrevX(net.minecraft.entity.Entity e) {
-        try { return (double) net.minecraft.entity.Entity.class.getDeclaredField("prevX").get(e); } catch (Throwable ex) { return e.getX(); }
+        return e.lastX;
     }
     private static double getPrevZ(net.minecraft.entity.Entity e) {
-        try { return (double) net.minecraft.entity.Entity.class.getDeclaredField("prevZ").get(e); } catch (Throwable ex) { return e.getZ(); }
+        return e.lastZ;
     }
 
     public void onSync(EventSync e) {

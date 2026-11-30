@@ -143,15 +143,9 @@ public class AntiBot extends Module {
     }
 
     private boolean isRealPlayer(PlayerListS2CPacket.Entry entry, GameProfile profile) {
-        try {
-            Object props = GameProfile.class.getMethod("properties").invoke(profile);
-            if (props == null) return false;
-            java.util.Collection<?> values = ((java.util.Map) props).values();
-            boolean empty = values.stream().allMatch(v -> ((java.util.Collection) v).isEmpty());
-            return entry.latency() < 2 || !empty;
-        } catch (Throwable ex) {
-            return entry.latency() < 0;
-        }
+        // real players have skin properties in their profile; NPC/bot profiles usually don't
+        if (profile.properties() == null) return false;
+        return entry.latency() < 2 || !profile.properties().isEmpty();
     }
 
 

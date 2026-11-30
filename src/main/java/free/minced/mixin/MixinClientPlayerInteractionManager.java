@@ -2,8 +2,8 @@ package free.minced.mixin;
 
 import free.minced.events.impl.input.EventClickSlot;
 import free.minced.modules.impl.combat.AttackAura;
-import free.minced.modules.impl.combat.Reach;
 import free.minced.primary.chat.ChatHandler;
+import free.minced.primary.game.KeyPresser;
 import free.minced.systems.rotations.Rotations;
 import net.minecraft.block.*;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -39,17 +39,6 @@ public class MixinClientPlayerInteractionManager {
     private int blockBreakingCooldown;
     @Shadow private GameMode gameMode;
 
-    @Inject(method = "getReachDistance", at = @At("HEAD"), cancellable = true, require = 0)
-    public void getReachDistance(CallbackInfoReturnable<Float> cir) {
-        Reach reach = Minced.getInstance().getModuleHandler().get(Reach.class);
-
-        if (reach.isEnabled() && reach.getBlocks()) {
-            cir.setReturnValue(reach.getRange());
-        } else {
-            cir.setReturnValue(this.gameMode.isCreative() ? 5.0F : 4.5F);
-        }
-
-    }
     @Inject(method = "interactBlock", at = @At("HEAD"), cancellable = true)
     private void interactBlock(ClientPlayerEntity player, Hand hand, BlockHitResult hitResult, CallbackInfoReturnable<ActionResult> cir) {
         Block bs = null;
@@ -83,12 +72,19 @@ public class MixinClientPlayerInteractionManager {
             cir.setReturnValue(false);
     }
 
-    @ModifyArgs(method = "interactItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/packet/c2s/play/PlayerMoveC2SPacket$Full;<init>(DDDFFZZ)V"), require = 0)
+    // Since 1.21.2 the use-item packet carries the rotation itself; method_41929 is interactItem's packet lambda
+    @ModifyArgs(method = "method_41929", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/packet/c2s/play/PlayerInteractItemC2SPacket;<init>(Lnet/minecraft/util/Hand;IFF)V"))
     private void onInteractItem(Args args) {
+        float[] keyRotation = KeyPresser.takeUseRotation();
+        if (keyRotation != null) {
+            args.set(2, keyRotation[0]);
+            args.set(3, keyRotation[1]);
+            return;
+        }
         Rotations.RotationRequest request = Rotations.rotationQueue.peek();
         if (request != null) {
-            args.set(3, (float) request.getYaw());
-            args.set(4, (float) request.getPitch());
+            args.set(2, (float) request.getYaw());
+            args.set(3, (float) request.getPitch());
         }
     }
 

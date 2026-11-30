@@ -2,30 +2,13 @@ package free.minced.framework.render;
 
 import net.minecraft.client.render.Camera;
 import net.minecraft.util.math.Vec3d;
-import java.lang.reflect.Field;
 
-/**
- * Compatibility shim for accessing Camera position in Yarn 1.21.11+.
- * Camera.getPos() was removed; the pos field is private.
- */
+/** Camera position helper; Camera.getPos() became getCameraPos() in Yarn 1.21.11. */
 public final class CameraCompat {
-    private static Field posField;
-
-    static {
-        try {
-            posField = Camera.class.getDeclaredField("pos");
-            posField.setAccessible(true);
-        } catch (Throwable ignored) {
-            posField = null;
-        }
+    private CameraCompat() {
     }
 
     public static Vec3d getPos(Object camera) {
-        if (posField != null) {
-            try {
-                return (Vec3d) posField.get(camera);
-            } catch (Throwable ignored) {}
-        }
-        return Vec3d.ZERO;
+        return camera instanceof Camera c ? c.getCameraPos() : Vec3d.ZERO;
     }
 }

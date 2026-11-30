@@ -180,39 +180,12 @@ public class TexturePipeline {
         if (cached != null) {
             return cached;
         }
-        try {
-            Field field = gpuTexture.getClass().getDeclaredField("id");
-            field.setAccessible(true);
-            int id = field.getInt(gpuTexture);
-            if (id > 0) {
-                this.textureIdCache.put(gpuTexture, id);
-            }
-            return id;
-        } catch (Exception e1) {
-            try {
-                Field field = gpuTexture.getClass().getDeclaredField("glId");
-                field.setAccessible(true);
-                int id = field.getInt(gpuTexture);
-                if (id > 0) {
-                    this.textureIdCache.put(gpuTexture, id);
-                }
-                return id;
-            } catch (Exception e2) {
-                try {
-                    for (Field f : gpuTexture.getClass().getDeclaredFields()) {
-                        if (f.getType() != Integer.TYPE) continue;
-                        f.setAccessible(true);
-                        int value = f.getInt(gpuTexture);
-                        if (value <= 0) continue;
-                        this.textureIdCache.put(gpuTexture, value);
-                        return value;
-                    }
-                } catch (Exception exception) {
-                    // ignore
-                }
-                return 0;
-            }
+        if (!(gpuTexture instanceof net.minecraft.client.texture.GlTexture glTexture)) return 0;
+        int id = glTexture.getGlId();
+        if (id > 0) {
+            this.textureIdCache.put(gpuTexture, id);
         }
+        return id;
     }
 
     public void close() {

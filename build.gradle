@@ -121,3 +121,16 @@ publishing {
 	repositories {
 	}
 }
+
+// Launch the real (remapped) jar the way a launcher does, offline, with its own game folder in build/run-prod.
+// Add -Pselftest for the automated in-game check (free.minced.selftest.SelfTest); it writes selftest-report.txt there.
+dependencies {
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+tasks.register("prodClient", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	runDir = layout.buildDirectory.dir("run-prod")
+	if (project.hasProperty("selftest")) {
+		jvmArgs.add("-Dkeyz.selftest=true")
+	}
+}
