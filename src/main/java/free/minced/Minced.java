@@ -28,6 +28,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import java.io.BufferedReader;
+import java.io.File;
 import java.io.InputStreamReader;
 import java.net.URL;
 import java.util.Arrays;
@@ -91,6 +92,7 @@ public class Minced implements ModInitializer {
 			fileHandler.initDirectory();
 			moduleHandler.initModules();
 			commandHandler.initCommands();
+			setupModlist();
 
             LogUtils.getLogger().info("[KeYZ Client] Init time: {} ms.", System.currentTimeMillis() - initTime);
 
@@ -100,6 +102,30 @@ public class Minced implements ModInitializer {
 		}
         Minced.getInstance().getConfigHandler().load("autocfg");
     }
+
+	private void setupModlist() {
+		File modDirectory = FabricLoader.getInstance().getGameDir().resolve("mods").toFile();
+		File[] files = modDirectory.listFiles();
+
+		if (files == null) {
+			debugInfo("Mods directory not found or not a directory: " + modDirectory.getAbsolutePath());
+			return;
+		}
+
+		for (File modFile : files) {
+			debugInfo("Attempting to load mod " + modFile.getName());
+			if (modFile.isDirectory()) {
+				// Handle directory-based mod entries here
+			} else if (modFile.getName().endsWith(".jar")) {
+				// Handle .jar mod entries here
+			}
+		}
+	}
+
+	private static void debugInfo(String message) {
+		LOGGER.info("[Modlist] {}", message);
+	}
+
 	public static void verifyVersion() {
 		try {
 			String version = new BufferedReader(new InputStreamReader(new URL("https://raw.githubusercontent.com/tuskev1ch/minced-1.21.4/main/latestVersion.txt").openStream())).readLine();
