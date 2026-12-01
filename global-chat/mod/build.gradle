@@ -1,0 +1,70 @@
+plugins {
+    id 'fabric-loom' version '1.14-SNAPSHOT'
+}
+
+// "Global Chat": just the KeYZ global chat, as a small mod anyone can add (on its own or next to any client).
+version = project.mod_version
+group = 'dev.keyz'
+
+base {
+    archivesName = 'GlobalChat'
+}
+
+// src/core: the chat itself, plain Java, shared with the RusherHack plugin (../mod-rusherhack)
+sourceSets {
+    main {
+        java {
+            srcDir 'src/core/java'
+        }
+    }
+}
+
+repositories {
+    maven { name = 'meteor-maven'; url = 'https://maven.meteordev.org/releases' }
+    maven { name = 'meteor-maven-snapshots'; url = 'https://maven.meteordev.org/snapshots' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    // only for the Meteor addon part (dev.keyz.globalchat.meteor), which runs only when Meteor is installed
+    modCompileOnly "meteordevelopment:meteor-client:${project.meteor_version}"
+    if (project.hasProperty('meteor')) {
+        productionRuntimeMods "meteordevelopment:meteor-client:${project.meteor_version}"
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filteringCharset 'UTF-8'
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+    it.options.release.set(21)
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+remapJar {
+    archiveFileName = "GlobalChat${project.mod_version}.jar"
+}
+
+// gradlew prodClient -Ptest -PglobalChatUrl=ws://127.0.0.1:8787/ws [-Pmeteor] : real game (with Meteor), checks ",message" end to end (ChatTest)
+tasks.register('prodClient', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    runDir = layout.buildDirectory.dir('run-prod')
+    if (project.hasProperty('test')) {
+        jvmArgs.add('-Dglobalchat.test=true')
+    }
+    if (project.hasProperty('globalChatUrl')) {
+        jvmArgs.add('-Dglobalchat.url=' + project.property('globalChatUrl'))
+    }
+}

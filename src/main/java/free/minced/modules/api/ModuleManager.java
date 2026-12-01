@@ -59,11 +59,20 @@ public class ModuleManager  {
         addModule(new AutoPotion());
         addModule(new AutoAttack());
         addModule(new HeadTracking());
-        addModule(new AutoCrystal());
-        addModule(new AnchorAura());
-        addModule(new Surround());
-        addModule(new AutoHitCrystal());
-        addModule(new CrystalOptimizer());
+
+        // Crystal PvP (ported from the Respect client), its own dropdown panel
+        addModule(new free.minced.modules.impl.crystal.AutoCrystal());
+        addModule(new free.minced.modules.impl.crystal.AutoHitCrystal());
+        addModule(new free.minced.modules.impl.crystal.CrystalOptimizer());
+        addModule(new free.minced.modules.impl.crystal.AnchorMacro());
+        addModule(new free.minced.modules.impl.crystal.SafeAnchor());
+        addModule(new free.minced.modules.impl.crystal.DoubleAnchor());
+        addModule(new free.minced.modules.impl.crystal.AutoDoubleHand());
+        addModule(new free.minced.modules.impl.crystal.AutoInventoryTotem());
+        addModule(new free.minced.modules.impl.crystal.TotemOffhand());
+        addModule(new free.minced.modules.impl.crystal.HoverTotem());
+        addModule(new free.minced.modules.impl.crystal.Prevent());
+        addModule(new free.minced.modules.impl.crystal.AutoXP());
         addModule(new AttackAura());
 
         /* Category - Movement */
@@ -119,6 +128,16 @@ public class ModuleManager  {
         addModule(new BlowParticles());
         addModule(new WorldParticles());
         addModule(new SwingAnimations());
+
+        /* Category - Base Finding + Donut: BseFndr's modules, when BseFndr is there (bundled in the Fabric jar) */
+        if (free.minced.platform.Platform.isModLoaded("bsefndr")) {
+            try {
+                // by name: the bridge is Fabric-only (BseFndr is a Fabric mod), so Forge/NeoForge builds don't have it
+                Class.forName("free.minced.bsefndr.BseFndrBridge").getMethod("install", ModuleManager.class).invoke(null, this);
+            } catch (Throwable t) {
+                org.slf4j.LoggerFactory.getLogger("KeYZ Client").warn("Couldn't add BseFndr's modules", t);
+            }
+        }
     }
 
     /**

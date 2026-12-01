@@ -1,12 +1,18 @@
 # KeYZ global chat protocol
 
-Every KeYZ Client build (any Minecraft version, any loader) talks to the same relay, so they all share one chat.
+Every KeYZ Client build (any Minecraft version, any loader), KeYZCPvP, BseFndr and the stand-alone Global Chat mod/plugins
+(`mod/` = Fabric jar that is also a Meteor addon, `mod-rusherhack/` = RusherHack plugin, both on the shared `mod/src/core`)
+talk to the same relay, so they all share one chat.
 Messages are JSON text frames over a WebSocket to `wss://<relay>/ws`.
 
 ## Connecting
 
 1. Client opens the WebSocket and sends
    `{"type":"hello","client":"KeYZ Client","version":"1.0","mc":"1.21.11","loader":"Fabric"}`
+   (`"client":"KeYZCPvP"` from the crystal PvP client, `"client":"BseFndr"` from the base finding client,
+   `"client":"BseFndr (Meteor Client)"` / `"client":"BseFndr (RusherHack)"` from the BseFndr plugin inside those clients,
+   `"client":"Global Chat"` / `"Global Chat (Meteor Client)"` / `"Global Chat (RusherHack)"` from the Global Chat mod;
+   the relay turns `client` into the `tag` shown before names).
 2. Relay answers `{"type":"challenge","serverId":"<40 hex chars>"}`
 3. Client proves who it is with what signed chat already uses (Mojang blocks requests from Cloudflare, so the relay
    can't ask Mojang): it signs the `serverId` text (UTF-8) with its Mojang chat key (SHA256withRSA) and sends
@@ -32,7 +38,10 @@ Unverified clients can read but not send.
 ## Chatting
 
 - Client sends `{"type":"chat","text":"hello"}` (only when verified; up to 256 characters).
-- Relay sends everyone `{"type":"chat","name":"Steve","title":"DEV","text":"hello","mc":"1.21.11","loader":"Fabric"}`.
+- Relay sends everyone `{"type":"chat","name":"Steve","title":"DEV","text":"hello","mc":"1.21.11","loader":"Fabric","client":"KeYZ Client","tag":"KeYZ"}`.
+  `tag` is `"Meteor"` / `"RshHack"` for the BseFndr or Global Chat plugin in Meteor Client / RusherHack, `"Global Chat"` for
+  the stand-alone Global Chat mod, `"BFndr"` for BseFndr users,
+  `"CPvP"` for KeYZCPvP users and `"KeYZ"` for everyone else (older relays send no tag: treat it as `"KeYZ"`).
   `title` is null for most players; titles are set on the relay (by UUID) and can't be claimed by a client.
 - Relay may send `{"type":"error","text":"..."}` (e.g. rate limit: 5 messages, then one every 2 s) or
   `{"type":"system","text":"..."}`.
@@ -43,4 +52,6 @@ Clients should strip `§` codes and control characters before showing text, and 
 ## In the client
 
 - `,message` in chat sends to global chat; `.gc` shows status, `.gc on` / `.gc off` toggles it (GlobalChat module).
-- Messages show as `[KeYZ] [DEV] name: text`; hover the name to see which game version and loader they're on.
+- Messages show as `[KeYZ] [DEV] name: text`, `[CPvP] name: text`, `[BFndr] name: text`, `[Meteor] name: text` or
+  `[RshHack] name: text` (the sender's client); hover the name to see
+  which client, game version and loader they're on.

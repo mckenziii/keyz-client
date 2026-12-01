@@ -1,0 +1,13 @@
+{
+  "Plugin-Class": "dev.keyz.globalchat.rusherhack.GlobalChatPlugin",
+  "Name": "Global Chat",
+  "Version": "${plugin_version}",
+  "Description": "KeYZ global chat in RusherHack: type ,message to talk with everyone on Global Chat, KeYZ Client and BseFndr, on any server. You show as [RshHack].",
+  "URL": "",
+  "Authors": [
+    "KeYZ"
+  ],
+  "Minecraft-Versions": [
+    "${minecraft_version}"
+  ]
+}

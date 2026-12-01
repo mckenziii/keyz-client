@@ -17,6 +17,9 @@ public interface IMinecraftClient {
     @Accessor("itemUseCooldown")
     void setUseCooldown(int val);
 
+    @Accessor("attackCooldown")
+    void setAttackCooldown(int val);
+
     @Invoker("doItemUse")
     void idoItemUse();
 

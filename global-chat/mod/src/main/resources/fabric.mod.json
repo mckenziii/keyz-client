@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "keyz-global-chat",
+  "version": "${version}",
+  "name": "Global Chat",
+  "description": "One chat room for everyone with this mod, KeYZ Client, KeYZCPvP or BseFndr, on any server. Type ,message to talk, , alone for who's online, ,off / ,on to switch it. You show as [Global Chat], or [Meteor] / [RshHack] when you play with Meteor or RusherHack (with Meteor it also adds a global-chat module).",
+  "authors": [
+    "KeYZ"
+  ],
+  "contact": {},
+  "license": "GPL-3.0",
+  "icon": "assets/keyz-global-chat/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.keyz.globalchat.platform.FabricEntry"
+    ],
+    "meteor": [
+      "dev.keyz.globalchat.meteor.GlobalChatMeteor"
+    ]
+  },
+  "mixins": [
+    "keyz-global-chat.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "1.21.11"
+  },
+  "custom": {
+    "meteor-client:color": "242,201,76"
+  }
+}

@@ -33,6 +33,12 @@ sourceSets.main.resources.srcDir(syncResources)
 
 repositories {
     mavenCentral()
+    // BseFndr builds for each loader (bundled, see forge/ and neoforge/build.gradle)
+    maven {
+        name = 'bsefndr-local'
+        url = new File(shared, 'libs/maven').toURI()
+        content { includeGroup 'dev.bsefndr' }
+    }
 }
 
 configurations.configureEach {
@@ -50,6 +56,9 @@ dependencies {
 
     compileOnly 'org.projectlombok:lombok:1.18.42'
     annotationProcessor 'org.projectlombok:lombok:1.18.42'
+
+    // the BseFndr bridge (free.minced.bsefndr) only uses BseFndrApi, which is plain Java: any BseFndr jar compiles it
+    compileOnly "dev.bsefndr:bsefndr:1.0"
 }
 
 loom {

@@ -1,0 +1,51 @@
+// Shared setup for the forge and neoforge subprojects (applied after the Architectury Loom plugin).
+
+def shared = new File(rootDir, '..') // the Fabric project: shared code, resources and versions
+def props = new Properties()
+new File(shared, 'gradle.properties').withInputStream { props.load(it) }
+
+version = props.mod_version
+group = 'dev.keyz'
+
+base {
+    archivesName = 'GlobalChat'
+}
+
+// The shared sources minus the Fabric-only files (each loader has its own copy of those)
+def syncJava = tasks.register('syncSharedJava', Sync) {
+    from(new File(shared, 'src/main/java')) {
+        exclude 'dev/keyz/globalchat/platform/**', 'dev/keyz/globalchat/meteor/**'
+    }
+    from(new File(shared, 'src/core/java'))
+    into layout.buildDirectory.dir('shared/java')
+}
+def syncResources = tasks.register('syncSharedResources', Sync) {
+    from(new File(shared, 'src/main/resources')) {
+        exclude 'fabric.mod.json'
+    }
+    into layout.buildDirectory.dir('shared/resources')
+}
+sourceSets.main.java.srcDir(syncJava)
+sourceSets.main.resources.srcDir(syncResources)
+
+repositories {
+    mavenCentral()
+}
+
+configurations.configureEach {
+    resolutionStrategy.force 'org.projectlombok:lombok:1.18.42'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${props.minecraft_version}"
+    mappings loom.layered {
+        it.mappings("net.fabricmc:yarn:${props.yarn_mappings}:v2")
+        def patch = file('yarn-patch.tiny')
+        if (patch.exists()) it.mappings(patch)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}

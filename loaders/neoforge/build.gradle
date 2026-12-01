@@ -13,6 +13,8 @@ repositories {
 
 dependencies {
     neoForge "net.neoforged:neoforge:${project.neoforge_version}"
+    // BseFndr's NeoForge build, nested in the KeYZ jar: its Base Finding + Donut modules show in KeYZ's GUI
+    include "dev.bsefndr:bsefndr-neoforge:1.0"
 }
 
 // NeoForge doesn't read access wideners. Forge and NeoForge both run with Mojang names, so reuse the

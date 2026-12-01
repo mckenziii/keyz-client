@@ -42,6 +42,52 @@ public abstract class MixinMinecraftClient {
         if (free.minced.modules.impl.render.EspGlow.color(entity) != -1) cir.setReturnValue(true);
     }
 
+    // ---- Crystal PvP (modules ported from Respect). Declared before the KeyPresser hooks below so a
+    // cancelled click skips KeyPresser.beginClick as well and its endClick never runs unpaired.
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void crystalTick(CallbackInfo ci) {
+        if (((MinecraftClient) (Object) this).world != null) {
+            free.minced.events.EventCollects.call(new free.minced.events.impl.crystal.EventClientTick());
+        }
+    }
+
+    @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
+    private void crystalItemUse(CallbackInfo ci) {
+        free.minced.events.impl.crystal.EventItemUse event = new free.minced.events.impl.crystal.EventItemUse();
+        free.minced.events.EventCollects.call(event);
+        if (event.isCancel()) {
+            ci.cancel();
+        } else if (free.minced.crystal.util.MouseSimulation.isMouseButtonPressed(1)) {
+            free.minced.crystal.util.MouseSimulation.mouseButtons.put(1, false);
+            ci.cancel();
+        }
+    }
+
+    @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
+    private void crystalAttack(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        free.minced.events.impl.crystal.EventAttackKey event = new free.minced.events.impl.crystal.EventAttackKey();
+        free.minced.events.EventCollects.call(event);
+        if (event.isCancel()) {
+            cir.setReturnValue(false);
+        } else if (free.minced.crystal.util.MouseSimulation.isMouseButtonPressed(0)) {
+            free.minced.crystal.util.MouseSimulation.mouseButtons.put(0, false);
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "handleBlockBreaking", at = @At("HEAD"), cancellable = true)
+    private void crystalBlockBreaking(boolean breaking, CallbackInfo ci) {
+        free.minced.events.impl.crystal.EventBlockBreaking event = new free.minced.events.impl.crystal.EventBlockBreaking();
+        free.minced.events.EventCollects.call(event);
+        if (event.isCancel()) {
+            ci.cancel();
+        } else if (free.minced.crystal.util.MouseSimulation.isMouseButtonPressed(0)) {
+            free.minced.crystal.util.MouseSimulation.mouseButtons.put(0, false);
+            ci.cancel();
+        }
+    }
+
     /** Key-press clicks aimed at a chosen block/entity (KeyPresser.pressUseOn / pressAttackOn). */
     @Inject(method = "doItemUse", at = @At("HEAD"))
     private void aimUseClick(CallbackInfo ci) {

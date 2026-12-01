@@ -48,4 +48,20 @@ public abstract class MixinCamera {
     }
 
 
+
+    // ---- Crystal PvP: camera follows the silent rotation of AnchorMacro / SafeAnchor (ported from Respect)
+
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "setRotation", at = @At("HEAD"), ordinal = 0, argsOnly = true)
+    private float crystalSilentYaw(float yaw) {
+        if (!free.minced.crystal.rotation.RotationHandler.isSilentActive()) return yaw;
+        return net.minecraft.util.math.MathHelper.lerp(mc.getRenderTickCounter().getTickProgress(true),
+                free.minced.crystal.rotation.RotationHandler.getPrevRenderYaw(), free.minced.crystal.rotation.RotationHandler.getRenderYaw());
+    }
+
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "setRotation", at = @At("HEAD"), ordinal = 1, argsOnly = true)
+    private float crystalSilentPitch(float pitch) {
+        if (!free.minced.crystal.rotation.RotationHandler.isSilentActive()) return pitch;
+        return net.minecraft.util.math.MathHelper.lerp(mc.getRenderTickCounter().getTickProgress(true),
+                free.minced.crystal.rotation.RotationHandler.getPrevRenderPitch(), free.minced.crystal.rotation.RotationHandler.getRenderPitch());
+    }
 }

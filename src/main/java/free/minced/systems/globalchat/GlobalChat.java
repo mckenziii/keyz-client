@@ -58,6 +58,8 @@ public final class GlobalChat implements IHolder {
     /** Messages received (read by the self-test). */
     public volatile int received;
     public volatile String lastText;
+    /** Client tag of the last message received, "KeYZ", "CPvP" or "BFndr" (read by the self-test). */
+    public volatile String lastTag;
 
     private GlobalChat() {
     }
@@ -241,17 +243,22 @@ public final class GlobalChat implements IHolder {
         String name = clean(msg.get("name").getAsString());
         String text = clean(msg.get("text").getAsString());
         String title = msg.has("title") && !msg.get("title").isJsonNull() ? clean(msg.get("title").getAsString()) : "";
+        // which client they're on, before their name: [KeYZ] or [CPvP] (relays without tags = KeYZ)
+        String tag = msg.has("tag") && !msg.get("tag").isJsonNull() ? clean(msg.get("tag").getAsString()) : "KeYZ";
+        String client = msg.has("client") && !msg.get("client").isJsonNull() ? clean(msg.get("client").getAsString()) : "KeYZ";
         received++;
         lastText = text;
+        lastTag = tag;
 
-        Text line = prefix();
+        Text line = prefix(tag);
         if (!title.isEmpty()) {
             line = line.copy().append(Text.literal("[" + title + "] ").formatted(titleColor(title), Formatting.BOLD));
         }
         String from = msg.has("mc") ? msg.get("mc").getAsString() + (msg.has("loader") ? " " + msg.get("loader").getAsString() : "") : "";
         Text nameText = Text.literal(name).formatted(nameColor(name));
         if (!from.isEmpty()) {
-            nameText = nameText.copy().styled(style -> style.withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(Text.literal("KeYZ on " + from))));
+            String hover = client + " on " + from;
+            nameText = nameText.copy().styled(style -> style.withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(Text.literal(hover))));
         }
         ChatHandler.show(line.copy().append(nameText).append(Text.literal(" » ").formatted(Formatting.DARK_GRAY)).append(Text.literal(text).formatted(Formatting.WHITE)));
     }
@@ -274,8 +281,31 @@ public final class GlobalChat implements IHolder {
 
     /** "[KeYZ] " for global chat lines, KeYZ in the theme gradient. */
     private static net.minecraft.text.MutableText prefix() {
+        return prefix("KeYZ");
+    }
+
+    /** CPvP = someone on KeYZCPvP (the crystal PvP client), BFndr = BseFndr (the base finding client), KeYZ = KeYZ Client. */
+    public static final int CPVP_COLOR = 0xA77BFF;
+    public static final int BFNDR_COLOR = 0x4CE38A;
+    /** The BseFndr plugin inside Meteor Client / RusherHack. */
+    public static final int METEOR_COLOR = 0x913DE2;
+    public static final int RSHHACK_COLOR = 0xFF5050;
+    /** The stand-alone Global Chat mod (global-chat/mod). */
+    public static final int GLOBAL_CHAT_COLOR = 0xF2C94C;
+
+    private static net.minecraft.text.MutableText prefix(String tag) {
+        int color = switch (tag.toUpperCase()) {
+            case "BFNDR" -> BFNDR_COLOR;
+            case "METEOR" -> METEOR_COLOR;
+            case "RSHHACK" -> RSHHACK_COLOR;
+            case "GLOBAL CHAT" -> GLOBAL_CHAT_COLOR;
+            default -> CPVP_COLOR;
+        };
+        Text name = "KeYZ".equalsIgnoreCase(tag)
+                ? ChatHandler.themeGradient("KeYZ")
+                : Text.literal(tag).styled(style -> style.withColor(color));
         return Text.literal("[").formatted(Formatting.DARK_GRAY)
-                .append(ChatHandler.themeGradient("KeYZ"))
+                .append(name)
                 .append(Text.literal("] ").formatted(Formatting.DARK_GRAY));
     }
 

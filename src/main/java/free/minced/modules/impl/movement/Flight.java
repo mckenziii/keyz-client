@@ -30,6 +30,8 @@ public class Flight extends Module {
 
     public final NumberSetting XZspeed = new NumberSetting("Horizontal Speed", this, 0.1, 0.1, 2, 0.1);
     public final NumberSetting Yspeed = new NumberSetting("Vertical Speed", this, 0.1, 0.1, 2, 0.1);
+    /** From BseFndr's Flight: servers kick you after ~4 s of floating; a tiny drop every 2 s resets that. */
+    public final BooleanSetting antiKick = new BooleanSetting("Anti Kick", this, true, () -> !mode.is("Vanilla"));
 
     public static int lastStartFalling;
     private float acceleration;
@@ -77,6 +79,10 @@ public class Flight extends Module {
 
                 if (mc.options.jumpKey.isPressed()) mc.player.setVelocity(mc.player.getVelocity().add(0, Yspeed.getValue().doubleValue(), 0));
                 if (mc.options.sneakKey.isPressed()) mc.player.setVelocity(mc.player.getVelocity().add(0, -Yspeed.getValue().doubleValue(), 0));
+
+                if (antiKick.isEnabled() && mc.player.age % 40 == 0 && mc.player.getVelocity().y > -0.04) {
+                    mc.player.setVelocity(mc.player.getVelocity().x, -0.04, mc.player.getVelocity().z);
+                }
 
             }
         }

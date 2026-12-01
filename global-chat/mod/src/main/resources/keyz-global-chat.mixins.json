@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.keyz.globalchat.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ClientInitMixin",
+    "ChatInputMixin",
+    "ClientTickMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

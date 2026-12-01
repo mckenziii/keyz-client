@@ -99,7 +99,11 @@ public class InterfaceScreen extends Screen implements IHolder {
         float screenWidth = sr.getScaledWidth().floatValue();
         float gap = 8;
         float panelWidth = CategoryPanel.WIDTH;
-        ModuleCategory[] categories = ModuleCategory.values();
+        // Base Finding / Donut only get a panel when BseFndr's modules are there (not on Forge/NeoForge)
+        ModuleCategory[] categories = java.util.Arrays.stream(ModuleCategory.values())
+                .filter(category -> (category != ModuleCategory.BASE_FINDING && category != ModuleCategory.DONUT)
+                        || moduleList.stream().anyMatch(component -> component.getModule().getModuleCategory() == category))
+                .toArray(ModuleCategory[]::new);
 
         int columns = Math.max(1, Math.min(categories.length, (int) ((screenWidth - 20 + gap) / (panelWidth + gap))));
         float rowWidth = columns * panelWidth + (columns - 1) * gap;

@@ -150,4 +150,21 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
     private void onTickHasVehicleAfterSendPackets(CallbackInfo info) {
         Rotations.onSendMovementPacketsPost();
     }
+
+    // ---- Crystal PvP: silent rotations of the modules ported from Respect (AnchorMacro / SafeAnchor)
+
+    @Inject(method = "tick", at = @At("HEAD"))
+    private void crystalRotationStart(CallbackInfo ci) {
+        free.minced.crystal.rotation.RotationHandler.startTick();
+        free.minced.crystal.rotation.RotationHandler.setOriginal(this.getYaw(), this.getPitch());
+    }
+
+    @Inject(method = "sendMovementPackets", at = @At("RETURN"))
+    private void crystalRotationEnd(CallbackInfo ci) {
+        if (free.minced.crystal.rotation.RotationHandler.isSilentActive()) {
+            this.headYaw = free.minced.crystal.rotation.RotationHandler.getRenderYaw();
+            this.bodyYaw = free.minced.crystal.rotation.RotationHandler.getRenderYaw();
+        }
+        free.minced.crystal.rotation.RotationHandler.endTick();
+    }
 }

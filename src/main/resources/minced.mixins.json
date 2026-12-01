@@ -33,6 +33,7 @@
 		"accesors.IInput",
 		"accesors.IKeyBinding",
 		"accesors.IMinecraftClient",
+		"accesors.IHandledScreen",
 		"accesors.ShaderProgramAccessor",
 		"accesors.IInteractionManager",
 		"accesors.IClientWorldMixin",

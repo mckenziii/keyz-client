@@ -86,6 +86,17 @@ public abstract class Module extends ModuleHandler implements IHolder, EventLogi
     }
 
     /**
+     * For modules made at runtime (BseFndr's modules hosted in KeYZ, see free.minced.bsefndr):
+     * the name and category are given here instead of read from the annotation.
+     */
+    protected Module(String name, ModuleCategory category) {
+        this.name = name;
+        this.moduleCategory = category;
+        this.key = getAnnotation() != null ? getAnnotation().key() : -1;
+        this.hidden = false;
+    }
+
+    /**
      * Сеттинги модуля
      */
     private final List<Setting> settings = new ArrayList<>();

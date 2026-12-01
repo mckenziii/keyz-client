@@ -56,11 +56,17 @@ public final class SelfTest implements IHolder {
             // a selftest-full.txt in the game folder forces the full run (launchers like Prism keep their own JVM args)
             && !java.nio.file.Files.exists(free.minced.platform.Platform.gameDir().resolve("selftest-full.txt"));
     /** -Dkeyz.selftest.crystal=true (gradle -PselftestCrystal): only the crystal PvP checks, with gameplay screenshots. */
-    private static final boolean CRYSTAL_ONLY = Boolean.getBoolean("keyz.selftest.crystal");
+    private static final boolean CRYSTAL_ONLY = Boolean.getBoolean("keyz.selftest.crystal")
+            // or a selftest-crystal.txt in the game folder (for launchers like Prism that keep their own JVM args)
+            || java.nio.file.Files.exists(free.minced.platform.Platform.gameDir().resolve("selftest-crystal.txt"));
 
     private static final Logger LOG = LogManager.getLogger("KeYZ SelfTest");
     /** ClickGUI opens a screen, UnHook switches the client off, KTLeave hits yourself (gets you kicked). */
-    private static final Set<String> SKIP = Set.of("ClickGUI", "UnHook", "KTLeave");
+    private static final Set<String> SKIP = Set.of("ClickGUI", "UnHook", "KTLeave",
+            // BseFndr's: they disconnect you on purpose (base found / no totem / no spawner) or call the DonutSMP web API
+            "RTPBaseFinder", "TunnelBaseFinder", "SpawnerProtect", "AuctionSniper", "Baltagger",
+            // DonutSMP's /shop: ShopBuyer sends it every few ticks, and the test world kicks you for spamming
+            "ShopBuyer", "AutoShulker");
 
     private static final List<String> report = new ArrayList<>();
     private static final Map<String, String> errors = new LinkedHashMap<>();
@@ -192,6 +198,14 @@ public final class SelfTest implements IHolder {
         steps.add(waitTicks(40));
 
         if (CRYSTAL_ONLY) {
+            // the Crystal PvP panel's modules on/off (the full run does every module)
+            steps.add(() -> {
+                report.add("== Crystal PvP modules on/off");
+                return true;
+            });
+            for (Module module : ModuleManager.modules) {
+                if (module.getModuleCategory() == free.minced.modules.api.ModuleCategory.CRYSTAL) steps.add(smoke(module));
+            }
             crystalTests();
             steps.add(() -> {
                 finish();
@@ -206,6 +220,10 @@ public final class SelfTest implements IHolder {
             }
         }
 
+        steps.add(() -> {
+            bseFndrTests();
+            return true;
+        });
         steps.add(() -> {
             report.add("");
             report.add("== Key-press checks");
@@ -222,6 +240,32 @@ public final class SelfTest implements IHolder {
             finish();
             return true;
         });
+    }
+
+    /** BseFndr bundled in the Fabric jar: its modules are in the Base Finding / Donut panels and follow KeYZ. */
+    private static void bseFndrTests() {
+        report.add("");
+        report.add("== BseFndr (bundled base finding client)");
+        if (!free.minced.platform.Platform.isModLoaded("bsefndr")) {
+            report.add("FAIL  BseFndr isn't loaded (it should be inside the KeYZ jar)");
+        } else {
+            try {
+                @SuppressWarnings("unchecked")
+                List<String> results = (List<String>) Class.forName("free.minced.bsefndr.BseFndrBridge").getMethod("selfTest").invoke(null);
+                report.addAll(results);
+            } catch (Throwable t) {
+                LOG.error("[SelfTest] BseFndr bridge", t);
+                report.add("FAIL  BseFndr bridge self-test: " + t);
+            }
+        }
+        try {
+            // loads every mixin target now, so a hook that clashes with another mod fails here instead of mid-game
+            org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
+            report.add("PASS  mixin audit: every mixin applied to its target");
+        } catch (Throwable t) {
+            LOG.error("[SelfTest] mixin audit", t);
+            report.add("FAIL  mixin audit: " + t);
+        }
     }
 
     /** Turns the module on for two seconds, then back to how it was. */
@@ -440,7 +484,7 @@ public final class SelfTest implements IHolder {
         crystalTests();
     }
 
-    // ---------------------------------------------------------------- crystal PvP
+    // ---------------------------------------------------------------- crystal PvP (modules ported from Respect)
 
     /** Runs last: explosions crater the platform. The player gets Resistance V so they can't hurt it. */
     private static void crystalTests() {
@@ -460,15 +504,14 @@ public final class SelfTest implements IHolder {
         }));
         steps.add(waitTicks(10));
 
-        surroundTest(handler.get(free.minced.modules.impl.combat.Surround.class));
-        autoHitCrystalTest(handler.get(free.minced.modules.impl.combat.AutoHitCrystal.class));
-        crystalOptimizerTest(handler.get(free.minced.modules.impl.combat.CrystalOptimizer.class));
-        autoCrystalTest(handler.get(free.minced.modules.impl.combat.AutoCrystal.class), "Key Presses");
-        autoCrystalTest(handler.get(free.minced.modules.impl.combat.AutoCrystal.class), "Packets");
-        anchorAuraTest(handler.get(free.minced.modules.impl.combat.AnchorAura.class));
+        crystalOptimizerTest(handler.get(free.minced.modules.impl.crystal.CrystalOptimizer.class));
+        autoHitCrystalTest(handler.get(free.minced.modules.impl.crystal.AutoHitCrystal.class));
+        autoCrystalTest(handler.get(free.minced.modules.impl.crystal.AutoCrystal.class));
+        totemOffhandTest(handler.get(free.minced.modules.impl.crystal.TotemOffhand.class));
+        autoInventoryTotemTest(handler.get(free.minced.modules.impl.crystal.AutoInventoryTotem.class));
         damagePredictionTest();
-        autoSortTest(handler.get(free.minced.modules.impl.combat.CrystalOptimizer.class));
         steps.add(once(() -> {
+            free.minced.crystal.util.KeyUtils.SIMULATED.clear();
             command("effect clear @p");
             command("kill @e[type=end_crystal]");
             command("kill @e[type=husk]");
@@ -476,7 +519,6 @@ public final class SelfTest implements IHolder {
     }
 
     private static void giveCrystalKit() {
-        // same slots as CrystalOptimizer's default Auto Sort layout
         command("item replace entity @p hotbar.1 with obsidian 64");
         command("item replace entity @p hotbar.2 with end_crystal 64");
         command("item replace entity @p hotbar.3 with respawn_anchor 64");
@@ -484,83 +526,34 @@ public final class SelfTest implements IHolder {
         mc.player.getInventory().setSelectedSlot(0);
     }
 
-    private static void surroundTest(free.minced.modules.impl.combat.Surround surround) {
-        steps.add(once(() -> {
-            resetPlayer();
-            giveCrystalKit();
-        }));
-        steps.add(waitTicks(10));
-        steps.add(new Step() {
-            int t, errorsBefore;
-
-            @Override
-            public boolean run() {
-                if (t == 0) {
-                    errorsBefore = errors.size();
-                    surround.enable();
-                    mc.player.setPitch(60); // look down at your feet for the screenshot
-                }
-                if (t == 13) screenshot("selftest-surround.png");
-                if (++t < 15) return false;
-                surround.disable();
-                BlockPos feet = mc.player.getBlockPos();
-                int sides = 0;
-                for (net.minecraft.util.math.Direction dir : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
-                    if (mc.world.getBlockState(feet.offset(dir)).isOf(net.minecraft.block.Blocks.OBSIDIAN)) sides++;
-                }
-                int slot = mc.player.getInventory().getSelectedSlot();
-                String error = errors.get(surround.getName());
-                boolean pass = errors.size() == errorsBefore && sides == 4 && slot == 0;
-                report.add((pass ? "PASS  " : "FAIL  ") + "Surround (key presses): " + sides + "/4 sides obsidian, back on sword slot=" + (slot == 0)
-                        + (error == null ? "" : " ERROR " + error));
-                command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
-                return true;
+    /** Sets a Respect-style setting of a ported crystal module by its display name. */
+    private static void setCrystalBool(Module module, String name, boolean value) {
+        for (var setting : module.getSettings()) {
+            if (setting.getName().equals(name) && setting instanceof free.minced.systems.setting.impl.BooleanSetting bool) {
+                bool.setEnabled(value);
+                return;
             }
-        });
-        steps.add(waitTicks(5));
+        }
+        report.add("could not find setting " + module.getName() + "." + name);
     }
 
-    private static void autoHitCrystalTest(free.minced.modules.impl.combat.AutoHitCrystal module) {
-        steps.add(once(() -> {
-            resetPlayer();
-            giveCrystalKit();
-            command("setblock " + atBlock(0, 0, 2) + " minecraft:stone");
-        }));
-        steps.add(waitTicks(10));
-        steps.add(new Step() {
-            int t, errorsBefore;
-
-            @Override
-            public boolean run() {
-                BlockPos stone = BlockPos.ofFloored(home.x, home.y, home.z + 2);
-                if (t == 0) {
-                    errorsBefore = errors.size();
-                    module.enable();
-                    lookAtPoint(new Vec3d(stone.getX() + 0.5, stone.getY() + 1.0, stone.getZ() + 0.5)); // top of the stone
-                }
-                if (t == 3) {
-                    // a real right-click: the mouse event, then the key binding press it causes
-                    free.minced.systems.SharedClass.onMouseKeyPressed(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
-                    free.minced.primary.game.KeyPresser.press(mc.options.useKey);
-                }
-                if (t == 22) screenshot("selftest-autohitcrystal.png");
-                if (++t < 25) return false;
-                module.disable();
-                boolean obsidian = mc.world.getBlockState(stone.up()).isOf(net.minecraft.block.Blocks.OBSIDIAN);
-                boolean crystal = !mc.world.getEntitiesByClass(net.minecraft.entity.decoration.EndCrystalEntity.class,
-                        new net.minecraft.util.math.Box(stone.up(2)).expand(0.5), e -> true).isEmpty();
-                int slot = mc.player.getInventory().getSelectedSlot();
-                String error = errors.get(module.getName());
-                boolean pass = errors.size() == errorsBefore && obsidian && crystal && slot == 0;
-                report.add((pass ? "PASS  " : "FAIL  ") + "AutoHitCrystal: one right-click with a sword on stone -> obsidian placed=" + obsidian
-                        + ", crystal placed on it=" + crystal + ", back on sword=" + (slot == 0) + (error == null ? "" : " ERROR " + error));
-                return true;
-            }
-        });
+    private static int countItem(net.minecraft.item.Item item) {
+        int count = 0;
+        for (int i = 0; i < mc.player.getInventory().size(); i++) {
+            var stack = mc.player.getInventory().getStack(i);
+            if (stack.isOf(item)) count += stack.getCount();
+        }
+        return count;
     }
 
-    private static void crystalOptimizerTest(free.minced.modules.impl.combat.CrystalOptimizer module) {
+    private static void crystalOptimizerTest(free.minced.modules.impl.crystal.CrystalOptimizer module) {
         boolean[] removedSameTick = {false};
+        steps.add(once(() -> {
+            resetPlayer();
+            command("kill @e[type=end_crystal]");
+            command("summon end_crystal " + at(0, 0, -2) + " {ShowBottom:0b}");
+        }));
+        steps.add(waitTicks(10));
         steps.add(new Step() {
             int t, errorsBefore;
             net.minecraft.entity.decoration.EndCrystalEntity crystal;
@@ -593,54 +586,98 @@ public final class SelfTest implements IHolder {
         steps.add(waitTicks(10));
     }
 
-    private static void autoCrystalTest(free.minced.modules.impl.combat.AutoCrystal module, String input) {
+    /** Hold the activate key (right mouse, simulated) with a sword on stone: obsidian goes down, then a crystal on it. */
+    private static void autoHitCrystalTest(free.minced.modules.impl.crystal.AutoHitCrystal module) {
         steps.add(once(() -> {
             resetPlayer();
             command("kill @e[type=end_crystal]");
             command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
             giveCrystalKit();
-            command("summon husk " + at(0, 0, 3) + " {NoAI:1b,PersistenceRequired:1b}");
+            command("setblock " + atBlock(0, 0, 2) + " minecraft:stone");
         }));
-        steps.add(waitTicks(15));
+        steps.add(waitTicks(10));
         steps.add(new Step() {
-            int t, errorsBefore;
-            String oldInput;
+            int t, errorsBefore, crystalsBefore;
 
             @Override
             public boolean run() {
+                BlockPos stone = BlockPos.ofFloored(home.x, home.y, home.z + 2);
                 if (t == 0) {
                     errorsBefore = errors.size();
-                    module.placed = 0;
-                    module.broken = 0;
-                    oldInput = module.input.getCurrentMode();
-                    module.input.setCurrentMode(input);
-                    setMultiBox(module, "targets", "Mobs", true);
+                    crystalsBefore = countItem(net.minecraft.item.Items.END_CRYSTAL);
                     module.enable();
+                    lookAtPoint(new Vec3d(stone.getX() + 0.5, stone.getY() + 1.0, stone.getZ() + 0.5)); // top of the stone
+                    free.minced.crystal.util.KeyUtils.SIMULATED.add(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
                 }
-                if (t == 3) screenshot("selftest-autocrystal-" + (input.equals("Packets") ? "packets" : "keys") + ".png"); // mid-fight
-                if (++t < 80 && huskAlive()) return false;
+                if (t == 12) screenshot("selftest-autohitcrystal.png");
+                if (++t < 30) return false;
+                free.minced.crystal.util.KeyUtils.SIMULATED.remove(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
                 module.disable();
-                module.input.setCurrentMode(oldInput);
-                setMultiBox(module, "targets", "Mobs", false);
-                boolean killed = !huskAlive();
+                boolean obsidian = mc.world.getBlockState(stone.up()).isOf(net.minecraft.block.Blocks.OBSIDIAN);
+                int used = crystalsBefore - countItem(net.minecraft.item.Items.END_CRYSTAL);
                 String error = errors.get(module.getName());
-                boolean pass = errors.size() == errorsBefore && killed && module.placed > 0 && module.broken > 0;
-                report.add((pass ? "PASS  " : "FAIL  ") + "AutoCrystal (" + input + ") on a husk: killed=" + killed + " in " + t + " ticks, crystals placed="
-                        + module.placed + " broken=" + module.broken + ", your health=" + mc.player.getHealth() + (error == null ? "" : " ERROR " + error));
+                boolean pass = errors.size() == errorsBefore && obsidian && used > 0;
+                report.add((pass ? "PASS  " : "FAIL  ") + "AutoHitCrystal: holding right click with a sword on stone -> obsidian placed=" + obsidian
+                        + ", crystals used=" + used + (error == null ? "" : " ERROR " + error));
+                command("kill @e[type=end_crystal]");
+                command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
                 return true;
             }
         });
+        steps.add(waitTicks(5));
     }
 
-    private static void anchorAuraTest(free.minced.modules.impl.combat.AnchorAura module) {
+    /** Hold the activate key (right mouse, simulated) with crystals, looking at the obsidian floor next to a husk. */
+    private static void autoCrystalTest(free.minced.modules.impl.crystal.AutoCrystal module) {
         steps.add(once(() -> {
             resetPlayer();
             command("kill @e[type=end_crystal]");
+            command("fill " + atBlock(-6, -1, -6) + " " + atBlock(6, -1, 6) + " minecraft:obsidian");
             command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
             giveCrystalKit();
-            command("summon husk " + at(0, 0, 3) + " {NoAI:1b,PersistenceRequired:1b}");
+            command("summon husk " + at(0.5, 0, 3.5) + " {NoAI:1b,PersistenceRequired:1b}");
         }));
         steps.add(waitTicks(15));
+        steps.add(new Step() {
+            int t, errorsBefore, crystalsBefore;
+
+            @Override
+            public boolean run() {
+                BlockPos floor = BlockPos.ofFloored(home.x, home.y - 1, home.z + 2);
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    mc.player.getInventory().setSelectedSlot(2); // end crystals
+                    crystalsBefore = countItem(net.minecraft.item.Items.END_CRYSTAL);
+                    lookAtPoint(new Vec3d(floor.getX() + 0.5, floor.getY() + 1.0, floor.getZ() + 0.5));
+                    module.enable();
+                    free.minced.crystal.util.KeyUtils.SIMULATED.add(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                }
+                if (t == 3) screenshot("selftest-autocrystal.png"); // mid-fight
+                if (++t < 100 && huskAlive()) return false;
+                free.minced.crystal.util.KeyUtils.SIMULATED.remove(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                module.disable();
+                boolean killed = !huskAlive();
+                int used = crystalsBefore - countItem(net.minecraft.item.Items.END_CRYSTAL);
+                String error = errors.get(module.getName());
+                boolean pass = errors.size() == errorsBefore && killed && used > 0;
+                report.add((pass ? "PASS  " : "FAIL  ") + "AutoCrystal (hold right click) on a husk: killed=" + killed + " in " + t + " ticks, crystals used="
+                        + used + ", your health=" + mc.player.getHealth() + (error == null ? "" : " ERROR " + error));
+                command("kill @e[type=end_crystal]");
+                return true;
+            }
+        });
+        steps.add(waitTicks(5));
+    }
+
+    /** Empty offhand, a totem in the hotbar: the module selects it and swaps it into the offhand. */
+    private static void totemOffhandTest(free.minced.modules.impl.crystal.TotemOffhand module) {
+        steps.add(once(() -> {
+            resetPlayer();
+            command("item replace entity @p weapon.offhand with air");
+            command("item replace entity @p hotbar.6 with totem_of_undying");
+            mc.player.getInventory().setSelectedSlot(0);
+        }));
+        steps.add(waitTicks(10));
         steps.add(new Step() {
             int t, errorsBefore;
 
@@ -648,28 +685,58 @@ public final class SelfTest implements IHolder {
             public boolean run() {
                 if (t == 0) {
                     errorsBefore = errors.size();
-                    module.placed = module.charged = module.exploded = 0;
-                    setMultiBox(module, "targets", "Mobs", true);
                     module.enable();
                 }
-                if (t == 3) screenshot("selftest-anchoraura.png"); // anchor placed and charged
-                if (++t < 100 && huskAlive()) return false;
+                if (++t < 30 && !mc.player.getOffHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)) return false;
                 module.disable();
-                setMultiBox(module, "targets", "Mobs", false);
-                boolean killed = !huskAlive();
+                boolean offhand = mc.player.getOffHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING);
                 String error = errors.get(module.getName());
-                boolean pass = errors.size() == errorsBefore && killed && module.placed > 0 && module.charged > 0 && module.exploded > 0;
-                report.add((pass ? "PASS  " : "FAIL  ") + "AnchorAura (key presses) on a husk: killed=" + killed + " in " + t + " ticks, anchors placed="
-                        + module.placed + " charged=" + module.charged + " set off=" + module.exploded + ", your health=" + mc.player.getHealth()
+                boolean pass = errors.size() == errorsBefore && offhand;
+                report.add((pass ? "PASS  " : "FAIL  ") + "TotemOffhand: totem in offhand=" + offhand + " after " + t + " ticks"
                         + (error == null ? "" : " ERROR " + error));
-                command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air"); // leftover anchors and fire
                 return true;
             }
         });
+        steps.add(waitTicks(5));
+    }
+
+    /** Empty offhand, a totem deep in the inventory, Auto Open on: the inventory opens, the totem lands in the offhand. */
+    private static void autoInventoryTotemTest(free.minced.modules.impl.crystal.AutoInventoryTotem module) {
+        steps.add(once(() -> {
+            resetPlayer();
+            command("item replace entity @p weapon.offhand with air");
+            command("item replace entity @p hotbar.6 with air");
+            command("item replace entity @p inventory.12 with totem_of_undying");
+            mc.player.getInventory().setSelectedSlot(0);
+        }));
+        steps.add(waitTicks(10));
+        steps.add(new Step() {
+            int t, errorsBefore;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    setCrystalBool(module, "Auto Open", true);
+                    module.enable();
+                }
+                if (++t < 40 && !mc.player.getOffHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)) return false;
+                module.disable();
+                setCrystalBool(module, "Auto Open", false);
+                boolean offhand = mc.player.getOffHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING);
+                if (mc.currentScreen != null) mc.setScreen(null);
+                String error = errors.get(module.getName());
+                boolean pass = errors.size() == errorsBefore && offhand;
+                report.add((pass ? "PASS  " : "FAIL  ") + "AutoInventoryTotem (Auto Open): totem in offhand=" + offhand + " after " + t + " ticks"
+                        + (error == null ? "" : " ERROR " + error));
+                return true;
+            }
+        });
+        steps.add(waitTicks(5));
     }
 
     /**
-     * The damage AutoCrystal/AnchorAura predict (what Min Damage, Max Self Damage and Anti Suicide rely on) against
+     * The damage KeYZ's CrystalUtil predicts against
      * what a crystal really does: one bare husk and one in diamond armor with Blast Protection IV.
      */
     private static void damagePredictionTest() {
@@ -722,61 +789,6 @@ public final class SelfTest implements IHolder {
                 report.add((bareOk && armoredOk && bareTaken > 0 ? "PASS  " : "FAIL  ") + String.format(java.util.Locale.ROOT,
                         "Damage prediction 9.4 blocks from a crystal: bare husk predicted %.1f took %.1f; diamond + Blast Prot IV husk (armor %d) predicted %.1f took %.1f",
                         barePredicted, bareTaken, armorPoints, armoredPredicted, armoredTaken));
-                return true;
-            }
-        });
-    }
-
-    /** CrystalOptimizer's Auto Sort: crystal PvP items scattered around the inventory end up in their hotbar slots. */
-    private static void autoSortTest(free.minced.modules.impl.combat.CrystalOptimizer module) {
-        steps.add(once(() -> {
-            resetPlayer();
-            command("clear @p");
-            command("item replace entity @p hotbar.0 with glowstone 64"); // in the sword's slot
-            command("item replace entity @p hotbar.2 with cobblestone 64"); // junk where the crystals go
-            command("item replace entity @p inventory.0 with diamond_sword");
-            command("item replace entity @p inventory.3 with obsidian 64");
-            command("item replace entity @p inventory.7 with end_crystal 64");
-            command("item replace entity @p inventory.12 with respawn_anchor 64");
-            command("item replace entity @p inventory.15 with enchanted_golden_apple 64");
-            command("item replace entity @p inventory.20 with ender_pearl 16");
-            command("item replace entity @p inventory.25 with totem_of_undying");
-        }));
-        steps.add(waitTicks(10));
-        steps.add(new Step() {
-            int t, errorsBefore;
-
-            @Override
-            public boolean run() {
-                if (t == 0) {
-                    errorsBefore = errors.size();
-                    module.sorted = 0;
-                    module.enable();
-                }
-                if (t == 30) {
-                    mc.player.setPitch(0);
-                    screenshot("selftest-autosort.png");
-                }
-                if (++t < 40) return false;
-                module.disable();
-                var inv = mc.player.getInventory();
-                net.minecraft.item.Item[] expected = {net.minecraft.item.Items.DIAMOND_SWORD, net.minecraft.item.Items.OBSIDIAN,
-                        net.minecraft.item.Items.END_CRYSTAL, net.minecraft.item.Items.RESPAWN_ANCHOR, net.minecraft.item.Items.GLOWSTONE,
-                        net.minecraft.item.Items.ENCHANTED_GOLDEN_APPLE, net.minecraft.item.Items.ENDER_PEARL, null,
-                        net.minecraft.item.Items.TOTEM_OF_UNDYING};
-                StringBuilder hotbar = new StringBuilder();
-                boolean ok = true;
-                for (int i = 0; i < 9; i++) {
-                    net.minecraft.item.ItemStack stack = inv.getStack(i);
-                    hotbar.append(i + 1).append('=').append(stack.isEmpty() ? "-" : stack.getItem().toString().replace("minecraft:", "")).append(' ');
-                    if (expected[i] != null && !stack.isOf(expected[i])) ok = false;
-                }
-                boolean junkKept = false;
-                for (int i = 0; i < 36; i++) if (inv.getStack(i).isOf(net.minecraft.item.Items.COBBLESTONE)) junkKept = true;
-                String error = errors.get(module.getName());
-                boolean pass = errors.size() == errorsBefore && ok && junkKept;
-                report.add((pass ? "PASS  " : "FAIL  ") + "CrystalOptimizer Auto Sort: hotbar " + hotbar.toString().trim() + " (" + module.sorted
-                        + " swaps, cobblestone kept in inventory=" + junkKept + ")" + (error == null ? "" : " ERROR " + error));
                 return true;
             }
         });
@@ -989,7 +1001,9 @@ public final class SelfTest implements IHolder {
                 }
                 boolean echoed = text.equals(chat.lastText);
                 if (!echoed && ++t < 400) return false;
-                report.add((echoed ? "PASS  " : "FAIL  ") + "Global chat: connected and verified to the test relay, sent \"," + text + "\" and got it back=" + echoed);
+                boolean tagged = echoed && "KeYZ".equals(chat.lastTag); // the relay marks KeYZ Client users [KeYZ] (KeYZCPvP: [CPvP])
+                report.add((echoed && tagged ? "PASS  " : "FAIL  ") + "Global chat: connected and verified to the test relay, sent \"," + text
+                        + "\" and got it back=" + echoed + ", shown as [" + chat.lastTag + "]");
                 return true;
             }
         });

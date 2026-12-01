@@ -42,7 +42,7 @@ export class ChatRoom extends DurableObject {
       const serverId = randomHex(20);
       ws.serializeAttachment({
         stage: "challenged", serverId,
-        mc: short(msg.mc), loader: short(msg.loader), version: short(msg.version),
+        mc: short(msg.mc), loader: short(msg.loader), version: short(msg.version), client: short(msg.client),
       });
       return send(ws, { type: "challenge", serverId });
     }
@@ -67,7 +67,7 @@ export class ChatRoom extends DurableObject {
       const title = uuid ? (json(this.env.TITLES)[uuid] || null) : null;
       ws.serializeAttachment({
         stage: "ready", name: canonical, uuid, verified, title,
-        mc: state.mc, loader: state.loader, tokens: BUCKET_SIZE, last: Date.now(),
+        mc: state.mc, loader: state.loader, client: state.client, tag: tagFor(state.client), tokens: BUCKET_SIZE, last: Date.now(),
       });
       return send(ws, { type: "welcome", verified, name: canonical, title, online: this.online(), reason: verified ? null : reason });
     }
@@ -88,7 +88,10 @@ export class ChatRoom extends DurableObject {
 
       const text = clean(String(msg.text || "")).slice(0, MAX_LENGTH).trim();
       if (!text) return;
-      this.broadcast({ type: "chat", name: state.name, title: state.title, text, mc: state.mc, loader: state.loader });
+      this.broadcast({
+        type: "chat", name: state.name, title: state.title, text, mc: state.mc, loader: state.loader,
+        client: state.client, tag: state.tag || "KeYZ",
+      });
       return;
     }
 
@@ -213,6 +216,20 @@ function send(ws, message) {
 /** No Minecraft color codes, control characters or line breaks. */
 function clean(text) {
   return text.replace(/§./g, "").replace(/[\u0000-\u001f\u007f]/g, " ");
+}
+
+/**
+ * Which client someone is on, shown before their name: "Meteor" / "RshHack" for the BseFndr or Global Chat plugin
+ * inside Meteor Client / RusherHack, "Global Chat" for the stand-alone Global Chat mod, "BFndr" for BseFndr on its own,
+ * "CPvP" for KeYZCPvP, "KeYZ" for KeYZ Client (and old builds).
+ */
+function tagFor(client) {
+  const name = String(client || "");
+  if (/meteor/i.test(name)) return "Meteor";
+  if (/rusher|rshhack/i.test(name)) return "RshHack";
+  if (/^global chat/i.test(name)) return "Global Chat";
+  if (/bsefndr|bfndr/i.test(name)) return "BFndr";
+  return /cpvp/i.test(name) ? "CPvP" : "KeYZ";
 }
 
 function short(value) {
