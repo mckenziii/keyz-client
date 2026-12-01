@@ -28,12 +28,14 @@ public class MixinTitleScreen extends Screen {
     public void postInitHook(CallbackInfo ci) {
         // Кастомное меню полностью отключено
         if (Minced.isOutdated) {
+            Minced.isOutdated = false; // ask once per launch
             mc.setScreen(new ConfirmScreen(
                     confirm -> {
-                        if (confirm) Util.getOperatingSystem().open(URI.create("https://github.com/tuskev1ch/minced-1.21.4/releases/tag/Release"));
-                        else mc.stop();
+                        if (confirm) Util.getOperatingSystem().open(URI.create(Minced.RELEASES));
+                        mc.setScreen(new TitleScreen());
                     },
-                    Text.of(Formatting.RED + "You are using an outdated version of our client"), Text.of("Please update to the latest version"), Text.of("Download"), Text.of("Quit Game")));
+                    Text.of(Formatting.RED + "A newer version of KeYZ Client is out"), Text.of("Download it from the KeYZClient releases page"),
+                    Text.of("Download"), Text.of("Not Now")));
         }
     }
 }

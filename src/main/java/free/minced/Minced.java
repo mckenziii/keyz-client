@@ -50,7 +50,7 @@ public class Minced implements ModInitializer {
 	public static final Logger LOGGER = LogManager.getLogger(NAME.toUpperCase());
 
 	public static long initTime;
-	public static boolean isOutdated;
+	public static volatile boolean isOutdated;
 
 
 	private final FileHandler fileHandler = new FileHandler();
@@ -76,7 +76,9 @@ public class Minced implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		if (!initializated) {
-			verifyVersion();
+			Thread updateCheck = new Thread(Minced::verifyVersion, "KeYZ update check"); // off the startup thread
+			updateCheck.setDaemon(true);
+			updateCheck.start();
 
             if (isFuturePresent()) {
 				System.out.println("Future detected [minced:BLACKLISTED-MODS]");
@@ -128,16 +130,40 @@ public class Minced implements ModInitializer {
 		LOGGER.info("[Modlist] {}", message);
 	}
 
+	/** Public download page; the update check reads its latest release. */
+	public static final String RELEASES = "https://github.com/mckenziii/KeYZClient/releases";
+
+	/** Flags the client outdated if KeYZClient's latest GitHub release is newer than this jar. Fails quietly offline. */
 	public static void verifyVersion() {
 		try {
-			String version = new BufferedReader(new InputStreamReader(new URL("https://raw.githubusercontent.com/tuskev1ch/minced-1.21.4/main/latestVersion.txt").openStream())).readLine();
-			System.out.printf("Current Version From GitHub - %s%n", version);
-			if (!version.equals(ProfileHandler.getVersion())) {
-				System.out.println("Client Outdated");
-				isOutdated = true;
+			var connection = new URL("https://api.github.com/repos/mckenziii/KeYZClient/releases/latest").openConnection();
+			connection.setConnectTimeout(5000);
+			connection.setReadTimeout(5000);
+			try (var reader = new InputStreamReader(connection.getInputStream())) {
+				String tag = com.google.gson.JsonParser.parseReader(reader).getAsJsonObject().get("tag_name").getAsString();
+				String latest = tag.startsWith("v") ? tag.substring(1) : tag;
+				LOGGER.info("Latest KeYZ Client release: {} (this jar: {})", latest, ProfileHandler.getVersion());
+				if (isNewer(latest, ProfileHandler.getVersion())) isOutdated = true;
 			}
 		} catch (Exception ignored) {
+		}
+	}
 
+	/** Is version {@code a} (like "1.2") newer than {@code b}? */
+	private static boolean isNewer(String a, String b) {
+		String[] x = a.split("\\."), y = b.split("\\.");
+		for (int i = 0; i < Math.max(x.length, y.length); i++) {
+			int p = i < x.length ? parseOr0(x[i]) : 0, q = i < y.length ? parseOr0(y[i]) : 0;
+			if (p != q) return p > q;
+		}
+		return false;
+	}
+
+	private static int parseOr0(String s) {
+		try {
+			return Integer.parseInt(s.replaceAll("[^0-9]", ""));
+		} catch (NumberFormatException e) {
+			return 0;
 		}
 	}
 	public static JsonObject saveData() {

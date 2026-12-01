@@ -103,6 +103,11 @@ java {
 	withSourcesJar()
 }
 
+// release jar name: KeYZClient<version>.jar, e.g. KeYZClient1.0.jar
+remapJar {
+	archiveFileName = "${project.base.archivesName.get()}${project.version}.jar"
+}
+
 jar {
 	from("LICENSE") {
 		rename { "${it}_${project.base.archivesName.get()}"}
