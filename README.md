@@ -1,17 +1,9 @@
 <p align="center">
-    <a href="https://discord.gg/QxdMmgafV3">
-        <img src="https://i.imgur.com/X9KpXIB.png" style="width: 20%">
-    </a>
+    <img src="https://i.imgur.com/X9KpXIB.png" style="width: 20%">
 </p>
 
 <h1 align="center">KeYZ Client 1.21.11 [Fabric]</h1>
 <p align="center">A Minecraft Fabric Utility Mod</p>
-
-<div align="center">
-    
-[![Discord Mine](https://img.shields.io/discord/1012747861819150456?label=discord&logo=discord&logoColor=white)](https://discord.gg/QxdMmgafV3)
-
-</div>
 
 ## Information:
 - Be aware `Fecurity Client` are both ratted and renames of this client.
@@ -52,5 +44,3 @@ If you use **ANY** code from the source:
 - You must disclose the source code of your modified work and the source code you took from this project. This means you are not allowed to use code from this project (even partially) in a closed-source and/or obfuscated application.
 - You must state clearly and obviously to all end users that you are using code from this project.
 - Your application must also be licensed under the same license.
-
-*If you have any other questions, check our [Discord](https://discord.gg/QxdMmgafV3) server.*
