@@ -24,6 +24,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.text.TranslatableTextContent;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.apache.logging.log4j.LogManager;
@@ -400,6 +401,303 @@ public final class SelfTest implements IHolder {
         espVisuals();
         creativeFlightTest();
         headTrackingTest();
+        crystalTests();
+    }
+
+    // ---------------------------------------------------------------- crystal PvP
+
+    /** Runs last: explosions crater the platform. The player gets Resistance V so they can't hurt it. */
+    private static void crystalTests() {
+        var handler = Minced.getInstance().getModuleHandler();
+        steps.add(() -> {
+            report.add("");
+            report.add("== Crystal PvP checks (obsidian floor, you have Resistance V)");
+            return true;
+        });
+        prepare(null);
+        steps.add(once(() -> {
+            command("kill @e[type=husk]");
+            command("fill " + atBlock(-6, -1, -6) + " " + atBlock(6, -1, 6) + " minecraft:obsidian");
+            command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
+            command("effect give @p resistance 1000 4 true");
+            command("effect give @p fire_resistance 1000 0 true");
+        }));
+        steps.add(waitTicks(10));
+
+        surroundTest(handler.get(free.minced.modules.impl.combat.Surround.class));
+        autoHitCrystalTest(handler.get(free.minced.modules.impl.combat.AutoHitCrystal.class));
+        crystalOptimizerTest(handler.get(free.minced.modules.impl.combat.CrystalOptimizer.class));
+        autoCrystalTest(handler.get(free.minced.modules.impl.combat.AutoCrystal.class), "Key Presses");
+        autoCrystalTest(handler.get(free.minced.modules.impl.combat.AutoCrystal.class), "Packets");
+        anchorAuraTest(handler.get(free.minced.modules.impl.combat.AnchorAura.class));
+        damagePredictionTest();
+        steps.add(once(() -> {
+            command("effect clear @p");
+            command("kill @e[type=end_crystal]");
+            command("kill @e[type=husk]");
+        }));
+    }
+
+    private static void giveCrystalKit() {
+        command("item replace entity @p hotbar.2 with obsidian 64");
+        command("item replace entity @p hotbar.3 with end_crystal 64");
+        command("item replace entity @p hotbar.4 with respawn_anchor 64");
+        command("item replace entity @p hotbar.5 with glowstone 64");
+        mc.player.getInventory().setSelectedSlot(0);
+    }
+
+    private static void surroundTest(free.minced.modules.impl.combat.Surround surround) {
+        steps.add(once(() -> {
+            resetPlayer();
+            giveCrystalKit();
+        }));
+        steps.add(waitTicks(10));
+        steps.add(new Step() {
+            int t, errorsBefore;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    surround.enable();
+                }
+                if (++t < 15) return false;
+                surround.disable();
+                BlockPos feet = mc.player.getBlockPos();
+                int sides = 0;
+                for (net.minecraft.util.math.Direction dir : net.minecraft.util.math.Direction.Type.HORIZONTAL) {
+                    if (mc.world.getBlockState(feet.offset(dir)).isOf(net.minecraft.block.Blocks.OBSIDIAN)) sides++;
+                }
+                int slot = mc.player.getInventory().getSelectedSlot();
+                String error = errors.get(surround.getName());
+                boolean pass = errors.size() == errorsBefore && sides == 4 && slot == 0;
+                report.add((pass ? "PASS  " : "FAIL  ") + "Surround (key presses): " + sides + "/4 sides obsidian, back on sword slot=" + (slot == 0)
+                        + (error == null ? "" : " ERROR " + error));
+                command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
+                return true;
+            }
+        });
+        steps.add(waitTicks(5));
+    }
+
+    private static void autoHitCrystalTest(free.minced.modules.impl.combat.AutoHitCrystal module) {
+        steps.add(once(() -> {
+            resetPlayer();
+            giveCrystalKit();
+            command("setblock " + atBlock(0, 0, 2) + " minecraft:stone");
+        }));
+        steps.add(waitTicks(10));
+        steps.add(new Step() {
+            int t, errorsBefore;
+
+            @Override
+            public boolean run() {
+                BlockPos stone = BlockPos.ofFloored(home.x, home.y, home.z + 2);
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    module.enable();
+                    lookAtPoint(new Vec3d(stone.getX() + 0.5, stone.getY() + 1.0, stone.getZ() + 0.5)); // top of the stone
+                }
+                if (t == 3) {
+                    // a real right-click: the mouse event, then the key binding press it causes
+                    free.minced.systems.SharedClass.onMouseKeyPressed(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+                    free.minced.primary.game.KeyPresser.press(mc.options.useKey);
+                }
+                if (++t < 25) return false;
+                module.disable();
+                boolean obsidian = mc.world.getBlockState(stone.up()).isOf(net.minecraft.block.Blocks.OBSIDIAN);
+                boolean crystal = !mc.world.getEntitiesByClass(net.minecraft.entity.decoration.EndCrystalEntity.class,
+                        new net.minecraft.util.math.Box(stone.up(2)).expand(0.5), e -> true).isEmpty();
+                int slot = mc.player.getInventory().getSelectedSlot();
+                String error = errors.get(module.getName());
+                boolean pass = errors.size() == errorsBefore && obsidian && crystal && slot == 0;
+                report.add((pass ? "PASS  " : "FAIL  ") + "AutoHitCrystal: one right-click with a sword on stone -> obsidian placed=" + obsidian
+                        + ", crystal placed on it=" + crystal + ", back on sword=" + (slot == 0) + (error == null ? "" : " ERROR " + error));
+                return true;
+            }
+        });
+    }
+
+    private static void crystalOptimizerTest(free.minced.modules.impl.combat.CrystalOptimizer module) {
+        boolean[] removedSameTick = {false};
+        steps.add(new Step() {
+            int t, errorsBefore;
+            net.minecraft.entity.decoration.EndCrystalEntity crystal;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    module.enable();
+                }
+                if (t == 2) {
+                    for (var c : mc.world.getEntitiesByClass(net.minecraft.entity.decoration.EndCrystalEntity.class, mc.player.getBoundingBox().expand(6), e -> true)) crystal = c;
+                    if (crystal != null) {
+                        var target = crystal;
+                        free.minced.primary.game.KeyPresser.sequence(
+                                () -> free.minced.primary.game.KeyPresser.pressAttackOn(new net.minecraft.util.hit.EntityHitResult(target)),
+                                // right after the attack is handled, before the server could have answered
+                                () -> removedSameTick[0] = target.isRemoved());
+                    }
+                }
+                if (++t < 10) return false;
+                module.disable();
+                String error = errors.get(module.getName());
+                boolean pass = errors.size() == errorsBefore && crystal != null && removedSameTick[0];
+                report.add((pass ? "PASS  " : "FAIL  ") + "CrystalOptimizer: crystal found=" + (crystal != null)
+                        + ", gone on your screen the tick you hit it=" + removedSameTick[0] + (error == null ? "" : " ERROR " + error));
+                return true;
+            }
+        });
+        steps.add(waitTicks(10));
+    }
+
+    private static void autoCrystalTest(free.minced.modules.impl.combat.AutoCrystal module, String input) {
+        steps.add(once(() -> {
+            resetPlayer();
+            command("kill @e[type=end_crystal]");
+            command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
+            giveCrystalKit();
+            command("summon husk " + at(0, 0, 3) + " {NoAI:1b,PersistenceRequired:1b}");
+        }));
+        steps.add(waitTicks(15));
+        steps.add(new Step() {
+            int t, errorsBefore;
+            String oldInput;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    module.placed = 0;
+                    module.broken = 0;
+                    oldInput = module.input.getCurrentMode();
+                    module.input.setCurrentMode(input);
+                    setMultiBox(module, "targets", "Mobs", true);
+                    module.enable();
+                }
+                if (t == 30) net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, "selftest-autocrystal.png", mc.getFramebuffer(), 1, text -> {
+                });
+                if (++t < 80 && huskAlive()) return false;
+                module.disable();
+                module.input.setCurrentMode(oldInput);
+                setMultiBox(module, "targets", "Mobs", false);
+                boolean killed = !huskAlive();
+                String error = errors.get(module.getName());
+                boolean pass = errors.size() == errorsBefore && killed && module.placed > 0 && module.broken > 0;
+                report.add((pass ? "PASS  " : "FAIL  ") + "AutoCrystal (" + input + ") on a husk: killed=" + killed + " in " + t + " ticks, crystals placed="
+                        + module.placed + " broken=" + module.broken + ", your health=" + mc.player.getHealth() + (error == null ? "" : " ERROR " + error));
+                return true;
+            }
+        });
+    }
+
+    private static void anchorAuraTest(free.minced.modules.impl.combat.AnchorAura module) {
+        steps.add(once(() -> {
+            resetPlayer();
+            command("kill @e[type=end_crystal]");
+            command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
+            giveCrystalKit();
+            command("summon husk " + at(0, 0, 3) + " {NoAI:1b,PersistenceRequired:1b}");
+        }));
+        steps.add(waitTicks(15));
+        steps.add(new Step() {
+            int t, errorsBefore;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    module.placed = module.charged = module.exploded = 0;
+                    setMultiBox(module, "targets", "Mobs", true);
+                    module.enable();
+                }
+                if (++t < 100 && huskAlive()) return false;
+                module.disable();
+                setMultiBox(module, "targets", "Mobs", false);
+                boolean killed = !huskAlive();
+                String error = errors.get(module.getName());
+                boolean pass = errors.size() == errorsBefore && killed && module.placed > 0 && module.charged > 0 && module.exploded > 0;
+                report.add((pass ? "PASS  " : "FAIL  ") + "AnchorAura (key presses) on a husk: killed=" + killed + " in " + t + " ticks, anchors placed="
+                        + module.placed + " charged=" + module.charged + " set off=" + module.exploded + ", your health=" + mc.player.getHealth()
+                        + (error == null ? "" : " ERROR " + error));
+                command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air"); // leftover anchors and fire
+                return true;
+            }
+        });
+    }
+
+    /**
+     * The damage AutoCrystal/AnchorAura predict (what Min Damage, Max Self Damage and Anti Suicide rely on) against
+     * what a crystal really does: one bare husk and one in diamond armor with Blast Protection IV.
+     */
+    private static void damagePredictionTest() {
+        steps.add(once(() -> {
+            resetPlayer();
+            command("kill @e[type=husk]");
+            command("kill @e[type=end_crystal]");
+            command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
+            command("summon husk " + at(5, 0, 6) + " {NoAI:1b,PersistenceRequired:1b,Tags:[\"bare\"]}");
+            command("summon husk " + at(-5, 0, 6) + " {NoAI:1b,PersistenceRequired:1b,Tags:[\"armored\"],equipment:{"
+                    + "head:{id:\"minecraft:diamond_helmet\",count:1,components:{\"minecraft:enchantments\":{\"minecraft:blast_protection\":4}}},"
+                    + "chest:{id:\"minecraft:diamond_chestplate\",count:1,components:{\"minecraft:enchantments\":{\"minecraft:blast_protection\":4}}},"
+                    + "legs:{id:\"minecraft:diamond_leggings\",count:1,components:{\"minecraft:enchantments\":{\"minecraft:blast_protection\":4}}},"
+                    + "feet:{id:\"minecraft:diamond_boots\",count:1,components:{\"minecraft:enchantments\":{\"minecraft:blast_protection\":4}}}}}");
+            command("summon end_crystal " + at(0, 0, -2) + " {ShowBottom:0b}"); // within vanilla attack reach (3)
+        }));
+        steps.add(waitTicks(20));
+        steps.add(new Step() {
+            int t;
+            LivingEntity bare, armored;
+            float bareBefore, armoredBefore, barePredicted, armoredPredicted;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    net.minecraft.entity.decoration.EndCrystalEntity crystal = null;
+                    for (Entity e : mc.world.getEntities()) {
+                        if (e instanceof net.minecraft.entity.decoration.EndCrystalEntity c) crystal = c;
+                        if (e.getType() == EntityType.HUSK && e instanceof LivingEntity living) {
+                            if (e.getX() > home.x) bare = living;
+                            else armored = living;
+                        }
+                    }
+                    if (crystal == null || bare == null || armored == null) {
+                        report.add("FAIL  Damage prediction: setup failed (crystal=" + (crystal != null) + " husks=" + (bare != null) + "/" + (armored != null) + ")");
+                        return true;
+                    }
+                    Vec3d pos = new Vec3d(crystal.getX(), crystal.getY(), crystal.getZ());
+                    bareBefore = bare.getHealth();
+                    armoredBefore = armored.getHealth();
+                    barePredicted = free.minced.primary.game.CrystalUtil.explosionDamage(bare, pos, free.minced.primary.game.CrystalUtil.CRYSTAL_POWER, null);
+                    armoredPredicted = free.minced.primary.game.CrystalUtil.explosionDamage(armored, pos, free.minced.primary.game.CrystalUtil.CRYSTAL_POWER, null);
+                    free.minced.primary.game.CrystalUtil.attack(crystal, false);
+                }
+                if (++t < 15) return false;
+                float bareTaken = bareBefore - bare.getHealth(), armoredTaken = armoredBefore - armored.getHealth();
+                boolean bareOk = Math.abs(bareTaken - barePredicted) <= Math.max(0.75f, barePredicted * 0.08f);
+                boolean armoredOk = Math.abs(armoredTaken - armoredPredicted) <= Math.max(0.75f, armoredPredicted * 0.08f);
+                int armorPoints = armored.getArmor();
+                report.add((bareOk && armoredOk && bareTaken > 0 ? "PASS  " : "FAIL  ") + String.format(java.util.Locale.ROOT,
+                        "Damage prediction 9.4 blocks from a crystal: bare husk predicted %.1f took %.1f; diamond + Blast Prot IV husk (armor %d) predicted %.1f took %.1f",
+                        barePredicted, bareTaken, armorPoints, armoredPredicted, armoredTaken));
+                return true;
+            }
+        });
+    }
+
+    private static boolean huskAlive() {
+        for (Entity entity : mc.world.getEntities()) {
+            if (entity.getType() == EntityType.HUSK && entity instanceof LivingEntity living && living.isAlive()) return true;
+        }
+        return false;
+    }
+
+    private static void lookAtPoint(Vec3d target) {
+        Vec3d eye = mc.player.getEyePos();
+        double dx = target.x - eye.x, dy = target.y - eye.y, dz = target.z - eye.z;
+        mc.player.setYaw((float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0f);
+        mc.player.setPitch((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
     }
 
     /**

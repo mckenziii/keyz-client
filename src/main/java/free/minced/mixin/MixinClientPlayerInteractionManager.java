@@ -64,6 +64,12 @@ public class MixinClientPlayerInteractionManager {
         }
     }
 
+    /** CrystalOptimizer: drop a hit crystal on the client right after the attack goes out. */
+    @Inject(method = "attackEntity", at = @At("RETURN"))
+    private void afterAttackEntity(PlayerEntity player, net.minecraft.entity.Entity target, CallbackInfo ci) {
+        free.minced.modules.impl.combat.CrystalOptimizer.onAttack(target);
+    }
+
     @Inject(method = "breakBlock", at = @At("HEAD"), cancellable = true)
     public void breakBlockHook(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
         EventBreakBlock event = new EventBreakBlock(pos);

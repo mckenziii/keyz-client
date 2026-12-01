@@ -53,6 +53,11 @@ public class ModuleManager  {
         addModule(new AutoPotion());
         addModule(new AutoAttack());
         addModule(new HeadTracking());
+        addModule(new AutoCrystal());
+        addModule(new AnchorAura());
+        addModule(new Surround());
+        addModule(new AutoHitCrystal());
+        addModule(new CrystalOptimizer());
         addModule(new AttackAura());
 
         /* Category - Movement */

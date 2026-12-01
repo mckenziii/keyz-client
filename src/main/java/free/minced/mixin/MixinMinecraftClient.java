@@ -40,6 +40,27 @@ public abstract class MixinMinecraftClient {
         if (free.minced.modules.impl.render.EspGlow.color(entity) != -1) cir.setReturnValue(true);
     }
 
+    /** Key-press clicks aimed at a chosen block/entity (KeyPresser.pressUseOn / pressAttackOn). */
+    @Inject(method = "doItemUse", at = @At("HEAD"))
+    private void aimUseClick(CallbackInfo ci) {
+        KeyPresser.beginClick(false);
+    }
+
+    @Inject(method = "doItemUse", at = @At("RETURN"))
+    private void endUseClick(CallbackInfo ci) {
+        KeyPresser.endClick();
+    }
+
+    @Inject(method = "doAttack", at = @At("HEAD"))
+    private void aimAttackClick(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        KeyPresser.beginClick(true);
+    }
+
+    @Inject(method = "doAttack", at = @At("RETURN"))
+    private void endAttackClick(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        KeyPresser.endClick();
+    }
+
     @Inject(method = "handleInputEvents", at = @At("RETURN"))
     private void afterInputEvents(CallbackInfo ci) {
         KeyPresser.onInputHandled();

@@ -72,6 +72,45 @@ public final class KeyPresser implements IHolder {
         press(mc.options.useKey);
     }
 
+    // ------------------------------------------------ clicks on a chosen block or entity
+
+    private static final Deque<net.minecraft.util.hit.HitResult> useTargets = new ArrayDeque<>();
+    private static final Deque<net.minecraft.util.hit.HitResult> attackTargets = new ArrayDeque<>();
+    private static net.minecraft.util.hit.HitResult savedCrosshair;
+    private static boolean overriding;
+
+    /**
+     * Presses use, aimed at {@code target} (a block face or entity) instead of whatever the crosshair is on.
+     * The click still goes through the game's own right-click code; several can be queued in one tick.
+     */
+    public static void pressUseOn(net.minecraft.util.hit.HitResult target) {
+        useTargets.add(target);
+        press(mc.options.useKey);
+    }
+
+    /** Presses attack, aimed at {@code target} instead of whatever the crosshair is on. */
+    public static void pressAttackOn(net.minecraft.util.hit.HitResult target) {
+        attackTargets.add(target);
+        press(mc.options.attackKey);
+    }
+
+    /** Called at the start of doItemUse / doAttack: points the crosshair at the next queued target for this one click. */
+    public static void beginClick(boolean attack) {
+        net.minecraft.util.hit.HitResult target = (attack ? attackTargets : useTargets).poll();
+        if (target == null) return;
+        savedCrosshair = mc.crosshairTarget;
+        overriding = true;
+        mc.crosshairTarget = target;
+    }
+
+    /** Called at the end of doItemUse / doAttack: puts the real crosshair target back. */
+    public static void endClick() {
+        if (!overriding) return;
+        mc.crosshairTarget = savedCrosshair;
+        savedCrosshair = null;
+        overriding = false;
+    }
+
     /** Read by the interactItem hook; returns null when no rotation was requested. */
     public static float[] takeUseRotation() {
         float[] rotation = useRotation;
@@ -92,6 +131,8 @@ public final class KeyPresser implements IHolder {
     public static void onInputHandled() {
         pressedKeys.clear();
         useRotation = null; // a use press that didn't go through must not rotate a later right-click
+        useTargets.clear(); // nor aim a later click
+        attackTargets.clear();
         ticksBlockedByScreen = 0;
         if (pending.isEmpty()) return;
         if (mc.player == null) {
@@ -115,6 +156,8 @@ public final class KeyPresser implements IHolder {
         for (KeyBinding key : pressedKeys) ((IKeyBinding) key).setTimesPressed(0);
         pressedKeys.clear();
         useRotation = null;
+        useTargets.clear();
+        attackTargets.clear();
         ticksBlockedByScreen = 0;
     }
 }
