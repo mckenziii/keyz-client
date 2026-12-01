@@ -25,6 +25,8 @@ public class CommandHandler {
         register(new VClipCommand());
         register(new EClipCommand());
         register(new HelpCommand());
+        register(new InfoCommand());
+        register(new GlobalChatCommand());
 
         register(new MacrosCommand());
         register(new PartnerCommand());
@@ -34,6 +36,16 @@ public class CommandHandler {
 
     public void register(Command command) {
         commands.add(command);
+    }
+
+    /** The command with this name or alias (any case), or null. */
+    public static Command find(String alias) {
+        for (Command command : commands) {
+            for (String a : command.getAliases()) {
+                if (a.equalsIgnoreCase(alias)) return command;
+            }
+        }
+        return null;
     }
 
    

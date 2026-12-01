@@ -99,8 +99,23 @@ public final class SelfTest implements IHolder {
                     && free.minced.primary.game.PlayerHandler.getInteractType(packet) == free.minced.primary.game.PlayerHandler.InteractType.ATTACK) {
                 attackPackets++;
             }
+            if (event instanceof free.minced.events.impl.player.PacketEvent.Send send
+                    && send.getPacket() instanceof net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket) {
+                chatPackets++;
+            }
         });
+        // a test relay for global chat: -Dkeyz.globalchat.url, or selftest-globalchat.txt in the game folder (Prism tests)
+        try {
+            java.nio.file.Path urlFile = free.minced.platform.Platform.gameDir().resolve("selftest-globalchat.txt");
+            if (System.getProperty("keyz.globalchat.url") == null && java.nio.file.Files.exists(urlFile)) {
+                System.setProperty("keyz.globalchat.url", java.nio.file.Files.readString(urlFile).trim());
+            }
+        } catch (java.io.IOException ignored) {
+        }
     }
+
+    /** Chat messages the client sent to the server (commands and global chat must not show up here). */
+    private static int chatPackets;
 
     /** Called by EventCollects for an exception thrown by a module's event handler. */
     public static void reportError(EventLogic listener, Object event, Throwable t) {
@@ -420,6 +435,7 @@ public final class SelfTest implements IHolder {
         espVisuals();
         creativeFlightTest();
         headTrackingTest();
+        chatTests();
         crystalTests();
     }
 
@@ -850,6 +866,113 @@ public final class SelfTest implements IHolder {
                 report.add((pass ? "PASS  " : "FAIL  ") + String.format(java.util.Locale.ROOT,
                         "HeadTracking: aim error from head=%.2f deg, sees player looking at you=%s (%s), toggle key -> aim off=%s (module still on=%s, view drift while off=%.2f), toggle key -> aim on=%s %s (screenshot: screenshots/selftest-headtracking.png)",
                         aimError, watched, dummyRotation, aimOffAfterKey, moduleStillOn, driftWhileOff, aimOnAgain, error == null ? "" : "ERROR " + error));
+                return true;
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- chat, player info, global chat
+
+    private static void chatTests() {
+        steps.add(() -> {
+            report.add("");
+            report.add("== Chat commands, player info, global chat");
+            return true;
+        });
+        prepare(null);
+
+        // ".command" and ",global" never reach the server; "..." is ordinary chat and does
+        steps.add(new Step() {
+            int t, before, errorsBefore;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    before = chatPackets;
+                    mc.player.networkHandler.sendChatMessage(".help");
+                    mc.player.networkHandler.sendChatMessage(".nosuchcommand");
+                    mc.player.networkHandler.sendChatMessage(".");
+                    mc.player.networkHandler.sendChatMessage(",offline global message");
+                }
+                if (t == 2) mc.player.networkHandler.sendChatMessage("...hey");
+                if (++t < 20) return false;
+                int sent = chatPackets - before;
+                boolean pass = sent == 1 && errors.size() == errorsBefore;
+                report.add((pass ? "PASS  " : "FAIL  ") + "Chat: .help, .nosuchcommand, \".\" and \",message\" handled by the client (not sent); \"...hey\" sent as chat. "
+                        + "Chat packets sent: " + sent + " (expected 1)");
+                return true;
+            }
+        });
+
+        // a player's server role (scoreboard team prefix) and game mode
+        steps.add(once(() -> {
+            spawnDummy(0, 3);
+            command("team add keyzadmins");
+            command("team modify keyzadmins prefix {\"text\":\"[Admin] \",\"color\":\"red\"}");
+            command("team join keyzadmins " + DUMMY_NAME);
+            MinecraftServer server = mc.getServer();
+            if (server != null) server.execute(() -> {
+                var fake = free.minced.platform.Platform.fakePlayer(server.getOverworld(),
+                        new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(DUMMY_NAME.getBytes(StandardCharsets.UTF_8)), DUMMY_NAME));
+                fake.changeGameMode(net.minecraft.world.GameMode.CREATIVE);
+            });
+        }));
+        steps.add(waitTicks(30));
+        steps.add(new Step() {
+            int t, errorsBefore;
+            Module esp;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    esp = Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.render.PlayerESP.class);
+                    esp.enable();
+                    Entity dummy = dummy();
+                    if (dummy != null) lookAt(dummy);
+                    mc.player.setPitch(mc.player.getPitch() - 10);
+                    mc.player.networkHandler.sendChatMessage(".info " + DUMMY_NAME);
+                }
+                if (++t == 20) screenshot("selftest-playerinfo.png");
+                if (t < 25) return false;
+                esp.disable();
+                var entry = free.minced.primary.game.PlayerInfo.entry(DUMMY_NAME);
+                String role = free.minced.primary.game.PlayerInfo.rolePlain(entry), mode = free.minced.primary.game.PlayerInfo.gameMode(entry);
+                boolean pass = errors.size() == errorsBefore && "Admin".equals(role) && "Creative".equals(mode);
+                report.add((pass ? "PASS  " : "FAIL  ") + "Player info for " + DUMMY_NAME + ": role=" + role + " (expected Admin), game mode=" + mode
+                        + " (expected Creative), .info ran (screenshot: screenshots/selftest-playerinfo.png)");
+                command("team remove keyzadmins");
+                return true;
+            }
+        });
+
+        // global chat through a test relay (skipped unless one is configured)
+        steps.add(new Step() {
+            int t;
+            String text;
+
+            @Override
+            public boolean run() {
+                if (System.getProperty("keyz.globalchat.url") == null) {
+                    report.add("INFO  Global chat: no test relay configured, skipped");
+                    return true;
+                }
+                var chat = free.minced.systems.globalchat.GlobalChat.get();
+                if (text == null) {
+                    if (chat.isConnected() && chat.isVerified()) {
+                        text = "selftest hello from " + free.minced.platform.Platform.LOADER + " " + System.currentTimeMillis() % 100000;
+                        mc.player.networkHandler.sendChatMessage("," + text);
+                    } else if (++t > 300) {
+                        report.add("FAIL  Global chat: never connected/verified to " + System.getProperty("keyz.globalchat.url")
+                                + " (connected=" + chat.isConnected() + ", verified=" + chat.isVerified() + ")");
+                        return true;
+                    }
+                    return false;
+                }
+                boolean echoed = text.equals(chat.lastText);
+                if (!echoed && ++t < 400) return false;
+                report.add((echoed ? "PASS  " : "FAIL  ") + "Global chat: connected and verified to the test relay, sent \"," + text + "\" and got it back=" + echoed);
                 return true;
             }
         });

@@ -43,11 +43,13 @@ import java.util.ArrayList;
 public class PlayerESP extends Module {
 
     public final ModeSetting outline = new ModeSetting("Outline", this, "Glow", "Glow", "Box", "Both", "None");
-    public final MultiBoxSetting elements = new MultiBoxSetting("Elements", this, "NameTags", "Armor", "Effects");
+    public final MultiBoxSetting elements = new MultiBoxSetting("Elements", this, "NameTags", "Role", "Game Mode", "Armor", "Effects");
     public final BooleanSetting friends = new BooleanSetting("Show Friends", this, true);
 
     public PlayerESP() {
         elements.get("NameTags").setEnabled(true);
+        elements.get("Role").setEnabled(true);
+        elements.get("Game Mode").setEnabled(true);
     }
 
     /** Players this module draws: everyone but you (friends only if "Show Friends" is on). */
@@ -96,10 +98,16 @@ public class PlayerESP extends Module {
         if (projectedPos.z <= 0 || projectedPos.z >= 1) return;
 
         NameProtect nameProtect = Minced.getInstance().getModuleHandler().get(NameProtect.class);
-        String playerName = (nameProtect.isEnabled() && nameProtect.hideFriends.isEnabled() && Minced.getInstance().getPartnerHandler().isFriend(player))
-                ? NameProtect.getCustomName(player) : player.getDisplayName().getString();
+        boolean showRole = elements.get("Role").isEnabled();
+        boolean hidden = nameProtect.isEnabled() && nameProtect.hideFriends.isEnabled() && Minced.getInstance().getPartnerHandler().isFriend(player);
+        // with Role on, the rank comes from the tab list below, so use the bare name (the display name already has the team prefix)
+        String playerName = hidden ? NameProtect.getCustomName(player) : showRole ? player.getGameProfile().name() : player.getDisplayName().getString();
+        net.minecraft.client.network.PlayerListEntry info = free.minced.primary.game.PlayerInfo.entry(player.getUuid());
+        String role = showRole && !hidden ? free.minced.primary.game.PlayerInfo.roleLegacy(info) : "";
+        String mode = elements.get("Game Mode").isEnabled() ? free.minced.primary.game.PlayerInfo.gameModeTag(info) : "";
 
-        String text = playerName + " " + getHealthColor(getHealth(player)) + round2(getHealth(player)) + " ";
+        String text = (role.isEmpty() ? "" : role + Formatting.RESET + " ") + playerName + " "
+                + getHealthColor(getHealth(player)) + round2(getHealth(player)) + " " + (mode.isEmpty() ? "" : mode + Formatting.RESET + " ");
 
         CFontRenderer font = Fonts.SEMI_14;
         float textWidth = font.getStringWidth(text) + 6;

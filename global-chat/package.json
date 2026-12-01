@@ -1,0 +1,12 @@
+{
+  "name": "keyz-global-chat",
+  "private": true,
+  "description": "KeYZ Client global chat relay (Cloudflare Worker + Durable Object)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

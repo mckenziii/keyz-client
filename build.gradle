@@ -141,6 +141,10 @@ tasks.register("prodClient", net.fabricmc.loom.task.prod.ClientProductionRunTask
 	if (project.hasProperty("selftestCrystal")) {
 		jvmArgs.add("-Dkeyz.selftest.crystal=true")
 	}
+	// e.g. -PglobalChatUrl=ws://127.0.0.1:8787/ws to test global chat against a local relay (wrangler dev)
+	if (project.hasProperty("globalChatUrl")) {
+		jvmArgs.add("-Dkeyz.globalchat.url=" + project.property("globalChatUrl"))
+	}
 	if (project.hasProperty("selftestQuick")) {
 		jvmArgs.add("-Dkeyz.selftest.quick=true")
 	}

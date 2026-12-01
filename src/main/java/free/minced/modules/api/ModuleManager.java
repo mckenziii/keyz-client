@@ -94,6 +94,7 @@ public class ModuleManager  {
         addModule(new ElytraUtils());
         addModule(new ClientSpoof());
         addModule(new NameProtect());
+        addModule(new GlobalChatModule());
         addModule(new KTLeave());
         addModule(new MiddleClick());
         addModule(new ItemScroller());

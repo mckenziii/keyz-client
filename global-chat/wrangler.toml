@@ -1,0 +1,16 @@
+name = "keyz-global-chat"
+main = "src/index.js"
+compatibility_date = "2025-11-01"
+
+[[durable_objects.bindings]]
+name = "CHAT"
+class_name = "ChatRoom"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatRoom"]
+
+# Private settings (set with `npx wrangler secret put <NAME>`, never committed):
+#   TITLES  JSON map of Minecraft UUID (no dashes) -> title, e.g. {"<uuid>":"DEV"}
+#   BANNED  comma-separated Minecraft UUIDs that may not connect
+# Local testing only (.dev.vars): ALLOW_UNVERIFIED=1 lets offline test accounts send.
