@@ -130,8 +130,11 @@ dependencies {
 
 tasks.register("prodClient", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
 	runDir = layout.buildDirectory.dir("run-prod")
-	if (project.hasProperty("selftest") || project.hasProperty("selftestQuick")) {
+	if (project.hasProperty("selftest") || project.hasProperty("selftestQuick") || project.hasProperty("selftestCrystal")) {
 		jvmArgs.add("-Dkeyz.selftest=true")
+	}
+	if (project.hasProperty("selftestCrystal")) {
+		jvmArgs.add("-Dkeyz.selftest.crystal=true")
 	}
 	if (project.hasProperty("selftestQuick")) {
 		jvmArgs.add("-Dkeyz.selftest.quick=true")

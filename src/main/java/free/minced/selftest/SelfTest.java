@@ -54,6 +54,8 @@ public final class SelfTest implements IHolder {
     public static final boolean ACTIVE = Boolean.getBoolean("keyz.selftest");
     /** -Dkeyz.selftest.quick=true (gradle -PselftestQuick): skip the module on/off pass, run only the checks. */
     private static final boolean QUICK = Boolean.getBoolean("keyz.selftest.quick");
+    /** -Dkeyz.selftest.crystal=true (gradle -PselftestCrystal): only the crystal PvP checks, with gameplay screenshots. */
+    private static final boolean CRYSTAL_ONLY = Boolean.getBoolean("keyz.selftest.crystal");
 
     private static final Logger LOG = LogManager.getLogger("KeYZ SelfTest");
     /** ClickGUI opens a screen, UnHook switches the client off, KTLeave hits yourself (gets you kicked). */
@@ -165,6 +167,15 @@ public final class SelfTest implements IHolder {
         command("summon husk " + at(3, 0, 0) + " {NoAI:1b,PersistenceRequired:1b}");
         spawnDummy(4, 3); // another player nearby, so player-only code paths run during the module checks
         steps.add(waitTicks(40));
+
+        if (CRYSTAL_ONLY) {
+            crystalTests();
+            steps.add(() -> {
+                finish();
+                return true;
+            });
+            return;
+        }
 
         if (!QUICK) {
             for (Module module : ModuleManager.modules) {
@@ -431,6 +442,7 @@ public final class SelfTest implements IHolder {
         autoCrystalTest(handler.get(free.minced.modules.impl.combat.AutoCrystal.class), "Packets");
         anchorAuraTest(handler.get(free.minced.modules.impl.combat.AnchorAura.class));
         damagePredictionTest();
+        autoSortTest(handler.get(free.minced.modules.impl.combat.CrystalOptimizer.class));
         steps.add(once(() -> {
             command("effect clear @p");
             command("kill @e[type=end_crystal]");
@@ -439,10 +451,11 @@ public final class SelfTest implements IHolder {
     }
 
     private static void giveCrystalKit() {
-        command("item replace entity @p hotbar.2 with obsidian 64");
-        command("item replace entity @p hotbar.3 with end_crystal 64");
-        command("item replace entity @p hotbar.4 with respawn_anchor 64");
-        command("item replace entity @p hotbar.5 with glowstone 64");
+        // same slots as CrystalOptimizer's default Auto Sort layout
+        command("item replace entity @p hotbar.1 with obsidian 64");
+        command("item replace entity @p hotbar.2 with end_crystal 64");
+        command("item replace entity @p hotbar.3 with respawn_anchor 64");
+        command("item replace entity @p hotbar.4 with glowstone 64");
         mc.player.getInventory().setSelectedSlot(0);
     }
 
@@ -460,7 +473,9 @@ public final class SelfTest implements IHolder {
                 if (t == 0) {
                     errorsBefore = errors.size();
                     surround.enable();
+                    mc.player.setPitch(60); // look down at your feet for the screenshot
                 }
+                if (t == 13) screenshot("selftest-surround.png");
                 if (++t < 15) return false;
                 surround.disable();
                 BlockPos feet = mc.player.getBlockPos();
@@ -503,6 +518,7 @@ public final class SelfTest implements IHolder {
                     free.minced.systems.SharedClass.onMouseKeyPressed(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
                     free.minced.primary.game.KeyPresser.press(mc.options.useKey);
                 }
+                if (t == 22) screenshot("selftest-autohitcrystal.png");
                 if (++t < 25) return false;
                 module.disable();
                 boolean obsidian = mc.world.getBlockState(stone.up()).isOf(net.minecraft.block.Blocks.OBSIDIAN);
@@ -576,8 +592,7 @@ public final class SelfTest implements IHolder {
                     setMultiBox(module, "targets", "Mobs", true);
                     module.enable();
                 }
-                if (t == 30) net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, "selftest-autocrystal.png", mc.getFramebuffer(), 1, text -> {
-                });
+                if (t == 3) screenshot("selftest-autocrystal-" + (input.equals("Packets") ? "packets" : "keys") + ".png"); // mid-fight
                 if (++t < 80 && huskAlive()) return false;
                 module.disable();
                 module.input.setCurrentMode(oldInput);
@@ -612,6 +627,7 @@ public final class SelfTest implements IHolder {
                     setMultiBox(module, "targets", "Mobs", true);
                     module.enable();
                 }
+                if (t == 3) screenshot("selftest-anchoraura.png"); // anchor placed and charged
                 if (++t < 100 && huskAlive()) return false;
                 module.disable();
                 setMultiBox(module, "targets", "Mobs", false);
@@ -683,6 +699,66 @@ public final class SelfTest implements IHolder {
                         barePredicted, bareTaken, armorPoints, armoredPredicted, armoredTaken));
                 return true;
             }
+        });
+    }
+
+    /** CrystalOptimizer's Auto Sort: crystal PvP items scattered around the inventory end up in their hotbar slots. */
+    private static void autoSortTest(free.minced.modules.impl.combat.CrystalOptimizer module) {
+        steps.add(once(() -> {
+            resetPlayer();
+            command("clear @p");
+            command("item replace entity @p hotbar.0 with glowstone 64"); // in the sword's slot
+            command("item replace entity @p hotbar.2 with cobblestone 64"); // junk where the crystals go
+            command("item replace entity @p inventory.0 with diamond_sword");
+            command("item replace entity @p inventory.3 with obsidian 64");
+            command("item replace entity @p inventory.7 with end_crystal 64");
+            command("item replace entity @p inventory.12 with respawn_anchor 64");
+            command("item replace entity @p inventory.15 with enchanted_golden_apple 64");
+            command("item replace entity @p inventory.20 with ender_pearl 16");
+            command("item replace entity @p inventory.25 with totem_of_undying");
+        }));
+        steps.add(waitTicks(10));
+        steps.add(new Step() {
+            int t, errorsBefore;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    module.sorted = 0;
+                    module.enable();
+                }
+                if (t == 30) {
+                    mc.player.setPitch(0);
+                    screenshot("selftest-autosort.png");
+                }
+                if (++t < 40) return false;
+                module.disable();
+                var inv = mc.player.getInventory();
+                net.minecraft.item.Item[] expected = {net.minecraft.item.Items.DIAMOND_SWORD, net.minecraft.item.Items.OBSIDIAN,
+                        net.minecraft.item.Items.END_CRYSTAL, net.minecraft.item.Items.RESPAWN_ANCHOR, net.minecraft.item.Items.GLOWSTONE,
+                        net.minecraft.item.Items.ENCHANTED_GOLDEN_APPLE, net.minecraft.item.Items.ENDER_PEARL, null,
+                        net.minecraft.item.Items.TOTEM_OF_UNDYING};
+                StringBuilder hotbar = new StringBuilder();
+                boolean ok = true;
+                for (int i = 0; i < 9; i++) {
+                    net.minecraft.item.ItemStack stack = inv.getStack(i);
+                    hotbar.append(i + 1).append('=').append(stack.isEmpty() ? "-" : stack.getItem().toString().replace("minecraft:", "")).append(' ');
+                    if (expected[i] != null && !stack.isOf(expected[i])) ok = false;
+                }
+                boolean junkKept = false;
+                for (int i = 0; i < 36; i++) if (inv.getStack(i).isOf(net.minecraft.item.Items.COBBLESTONE)) junkKept = true;
+                String error = errors.get(module.getName());
+                boolean pass = errors.size() == errorsBefore && ok && junkKept;
+                report.add((pass ? "PASS  " : "FAIL  ") + "CrystalOptimizer Auto Sort: hotbar " + hotbar.toString().trim() + " (" + module.sorted
+                        + " swaps, cobblestone kept in inventory=" + junkKept + ")" + (error == null ? "" : " ERROR " + error));
+                return true;
+            }
+        });
+    }
+
+    private static void screenshot(String name) {
+        net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, name, mc.getFramebuffer(), 1, text -> {
         });
     }
 
