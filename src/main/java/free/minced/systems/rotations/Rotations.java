@@ -16,7 +16,9 @@ public class Rotations implements IHolder {
     private static float preYaw, prePitch;
     private static boolean rotated;
 
+    /** Only the newest request counts; stale ones used to pile up and get sent ticks later. */
     public static void rotate(double yaw, double pitch) {
+        rotationQueue.clear();
         rotationQueue.add(new RotationRequest(yaw, pitch));
     }
 

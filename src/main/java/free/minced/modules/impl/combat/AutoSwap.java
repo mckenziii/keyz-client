@@ -91,8 +91,7 @@ public class AutoSwap extends Module {
             return;
         }
         if (swapMode.is("Window")) {
-            mc.interactionManager.clickSlot(0, slot, 1, SlotActionType.PICKUP, mc.player);
-            mc.interactionManager.clickSlot(0, 45, 1, SlotActionType.PICKUP, mc.player);
+            AutoTotem.windowSwapToOffhand(slot);
         }
         if (swapMode.is("ViaVersion 1.17+")) {
             mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, slot, 40, SlotActionType.SWAP, mc.player);

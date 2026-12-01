@@ -46,7 +46,8 @@ public class NoClip extends Module {
         }
         if (event instanceof EventSync e) {
             if (clipTimer > 0) clipTimer--;
-            if (mc.player.isCrawling() && !noCrawling.isEnabled()) {
+            // "No Crawling" on = stand up (it was inverted, so NoClip stopped you crawling unless you ticked it)
+            if (mode.is("Matrix") && noCrawling.isEnabled() && mc.player.isCrawling()) {
                 mc.player.setPose(EntityPose.STANDING);
             }
             if (mode.is("Matrix") && (mc.player.horizontalCollision || playerInsideBlock()) && !mc.player.isSubmergedInWater() && !mc.player.isInLava()) {

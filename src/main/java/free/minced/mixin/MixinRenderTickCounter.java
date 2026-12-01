@@ -22,18 +22,21 @@ public class MixinRenderTickCounter {
     private float tickTime;
 
     @Shadow private float tickProgress;
+
+    @Shadow @Final
+    private it.unimi.dsi.fastutil.floats.FloatUnaryOperator targetMillisPerTick;
+
+    // Only takes over while Timer is on (it used to replace the vanilla timer always), and keeps the
+    // world's tick rate (/tick rate, servers that slow ticks) like vanilla's beginRenderTick does.
     @Inject(method = "beginRenderTick(J)I", at = @At("HEAD"), cancellable = true)
     public void modifyTimerSpeed(long timeMillis, CallbackInfoReturnable<Integer> cir) {
 
         TimerModule timerModule = Minced.getInstance().getModuleHandler().get(TimerModule.class);
-        if (timerModule == null) return;
+        if (timerModule == null || !timerModule.isEnabled()) return;
 
-        float speed = 1.0F;
-        if (timerModule.isEnabled()) {
-            speed = timerModule.speed.getValue().floatValue();
-        }
+        float speed = timerModule.speed.getValue().floatValue();
 
-        this.dynamicDeltaTicks = ((float)(timeMillis - this.lastTimeMillis) / this.tickTime) * speed;
+        this.dynamicDeltaTicks = ((float)(timeMillis - this.lastTimeMillis) / this.targetMillisPerTick.apply(this.tickTime)) * speed;
         this.lastTimeMillis = timeMillis;
         this.tickProgress += this.dynamicDeltaTicks;
         int i = (int)this.tickProgress;

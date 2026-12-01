@@ -132,7 +132,9 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         if (event.isCancel()) info.cancel();
     }
 
-    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayNetworkHandler;sendPacket(Lnet/minecraft/network/packet/Packet;)V", ordinal = 0))
+    // While riding: right before the rotation packet is built. (sendPacket ordinal 0 is the input packet in
+    // 1.21.11, sent only when keys change, so queued rotations piled up and later snapped the camera.)
+    @Inject(method = "tick", at = @At(value = "NEW", target = "net/minecraft/network/packet/c2s/play/PlayerMoveC2SPacket$LookAndOnGround"))
     private void onTickHasVehicleBeforeSendPackets(CallbackInfo info) {
         Rotations.onSendMovementPacketsPre();
     }

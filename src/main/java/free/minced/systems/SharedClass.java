@@ -183,6 +183,9 @@ public class SharedClass {
         return id;
     }
     public static void keyPress(int key) {
+        // unrecognised keys arrive as -1, which is also the "no key bound" value: they toggled every unbound
+        // module (KTLeave gets you kicked, UnHook switches the client off)
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_UNKNOWN) return;
         if (!fullNullCheck()) {
             EventCollects.call(new InputEvent(1, key));
         }

@@ -32,7 +32,14 @@ public class Scaffold extends Module {
 
     private final TimerHandler timer = new TimerHandler();
     private BlockPosWithFacing currentblock;
-    private int prevY;
+    /** -999 = no remembered height; 0 made it look for a block at y=0, so nothing was placed unless you jumped. */
+    private int prevY = -999;
+
+    @Override
+    public void onEnable() {
+        prevY = -999;
+        super.onEnable();
+    }
 
     @Override
     public void onEvent(Event e) {

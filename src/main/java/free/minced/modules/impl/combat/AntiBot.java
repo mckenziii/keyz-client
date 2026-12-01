@@ -89,11 +89,13 @@ public class AntiBot extends Module {
         botsNumber = 0;
         ticks = 0;
         timer.reset();
+        super.onDisable(); // was missing, so AntiBot kept running (and removing players) while shown as off
     }
 
 
     private void isABot(PlayerEntity ent) {
-        if (bots.contains(ent))
+        // only other players: Motion mode could flag you (elytra, knockback) and remove your own player from the world
+        if (ent == mc.player || !(ent instanceof OtherClientPlayerEntity) || bots.contains(ent))
             return;
 
         if (mode.is("UUID")) {

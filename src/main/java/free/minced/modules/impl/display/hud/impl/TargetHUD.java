@@ -155,7 +155,7 @@ public class TargetHUD extends Module {
     public static void drawItemStack(DrawContext poseStack, ItemStack stack, double x, double y, float scale) {
         GLHandler.scaleStart(poseStack.getMatrices(), (float) (x + 8), (float) (y + 8), scale);
         poseStack.getMatrices().scale(-0.01f * -200, -0.01f * -200);
-        org.lwjgl.opengl.GL11.glEnable(org.lwjgl.opengl.GL11.GL_DEPTH_TEST);
+        // (no raw glEnable/glDisable(GL_DEPTH_TEST): DrawContext draws later, and raw GL state desyncs Minecraft's cache)
         poseStack.getMatrices().scale(0.5f, 0.5f);
        // mc.getItemRenderer().renderGuiItem(poseStack, stack, (int) x, (int) y);
         poseStack.drawItem(stack, (int) x, (int) y);
@@ -169,7 +169,6 @@ public class TargetHUD extends Module {
 
         //mc.getItemRenderer().renderGuiItemDecorations(poseStack,mc.font, stack, (int) x, (int) y, count);
 
-        org.lwjgl.opengl.GL11.glDisable(org.lwjgl.opengl.GL11.GL_DEPTH_TEST);
         GLHandler.scaleEnd(poseStack.getMatrices());
     }
     public void renderHead(Object poseStack, Entity entity, float x, float y, float scale, float alpha) {

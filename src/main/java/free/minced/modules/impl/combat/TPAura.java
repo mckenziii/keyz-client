@@ -137,7 +137,7 @@ public class TPAura extends Module {
                 RenderSystemCompat.disableDepthTest();
 
                 VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
-                VertexConsumer buffer = immediate.getBuffer(RenderLayers.lines());
+                VertexConsumer buffer = immediate.getBuffer(DrawHandler.linesThroughWalls());
                 int color = ColorHandler.applyOpacity(ClientColors.getTheme().getAccentColor().darker(), 255).getRGB();
                 float radius = target.getWidth() * 0.8f;
                 int points = 30;

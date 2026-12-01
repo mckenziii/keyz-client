@@ -92,7 +92,8 @@ public class ContainerStealer extends Module {
         return list;
     }
     private boolean isContainerEmpty(GenericContainerScreenHandler container) {
-        for (int i = 0; i < (container.getInventory().size() == 90 ? 54 : 27); i++)
+        // the container's own slots (27 or 54, any row count); size() was never 90, so double chests closed half-full
+        for (int i = 0; i < container.getInventory().size(); i++)
             if (container.getSlot(i).hasStack()) return false;
         return true;
     }

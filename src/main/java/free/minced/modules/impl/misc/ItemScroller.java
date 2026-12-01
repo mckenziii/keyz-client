@@ -24,6 +24,8 @@ import static free.minced.primary.other.KeyHandler.isKeyPressed;
                         && (isKeyPressed(GLFW.GLFW_KEY_LEFT_CONTROL) || isKeyPressed(GLFW.GLFW_KEY_RIGHT_CONTROL))
                         && e.getSlotActionType() == SlotActionType.THROW
                         && !pauseListening) {
+                    // a click outside the window comes through as THROW with slot -999, which crashed the game here
+                    if (e.getSlot() < 0 || e.getSlot() >= mc.player.currentScreenHandler.slots.size()) return;
                     Item copy = mc.player.currentScreenHandler.slots.get(e.getSlot()).getStack().getItem();
                     pauseListening = true;
                     for (int i2 = 0; i2 < mc.player.currentScreenHandler.slots.size(); ++i2) {

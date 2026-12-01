@@ -70,14 +70,13 @@ public class Trajectories extends Module {
             hand = Hand.MAIN_HAND;
             // Для лука - только когда натягивает
             if (mainHand.getItem() instanceof BowItem && !mc.player.isUsingItem()) return;
-            // Для метательных - только когда использует
-            if (isThrowable(mainHand.getItem()) && !mc.player.isUsingItem()) return;
+            // only the trident charges; pearls, snowballs, eggs, potions and XP bottles are thrown instantly
+            if (mainHand.getItem() instanceof TridentItem && !mc.player.isUsingItem()) return;
         } else if (offHand.getItem() instanceof BowItem || offHand.getItem() instanceof CrossbowItem || isThrowable(offHand.getItem())) {
             hand = Hand.OFF_HAND;
             // Для лука - только когда натягивает
             if (offHand.getItem() instanceof BowItem && !mc.player.isUsingItem()) return;
-            // Для метательных - только когда использует
-            if (isThrowable(offHand.getItem()) && !mc.player.isUsingItem()) return;
+            if (offHand.getItem() instanceof TridentItem && !mc.player.isUsingItem()) return;
         } else return;
 
         boolean prev_bob = mc.options.getBobView().getValue();

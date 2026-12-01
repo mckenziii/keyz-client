@@ -52,6 +52,7 @@ public class ModuleManager  {
         addModule(new BackTrack());
         addModule(new AutoPotion());
         addModule(new AutoAttack());
+        addModule(new HeadTracking());
         addModule(new AttackAura());
 
         /* Category - Movement */
@@ -96,6 +97,8 @@ public class ModuleManager  {
         addModule(new NoRender());
         addModule(new ViewModel());
         addModule(new EntityESP());
+        addModule(new PlayerESP());
+        addModule(new MobESP());
         addModule(new TargetESP());
         addModule(new ItemPhysic());
         addModule(new FullBright());

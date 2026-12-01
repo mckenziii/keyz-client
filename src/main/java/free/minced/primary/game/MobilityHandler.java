@@ -51,6 +51,9 @@ public class MobilityHandler implements IHolder {
             } else if (f < 0.0f) {
                 f = -1.0f;
             }
+        } else {
+            // sideways only: use the direction, not the raw input (other modules can scale the input, e.g. NoSlowDown)
+            f2 = Math.signum(f2);
         }
         final double d2 = Math.sin(Math.toRadians(f3 + 90.0f));
         final double d3 = Math.cos(Math.toRadians(f3 + 90.0f));

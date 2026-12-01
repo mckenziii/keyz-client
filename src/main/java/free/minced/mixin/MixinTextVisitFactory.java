@@ -23,11 +23,14 @@ public class MixinTextVisitFactory {
         if (m4 == null ||  !m4.isEnabled() || mc.player == null)
             return string;
 
+        // your name, and with "Hide Friends" your friends' names too (that check was backwards and never replaced them)
         String me = mc.getSession().getUsername();
-        if (string.contains(me) || (Minced.getInstance().getPartnerHandler().getFriends().stream().anyMatch(i -> i.contains(string)) && m4.hideFriends.isEnabled())) {
-            return string.replace(me, NameProtect.getCustomName());
+        String out = string.replace(me, NameProtect.getCustomName());
+        if (m4.hideFriends.isEnabled()) {
+            for (String friend : Minced.getInstance().getPartnerHandler().getFriends()) {
+                if (friend != null && !friend.isEmpty()) out = out.replace(friend, NameProtect.getCustomName());
+            }
         }
-
-        return string;
+        return out;
     }
 }

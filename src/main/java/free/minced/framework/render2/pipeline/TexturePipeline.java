@@ -158,8 +158,11 @@ public class TexturePipeline {
         encoder.writeToBuffer(this.uniformBuffer.slice(), this.dataBuffer);
         GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().write(
             (Matrix4fc) RenderSystem.getModelViewMatrix(), (Vector4fc) COLOR_MODULATOR, (Vector3fc) MODEL_OFFSET, (Matrix4fc) TEXTURE_MATRIX);
-        GL13.glActiveTexture(33984);
-        GL11.glBindTexture(3553, textureGlId);
+        // Through GlStateManager, not raw GL: Minecraft caches which texture is bound and skips binding one it
+        // thinks is already there. Raw calls left that cache wrong, so the next text drawn with the same glyph
+        // texture came out as solid black blocks (e.g. TargetHUD's "HP" line right after the head).
+        com.mojang.blaze3d.opengl.GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        com.mojang.blaze3d.opengl.GlStateManager._bindTexture(textureGlId);
         try (RenderPass renderPass = encoder.createRenderPass(
             () -> "minced:texture_pass",
             client.getFramebuffer().getColorAttachmentView(), OptionalInt.empty(),
@@ -172,7 +175,7 @@ public class TexturePipeline {
             renderPass.setUniform("TextureData", this.uniformBuffer);
             renderPass.draw(0, 6);
         }
-        GL11.glBindTexture(3553, 0);
+        com.mojang.blaze3d.opengl.GlStateManager._bindTexture(0);
     }
 
     private int getTextureGlId(GpuTexture gpuTexture) {

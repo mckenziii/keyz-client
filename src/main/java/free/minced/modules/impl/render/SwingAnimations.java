@@ -187,7 +187,7 @@ public class SwingAnimations extends Module {
                             matrices.scale(1.0F, 1.0F, 1.0F + fxx * 0.2F);
                             matrices.multiply(RotationAxis.NEGATIVE_Y.rotationDegrees((float) l * 45.0F));
                             break;
-                        case SPEAR:
+                        case TRIDENT: // 1.21.11 split the trident's use action from the new SPEAR one
                             this.applyEquipOffset(matrices, arm, equipProgress);
                             matrices.translate((float) l * -0.5F, 0.7F, 0.1F);
                             matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-55.0F));

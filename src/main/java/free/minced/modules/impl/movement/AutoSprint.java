@@ -6,6 +6,7 @@ import free.minced.modules.Module;
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import free.minced.primary.IHolder;
+import free.minced.primary.game.KeyPresser;
 import free.minced.systems.setting.impl.BooleanSetting;
 
 @ModuleDescriptor(name = "AutoSprint", category = ModuleCategory.MOVEMENT)
@@ -29,9 +30,20 @@ public class AutoSprint extends Module {
                                     && (!mc.player.isUsingItem() || !stopIfUsingItem.isEnabled())
                                     && isMoving());
                 }
-            } else {
-                mc.options.sprintKey.setPressed(isMoving()); // Зажимаем кнопку спринта
+            } else if (!mc.options.getSprintToggled().getValue()) {
+                // hold the sprint key while moving (with Sprint: Toggle, setPressed flips the toggle every tick instead,
+                // so in that mode your own toggle is left in charge)
+                mc.options.sprintKey.setPressed(isMoving());
             }
         }
+    }
+
+    /** Let go of the sprint key, otherwise you kept sprinting after turning AutoSprint off. */
+    @Override
+    public void onDisable() {
+        if (mc.options != null && mc.getWindow() != null && !mc.options.getSprintToggled().getValue()) {
+            mc.options.sprintKey.setPressed(KeyPresser.isPhysicallyHeld(mc.options.sprintKey));
+        }
+        super.onDisable();
     }
 }

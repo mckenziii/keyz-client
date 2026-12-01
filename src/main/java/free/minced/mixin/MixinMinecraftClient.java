@@ -34,6 +34,12 @@ public abstract class MixinMinecraftClient {
         WindowResizeCallback.EVENT.invoker().onResized((MinecraftClient) (Object) this, this.window);
     }
 
+    /** PlayerESP / MobESP glow outlines. */
+    @Inject(method = "hasOutline", at = @At("HEAD"), cancellable = true)
+    private void espOutline(net.minecraft.entity.Entity entity, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+        if (free.minced.modules.impl.render.EspGlow.color(entity) != -1) cir.setReturnValue(true);
+    }
+
     @Inject(method = "handleInputEvents", at = @At("RETURN"))
     private void afterInputEvents(CallbackInfo ci) {
         KeyPresser.onInputHandled();

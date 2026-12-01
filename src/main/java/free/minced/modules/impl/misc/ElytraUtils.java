@@ -86,7 +86,8 @@ public class ElytraUtils extends Module {
                 clickSlot(result.slot());
                 if(silentStart.isEnabled() && mc.player.fallDistance > 0) {
                     if (keyPresses.isEnabled() && KeyPresser.canPress()) tapJump();
-                    else IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+                    // start the glide on our side too (as the game does), so the firework check sees you gliding
+                    else if (mc.player.checkGliding()) IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
                 }
         } else {
             ChatHandler.display("You don't have an elytra!");
@@ -119,7 +120,9 @@ public class ElytraUtils extends Module {
 
         if (!mc.player.isGliding()) return;
 
-        int bestEmptySlotH = InventoryHandler.findBestEmpySlot(true);
+        // "FireWork Slot": 0 = pick a free hotbar slot, 1-9 = use that hotbar slot (the setting was never read)
+        int chosenSlot = slotFirework.getValue().intValue();
+        int bestEmptySlotH = chosenSlot >= 1 && chosenSlot <= 9 ? chosenSlot - 1 : InventoryHandler.findBestEmpySlot(true);
 
         if (keyPresses.isEnabled() && KeyPresser.canPress()) {
             useFireWorkWithKeys(fireworkSlotH, fireworkSlotI, bestEmptySlotH);

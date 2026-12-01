@@ -239,15 +239,15 @@ public class PlayerHandler implements IHolder {
         }
         return null;
     }
+    // (no sprintKey.setPressed here: with Sprint: Toggle it flipped your toggle on every crit, and with Hold it
+    // left the key stuck down; the sprint state and packet are all a crit needs)
     public static void disableSprint() {
         mc.player.setSprinting(false);
-        mc.options.sprintKey.setPressed(false);
         IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
     }
 
     public static void enableSprint() {
         mc.player.setSprinting(true);
-        mc.options.sprintKey.setPressed(true);
         IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_SPRINTING));
     }
 
@@ -292,8 +292,10 @@ public class PlayerHandler implements IHolder {
         }
 
         if (ehr != null) {
-            boolean allowedWallDistance = startPoint.squaredDistanceTo(ehr.getPos()) <= Math.pow(!ignorewalls ? distance : 0, 2);
-            boolean wallMissing = result == null;
+            // "Ignore Walls" on = a wall in the way doesn't matter (this was inverted), and raycast never returns null:
+            // no wall in the way is a MISS result
+            boolean allowedWallDistance = startPoint.squaredDistanceTo(ehr.getPos()) <= Math.pow(ignorewalls ? distance : 0, 2);
+            boolean wallMissing = result == null || result.getType() == HitResult.Type.MISS;
             boolean wallBehindEntity = startPoint.squaredDistanceTo(ehr.getPos()) < distancePow2;
             boolean allowWallHit = wallMissing || allowedWallDistance || wallBehindEntity;
 

@@ -84,41 +84,35 @@ public class DrawHandler implements IHolder {
             FILLED_QUEUE.clear();
         }
 
-        // DEBUG_LINES are real 1px lines; LINES needs the line shader's normals and would come out invisible here
-        if (!OUTLINE_QUEUE.isEmpty() || !OUTLINE_SIDE_QUEUE.isEmpty()) {
-            BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
+        // Lines go through Minecraft's line shader (thick, LINE_WIDTH pixels) without a depth test.
+        // (Plain DEBUG_LINES were 1px wide and nearly invisible, e.g. Trajectories' arc.)
+        if (!OUTLINE_QUEUE.isEmpty() || !OUTLINE_SIDE_QUEUE.isEmpty() || !DEBUG_LINE_QUEUE.isEmpty() || !LINE_QUEUE.isEmpty()) {
+            VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
+            VertexConsumer lines = immediate.getBuffer(linesThroughWalls());
 
-            OUTLINE_QUEUE.forEach(action -> setOutlinePoints(action.box(), matrixFrom(action.box().minX, action.box().minY, action.box().minZ), BUILDER, action.color()));
-
-            OUTLINE_SIDE_QUEUE.forEach(action -> setSideOutlinePoints(action.box, matrixFrom(action.box().minX, action.box().minY, action.box().minZ), BUILDER, action.color(), action.side()));
-
-            free.minced.framework.render.RendererCompat.draw(BUILDER.end());
-            OUTLINE_QUEUE.clear();
-            OUTLINE_SIDE_QUEUE.clear();
-        }
-
-        if (!DEBUG_LINE_QUEUE.isEmpty()) {
-            BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
+            OUTLINE_QUEUE.forEach(action -> setOutlinePoints(action.box(), matrixFrom(action.box().minX, action.box().minY, action.box().minZ), lines, action.color()));
+            OUTLINE_SIDE_QUEUE.forEach(action -> setSideOutlinePoints(action.box, matrixFrom(action.box().minX, action.box().minY, action.box().minZ), lines, action.color(), action.side()));
             DEBUG_LINE_QUEUE.forEach(action -> {
                 MatrixStack matrices = matrixFrom(action.start.getX(), action.start.getY(), action.start.getZ());
-                vertexLine(matrices, BUILDER, 0f, 0f, 0f, (float) (action.end.getX() - action.start.getX()), (float) (action.end.getY() - action.start.getY()), (float) (action.end.getZ() - action.start.getZ()), action.color);
+                vertexLine(matrices, lines, 0f, 0f, 0f, (float) (action.end.getX() - action.start.getX()), (float) (action.end.getY() - action.start.getY()), (float) (action.end.getZ() - action.start.getZ()), action.color);
             });
-            free.minced.framework.render.RendererCompat.draw(BUILDER.end());
-            DEBUG_LINE_QUEUE.clear();
-        }
-
-        if (!LINE_QUEUE.isEmpty()) {
-            BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
             LINE_QUEUE.forEach(action -> {
                 MatrixStack matrices = matrixFrom(action.start.getX(), action.start.getY(), action.start.getZ());
-                vertexLine(matrices, BUILDER, 0f, 0f, 0f, (float) (action.end.getX() - action.start.getX()), (float) (action.end.getY() - action.start.getY()), (float) (action.end.getZ() - action.start.getZ()), action.color);
+                vertexLine(matrices, lines, 0f, 0f, 0f, (float) (action.end.getX() - action.start.getX()), (float) (action.end.getY() - action.start.getY()), (float) (action.end.getZ() - action.start.getZ()), action.color);
             });
-            free.minced.framework.render.RendererCompat.draw(BUILDER.end());
+
+            immediate.draw();
+            OUTLINE_QUEUE.clear();
+            OUTLINE_SIDE_QUEUE.clear();
+            DEBUG_LINE_QUEUE.clear();
             LINE_QUEUE.clear();
         }
     }
 
-    public static void setOutlinePoints(Box box, MatrixStack matrices, BufferBuilder buffer, Color color) {
+    /** Width in pixels of the 3D lines drawn by DrawHandler (trajectory arcs, ESP and block outlines). */
+    private static final float LINE_WIDTH = 2.5f;
+
+    public static void setOutlinePoints(Box box, MatrixStack matrices, VertexConsumer buffer, Color color) {
         box = box.offset(new Vec3d(box.minX, box.minY, box.minZ).negate());
 
         float x1 = (float) box.minX;
@@ -141,11 +135,20 @@ public class DrawHandler implements IHolder {
         vertexLine(matrices, buffer, x2, y2, z2, x1, y2, z2, color);
         vertexLine(matrices, buffer, x1, y2, z2, x1, y2, z1, color);
     }
+    /** The entity's hitbox at its smoothed (render) position this frame, so ESP boxes don't jitter. */
+    public static Box interpolatedBox(Entity e) {
+        float delta = mc.getRenderTickCounter().getTickProgress(false);
+        double x = e.lastRenderX + (e.getX() - e.lastRenderX) * delta;
+        double y = e.lastRenderY + (e.getY() - e.lastRenderY) * delta;
+        double z = e.lastRenderZ + (e.getZ() - e.lastRenderZ) * delta;
+        return e.getBoundingBox().offset(x - e.getX(), y - e.getY(), z - e.getZ());
+    }
+
     public static void drawLine(@NotNull Vec3d start, @NotNull Vec3d end, @NotNull Color color) {
         LINE_QUEUE.add(new LineAction(start, end, color));
     }
 
-    public static void setSideOutlinePoints(Box box, MatrixStack matrices, BufferBuilder buffer, Color color, Direction dir) {
+    public static void setSideOutlinePoints(Box box, MatrixStack matrices, VertexConsumer buffer, Color color, Direction dir) {
         box = box.offset(new Vec3d(box.minX, box.minY, box.minZ).negate());
 
         float x1 = (float) box.minX;
@@ -326,11 +329,12 @@ public class DrawHandler implements IHolder {
         free.minced.framework.render.RenderSystemCompat.disableCull();
     }
 
-    public static void vertexLine(@NotNull MatrixStack matrices, @NotNull BufferBuilder buffer, float x1, float y1, float z1, float x2, float y2, float z2, @NotNull Color lineColor) {
-        Matrix4f model = matrices.peek().getPositionMatrix();
+    /** One line segment for the line shader: position, colour, direction (normal) and width. */
+    public static void vertexLine(@NotNull MatrixStack matrices, @NotNull VertexConsumer buffer, float x1, float y1, float z1, float x2, float y2, float z2, @NotNull Color lineColor) {
+        MatrixStack.Entry entry = matrices.peek();
         Vector3f normalVec = getNormal(x1, y1, z1, x2, y2, z2);
-        buffer.vertex(model, x1, y1, z1).color(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).normal(normalVec.x(), normalVec.y(), normalVec.z());
-        buffer.vertex(model, x2, y2, z2).color(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).normal(normalVec.x(), normalVec.y(), normalVec.z());
+        buffer.vertex(entry, x1, y1, z1).color(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).normal(entry, normalVec).lineWidth(LINE_WIDTH);
+        buffer.vertex(entry, x2, y2, z2).color(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).normal(entry, normalVec).lineWidth(LINE_WIDTH);
     }
 
     public static @NotNull Vector3f getNormal(float x1, float y1, float z1, float x2, float y2, float z2) {
@@ -399,6 +403,26 @@ public class DrawHandler implements IHolder {
     public static double absSinAnimation(double input) {
         return Math.abs(1 + Math.sin(input)) / 2;
     }
+    private static net.minecraft.client.render.RenderLayer linesThroughWalls;
+
+    /**
+     * Vanilla's line layer (normals + line width) without the depth test, so rings show through walls.
+     * The RenderSystemCompat depth calls don't affect vanilla layers, which is why this needs its own pipeline.
+     */
+    public static net.minecraft.client.render.RenderLayer linesThroughWalls() {
+        if (linesThroughWalls == null) {
+            com.mojang.blaze3d.pipeline.RenderPipeline pipeline = net.minecraft.client.gl.RenderPipelines.register(
+                    com.mojang.blaze3d.pipeline.RenderPipeline.builder(net.minecraft.client.gl.RenderPipelines.RENDERTYPE_LINES_SNIPPET)
+                            .withLocation(Identifier.of("minced", "pipeline/lines_through_walls"))
+                            .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST)
+                            .withDepthWrite(false)
+                            .build());
+            linesThroughWalls = net.minecraft.client.render.RenderLayer.of("minced_lines_through_walls",
+                    net.minecraft.client.render.RenderSetup.builder(pipeline).build());
+        }
+        return linesThroughWalls;
+    }
+
     public static void drawTargetEsp(MatrixStack stack, Entity target) {
         float tickDelta = mc.getRenderTickCounter().getTickProgress(false);
         double cs = prevCircleStep + (circleStep - prevCircleStep) * tickDelta;
@@ -419,11 +443,8 @@ public class DrawHandler implements IHolder {
         Color ringColor = ColorHandler.applyOpacity(ClientColors.getTheme().getAccentColor(), 190);
         int points = 64;
         VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
-        VertexConsumer buffer = immediate.getBuffer(RenderLayers.lines());
+        VertexConsumer buffer = immediate.getBuffer(linesThroughWalls());
         MatrixStack.Entry entry = stack.peek();
-
-        RenderSystemCompat.disableDepthTest();
-        RenderSystemCompat.disableCull();
 
         for (int i = 0; i < points; i++) {
             double angle = Math.PI * 2.0 * i / points;
@@ -439,23 +460,23 @@ public class DrawHandler implements IHolder {
         }
 
         immediate.draw();
-
-        RenderSystemCompat.enableCull();
-        RenderSystemCompat.enableDepthTest();
     }
     public static void updateTargetESP() {
         prevCircleStep = circleStep;
         circleStep += 0.15f;
     }
+    /**
+     * Arrow texture centred under (x, y + size/2), turned by the rotation on the caller's matrix stack.
+     * (Render2D ignores the matrix stack, so this applies position and angle itself; it used to draw a plain,
+     * unrotated square at the same spot for every target.)
+     */
     public static void drawArrow(DrawContext matrices, float x, float y, float size1, Color color) {
-        org.joml.Matrix3x2f m3x2 = matrices.getMatrices();
-        Matrix4f matrix = new Matrix4f(
-            m3x2.m00, m3x2.m01, 0, m3x2.m20,
-            m3x2.m10, m3x2.m11, 0, m3x2.m21,
-            0, 0, 1, 0,
-            0, 0, 0, 1
-        );
-        Render2D.rect(x - (size1 / 2f), y, size1, size1, color.getRGB());
+        org.joml.Matrix3x2f m = matrices.getMatrices();
+        org.joml.Vector2f center = m.transformPosition(x, y + size1 / 2f, new org.joml.Vector2f());
+        float degrees = (float) Math.toDegrees(Math.atan2(m.m01, m.m00));
+        Minced.getInstance().getRenderCore().getTexturePipeline().drawTexture(SharedClass.ARROW_LOCATION,
+                center.x - size1 / 2f, center.y - size1 / 2f, size1, size1, 0f, 0f, 1f, 1f,
+                free.minced.framework.render2.ColorUtil.textureColors(color.getRGB()), new float[4], 1f, degrees);
     }
     public static float getRotations(Vec2f vec) {
         if (mc.player == null) return 0;
@@ -528,9 +549,8 @@ public class DrawHandler implements IHolder {
         y = y - blurRadius;
 
         int identifier = (int) (width * height + width * blurRadius);
-        if (shadowCache.containsKey(identifier)) {
-            shadowCache.get(identifier).bind();
-        } else {
+        BlurredShadow shadow = shadowCache.get(identifier);
+        if (shadow == null) {
             BufferedImage original = new BufferedImage((int) width, (int) height, BufferedImage.TYPE_INT_ARGB);
             Graphics g = original.getGraphics();
             g.setColor(new Color(-1));
@@ -542,7 +562,8 @@ public class DrawHandler implements IHolder {
             return;
         }
 
-        Render2D.rect(x, y, width, height, color.getRGB());
+        // the blurred white texture tinted with the shadow colour (it used to draw a flat, hard-edged box instead)
+        Render2D.texture(shadow.id, x, y, width, height, color.getRGB());
     }
 
     /** Draws part of the texture last passed to RenderSystemCompat.setShaderTexture(0, ...). */
@@ -566,7 +587,9 @@ public class DrawHandler implements IHolder {
             ByteBuffer data = BufferUtils.createByteBuffer(content.length).put(content);
             data.flip();
             NativeImageBackedTexture tex = new NativeImageBackedTexture(() -> "texture", NativeImage.read(data));
-            mc.execute(() -> mc.getTextureManager().registerTexture(i, tex));
+            // register right away on the render thread, so the next draw doesn't load a missing texture under this id
+            if (RenderSystem.isOnRenderThread()) mc.getTextureManager().registerTexture(i, tex);
+            else mc.execute(() -> mc.getTextureManager().registerTexture(i, tex));
         } catch (Exception ignored) {
         }
     }

@@ -213,8 +213,8 @@ public class CFontRenderer implements Closeable {
         free.minced.framework.render.RenderSystemCompat.enableBlend();
         free.minced.framework.render.RenderSystemCompat.defaultBlendFunc();
         free.minced.framework.render.RenderSystemCompat.disableCull();
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
-        GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        // (no raw glTexParameteri here: it changed filtering on whatever texture happened to be bound;
+        // TtfGlyphPipeline already samples glyphs with a LINEAR sampler)
         free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
     }
 

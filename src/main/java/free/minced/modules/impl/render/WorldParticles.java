@@ -60,9 +60,10 @@ public class WorldParticles extends Module {
     public void onEvent(Event e) {
         if (e instanceof PacketEvent.Receive event) {
             if (event.getPacket() instanceof PlayerPositionLookS2CPacket) {
+                // (this used to copy the flies *size* into the flies *count*, leaving 1 firefly after every teleport)
                 float prevSizeValue1 = fliesSize.getValue().floatValue();
-                fliesCount.setValue(prevSizeValue1 - 0.0001f);
-                fliesCount.setValue(prevSizeValue1);
+                fliesSize.setValue(prevSizeValue1 - 0.0001f);
+                fliesSize.setValue(prevSizeValue1);
 
                 float prevSizeValue2 = particlesSize.getValue().floatValue();
                 particlesSize.setValue(prevSizeValue2 - 0.0001f);
@@ -230,9 +231,9 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
                     matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
                     Matrix4f matrix = matrices.peek().getPositionMatrix();
 
-                    bufferBuilder.vertex(matrix, 0, -fliesSize.getValue().intValue(), 0).texture(0f, 1f).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
-                    bufferBuilder.vertex(matrix, -fliesSize.getValue().intValue(), -fliesSize.getValue().intValue(), 0).texture(1f, 1f).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
-                    bufferBuilder.vertex(matrix, -fliesSize.getValue().intValue(), 0, 0).texture(1f, 0).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
+                    bufferBuilder.vertex(matrix, 0, -fliesSize.getValue().floatValue(), 0).texture(0f, 1f).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
+                    bufferBuilder.vertex(matrix, -fliesSize.getValue().floatValue(), -fliesSize.getValue().floatValue(), 0).texture(1f, 1f).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
+                    bufferBuilder.vertex(matrix, -fliesSize.getValue().floatValue(), 0, 0).texture(1f, 0).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
                     bufferBuilder.vertex(matrix, 0, 0, 0).texture(0, 0).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
                 }
             }

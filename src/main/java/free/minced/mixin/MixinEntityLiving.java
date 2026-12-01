@@ -40,7 +40,8 @@ public class MixinEntityLiving implements IEntityLiving {
         prevServerY = self.getY();
         prevServerZ = self.getZ();
         try {
-            if (Minced.getInstance().getModuleHandler().get(BackTrack.class).isEnabled()) {
+            // not for yourself: BackTrack only trims other entities' history, so yours grew forever
+            if (self != MinecraftClient.getInstance().player && Minced.getInstance().getModuleHandler().get(BackTrack.class).isEnabled()) {
                 backtrack.add(new BackTrack.Position(new Vec3d(self.getX(), self.getY(), self.getZ()), System.currentTimeMillis()));
             }
         } catch (Exception ignored) {

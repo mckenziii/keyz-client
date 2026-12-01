@@ -103,7 +103,8 @@ public class MiddleClick extends Module {
 
                         IHolder.sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, id, mc.player.getYaw(), mc.player.getPitch()));
 
-                        mc.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(epSlot1));
+                        // back to the slot you're holding (epSlot1 is always -1 here, which the server rejects)
+                        mc.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
 
                         mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
                         mc.interactionManager.clickSlot(0, epSlot, 0, SlotActionType.PICKUP, mc.player);

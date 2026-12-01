@@ -23,7 +23,7 @@ public class MixinClientConnection {
         if (fullNullCheck()) return;
         PacketEvent.Receive event = new PacketEvent.Receive(packet);
         EventCollects.call(event);
-        SharedClass.onPacketReceive(event);
+        if (!event.isCancel()) SharedClass.onPacketReceive(event); // a cancelled packet never reached the client
         if (event.getPacket() instanceof PlayerPositionLookS2CPacket) {
             Module.setBackTimer.reset();
         }

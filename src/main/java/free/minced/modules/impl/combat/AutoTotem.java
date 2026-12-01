@@ -116,30 +116,47 @@ public class AutoTotem extends Module {
             return true;
         }
 
+        // each enabled condition is checked (an early return used to skip the rest), each with its own radius
+        // (Anchor and Obsidian had each other's), in blocks (the crystal radius was compared to a squared distance)
         if (!isBall()) {
-            for (Entity entity : mc.world.getEntities()) {
-                if (mode.get("Crystal").isEnabled()) {
-                    if (entity instanceof EndCrystalEntity && mc.player.squaredDistanceTo(entity) <= crystalRadius.getValue().floatValue()) {
+            if (mode.get("Crystal").isEnabled()) {
+                float r = crystalRadius.getValue().floatValue();
+                for (Entity entity : mc.world.getEntities()) {
+                    if (entity instanceof EndCrystalEntity && mc.player.squaredDistanceTo(entity) <= r * r) {
                         return true;
                     }
                 }
             }
 
-            if (mode.get("Anchor").isEnabled()) {
-                BlockPos pos = getSphere(mc.player.getBlockPos(), obsidianRadius.getValue().floatValue(), 6, false, true, 0).stream().filter(this::IsValidBlockPosAnchor).min(Comparator.comparing(blockPos -> getDistanceToBlock(mc.player, blockPos))).orElse(null);
-                return pos != null;
+            if (mode.get("Anchor").isEnabled()
+                    && getSphere(mc.player.getBlockPos(), anchorRadius.getValue().floatValue(), 6, false, true, 0).stream().anyMatch(this::IsValidBlockPosAnchor)) {
+                return true;
             }
 
-            if (mode.get("Obsidian").isEnabled()) {
-                BlockPos pos = getSphere(mc.player.getBlockPos(), anchorRadius.getValue().floatValue(), 6, false, true, 0).stream().filter(this::IsValidBlockPosObisdian).min(Comparator.comparing(blockPos -> getDistanceToBlock(mc.player, blockPos))).orElse(null);
-                return pos != null;
+            if (mode.get("Obsidian").isEnabled()
+                    && getSphere(mc.player.getBlockPos(), obsidianRadius.getValue().floatValue(), 6, false, true, 0).stream().anyMatch(this::IsValidBlockPosObisdian)) {
+                return true;
             }
-            if (mode.get("Fall").isEnabled()) {
-                return mc.player.fallDistance >= 30;
+
+            if (mode.get("Fall").isEnabled() && mc.player.fallDistance >= 30) {
+                return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * Swaps an inventory slot with the offhand by window clicks: pick up the whole stack (left click; a right click
+     * took half), drop it on the offhand, and put whatever was in the offhand back where the stack came from
+     * (it used to stay on the invisible cursor).
+     */
+    public static void windowSwapToOffhand(int slot) {
+        mc.interactionManager.clickSlot(0, slot, 0, SlotActionType.PICKUP, mc.player);
+        mc.interactionManager.clickSlot(0, 45, 0, SlotActionType.PICKUP, mc.player);
+        if (!mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
+            mc.interactionManager.clickSlot(0, slot, 0, SlotActionType.PICKUP, mc.player);
+        }
     }
 
     public boolean isBall() {
@@ -160,13 +177,11 @@ public class AutoTotem extends Module {
                 return;
             }
             // a screen is open, so keys won't be handled: use inventory clicks instead
-            mc.interactionManager.clickSlot(0, slot, 1, SlotActionType.PICKUP, mc.player);
-            mc.interactionManager.clickSlot(0, 45, 1, SlotActionType.PICKUP, mc.player);
+            windowSwapToOffhand(slot);
             return;
         }
         if (swapMode.is("Window")) {
-            mc.interactionManager.clickSlot(0, slot, 1, SlotActionType.PICKUP, mc.player);
-            mc.interactionManager.clickSlot(0, 45, 1, SlotActionType.PICKUP, mc.player);
+            windowSwapToOffhand(slot);
         }
         if (swapMode.is("ViaVersion 1.17+")) {
             mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, slot, 40, SlotActionType.SWAP, mc.player);

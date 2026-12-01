@@ -66,7 +66,6 @@ public class Flight extends Module {
                 if (isDisabled) {
                     if (mc.player.age % 8 == 0) {
                         matrixDisabler(elytra);
-                        ChatHandler.display("1");
                     }
                 }
             } else if (mode.is("Vanilla")) {

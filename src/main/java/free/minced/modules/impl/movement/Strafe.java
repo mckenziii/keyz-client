@@ -50,20 +50,29 @@ public class Strafe extends Module {
         }
     }
 
+    private boolean fovSaved;
+
+    // super.onEnable() first: when Strafe was saved as on, this runs at startup before the game options exist,
+    // and the early return used to skip registering, so Strafe showed ON but did nothing.
     @Override
     public void onEnable() {
-        if (mc.options == null) return;
-        oldSpeed = 0.0;
-        fovval = mc.options.getFovEffectScale().getValue();
-        mc.options.getFovEffectScale().setValue(0d);
         super.onEnable();
+        oldSpeed = 0.0;
+        if (mc.options != null) {
+            fovval = mc.options.getFovEffectScale().getValue();
+            fovSaved = true;
+            mc.options.getFovEffectScale().setValue(0d);
+        }
     }
 
+    // only restore an FOV-effects value we actually saved (otherwise it reset the slider to 0%)
     @Override
     public void onDisable() {
-        if (mc.options == null) return;
-        mc.options.getFovEffectScale().setValue(fovval);
         super.onDisable();
+        if (mc.options != null && fovSaved) {
+            mc.options.getFovEffectScale().setValue(fovval);
+            fovSaved = false;
+        }
     }
 
     public void onMove(EventMove event) {

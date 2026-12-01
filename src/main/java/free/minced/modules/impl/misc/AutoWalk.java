@@ -21,7 +21,10 @@ public class AutoWalk extends Module {
     /** Without this you kept walking after turning AutoWalk off, until you tapped W yourself. */
     @Override
     public void onDisable() {
-        mc.options.forwardKey.setPressed(KeyPresser.isPhysicallyHeld(mc.options.forwardKey));
+        // also runs while saved settings load at startup, before the game options exist
+        if (mc.options != null && mc.getWindow() != null) {
+            mc.options.forwardKey.setPressed(KeyPresser.isPhysicallyHeld(mc.options.forwardKey));
+        }
         super.onDisable();
     }
 }

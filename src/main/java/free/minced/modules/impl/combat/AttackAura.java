@@ -494,8 +494,8 @@ public class AttackAura extends Module {
             if (axe >= 9) {
                 if (bestEmptySlotH == -1) return false;
                 // bring the axe from the main inventory to the hotbar with ordinary inventory clicks
-                mc.interactionManager.clickSlot(0, axe, 0, SlotActionType.PICKUP, mc.player);
-                mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
+                // one swap click (like pressing that number over the axe); two pickups left the replaced item on the cursor
+                mc.interactionManager.clickSlot(0, axe, bestEmptySlotH, SlotActionType.SWAP, mc.player);
                 axeHotbar = bestEmptySlotH;
             }
             int hotbarSlot = axeHotbar;
@@ -516,8 +516,7 @@ public class AttackAura extends Module {
         }
 
         if (axe >= 9) {
-            mc.interactionManager.clickSlot(0, axe, 0, SlotActionType.PICKUP, mc.player);
-            mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
+            mc.interactionManager.clickSlot(0, axe, bestEmptySlotH, SlotActionType.SWAP, mc.player);
 
             IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(bestEmptySlotH));
             mc.interactionManager.attackEntity(mc.player, target);
@@ -533,8 +532,12 @@ public class AttackAura extends Module {
 
         return true;
     }
+    /** Ticks until the next hit. With OldDelay, a random rate between MinCPS and MaxCPS (they were never read). */
     private int getCpsLimit() {
-        return oldDelay.isEnabled() ? 0 : 10;
+        if (!oldDelay.isEnabled()) return 10;
+        float min = Math.min(minCPS.getValue().floatValue(), maxCPS.getValue().floatValue());
+        float max = Math.max(minCPS.getValue().floatValue(), maxCPS.getValue().floatValue());
+        return Math.max(1, Math.round(20f / MathHandler.random(min, max)));
     }
     private void attackTarget() {
         if (getDistance(target) >= MathHandler.getPow2Value(getAttackRange())) return;
@@ -552,7 +555,7 @@ public class AttackAura extends Module {
         if (unpressShield.isEnabled()) {
             if (mc.player.isUsingItem()) {
                 if (mc.player.getOffHandStack().getItem() == Items.SHIELD || mc.player.getMainHandStack().getItem() == Items.SHIELD) {
-                    mc.player.stopUsingItem();
+                    mc.interactionManager.stopUsingItem(mc.player); // tells the server too (player.stopUsingItem() only lowered it on your screen)
                 }
             }
         }

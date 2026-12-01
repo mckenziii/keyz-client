@@ -17,14 +17,19 @@ import free.minced.framework.color.ClientColors;
 import free.minced.framework.color.ColorHandler;
 
 import free.minced.framework.font.Fonts;
+import free.minced.primary.other.KeyHandler;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/** List of the modules you have on, with the key that toggles each one. Top right by default. */
 @ModuleDescriptor(name = "ArrayList", category = ModuleCategory.DISPLAY)
 public class ArrayListMod extends AbstractHUDElement {
-    public final BooleanSetting reversed = new BooleanSetting("Reversed", this, false);
+    public final BooleanSetting rightSide = new BooleanSetting("Right Side", this, true);
+    public final BooleanSetting showKeybinds = new BooleanSetting("Show Keybinds", this, true);
+    public final BooleanSetting hideVisuals = new BooleanSetting("Hide Visuals", this, false);
 
     @Override
     public void onEvent(Event event) {
@@ -34,78 +39,67 @@ public class ArrayListMod extends AbstractHUDElement {
         }
     }
 
+    /** Modules shown: anything you've turned on, except the HUD's own pieces (and visuals, if hidden). */
+    private boolean listed(Module module) {
+        if (module.getModuleCategory() == ModuleCategory.DISPLAY) return false;
+        return !(hideVisuals.isEnabled() && module.getModuleCategory() == ModuleCategory.RENDER);
+    }
+
+    private String keybind(Module module) {
+        int key = module.getKey();
+        if (!showKeybinds.isEnabled() || key == GLFW.GLFW_KEY_UNKNOWN || key == 0) return "";
+        return " [" + KeyHandler.getKeyboardKey(key) + "]";
+    }
+
+    private float labelWidth(Module module) {
+        return Fonts.SEMI_15.getStringWidth(module.getName()) + Fonts.SEMI_15.getStringWidth(keybind(module));
+    }
+
     public List<Module> getValidModules() {
         return ModuleManager.modules.stream().filter(module -> {
                     module.getEnableAnimation().run(module.isEnabled() ? 1 : 0);
-                    return module.getEnableAnimation().getValue() > 0.1f;
+                    return module.getEnableAnimation().getValue() > 0.1f && listed(module);
                 })
-                .sorted(Comparator.comparingDouble(module -> - Fonts.SEMI_15.getStringWidth(module.getName()))).collect(Collectors.toList());
+                .sorted(Comparator.comparingDouble(module -> -labelWidth(module))).collect(Collectors.toList());
     }
 
     @Override
     public void render(Matrix3x2fStack pPoseStack) {
         float offset = 0.0F;
+        boolean right = rightSide.isEnabled();
         for (Module module : getValidModules()) {
-            if (module.getModuleCategory() == ModuleCategory.RENDER) continue;
+            float anim = module.getEnableAnimation().getValue();
             String moduleName = module.getName();
+            String bind = keybind(module);
 
-            float ycolor;
             float padding = 4;
-
-            float width = Fonts.SEMI_15.getStringWidth(moduleName) + padding;
+            float nameWidth = Fonts.SEMI_15.getStringWidth(moduleName);
+            float width = nameWidth + Fonts.SEMI_15.getStringWidth(bind) + padding;
             float height = 7f + padding;
 
-            boolean a1 = reversed.isEnabled();
-            float y;
-            float x;
-            if (a1) {
-                x = sr.getScaledWidth().floatValue() - 12f; // move to the right side
-                y = 35 + offset;
+            float y = 35 + offset;
+            // the side the list is anchored to; entries slide in from that edge
+            float anchor = right ? sr.getScaledWidth().floatValue() - 12f : 12f;
+            float x = right ? anchor - width * anim : anchor * anim; // left edge of the entry
 
-                ycolor = y / Minced.getInstance().getModuleHandler().get(HUD.class).offsetColor.getValue().floatValue();
+            float ycolor = y / Minced.getInstance().getModuleHandler().get(HUD.class).offsetColor.getValue().floatValue();
+            java.awt.Color accent = ColorHandler.applyOpacity(getTheme().getAccentColorReverse(anchor, ycolor), 255 * anim);
 
-                DrawHandler.drawBlurredShadow(pPoseStack, x - width * module.getEnableAnimation().getValue(), y + 0.5F, width + 0.5f, height,
-                        5, ColorHandler.applyOpacity(ClientColors.getBrighterBackgroundColor(), 255 * module.getEnableAnimation().getValue()));
+            DrawHandler.drawBlurredShadow(pPoseStack, x, y + 0.5F, width + 0.5f, height,
+                    5, ColorHandler.applyOpacity(ClientColors.getBrighterBackgroundColor(), 255 * anim));
+            DrawHandler.drawBlurredShadow(pPoseStack, x - 3, y + 0.5F, 2, height, 2, accent);
+            DrawHandler.drawRect(pPoseStack, x - 3, y + 0.5F, 3, height, accent);
+            DrawHandler.drawRect(pPoseStack, x, y + 0.5f, width + 0.5f, height, ClientColors.getBrighterBackgroundColor().withAlpha(255 * anim));
 
-                DrawHandler.drawBlurredShadow( pPoseStack, x - width * module.getEnableAnimation().getValue() - 3 , y + 0.5F, 2, height, 2,
-                        ColorHandler.applyOpacity(getTheme().getAccentColorReverse(x, ycolor), 255 * module.getEnableAnimation().getValue()));
-
-                DrawHandler.drawRect( pPoseStack, x - width * module.getEnableAnimation().getValue() - 3, y + 0.5F, 3, height,
-                        ColorHandler.applyOpacity(getTheme().getAccentColorReverse(x, ycolor), 255 * module.getEnableAnimation().getValue()));
-
-
-                DrawHandler.drawRect(pPoseStack, x - width * module.getEnableAnimation().getValue(), y + 0.5f, width + 0.5f, height, ClientColors.getBrighterBackgroundColor().withAlpha(255 * module.getEnableAnimation().getValue()));
-
-                // полоска справа
-
-                // имя модуля
-                if (module.getEnableAnimation().getValue() > 0.05F) {
-                    Fonts.SEMI_15.drawString(pPoseStack, moduleName, x - width * module.getEnableAnimation().getValue() + 2.5f, y + 4, ColorHandler.applyOpacity(getTheme().getAccentColorReverse(x, ycolor), 255 * module.getEnableAnimation().getValue()).getRGB());
-                }
-            } else {
-                x = 12f;
-                y = 35 + offset;
-
-                ycolor = y / Minced.getInstance().getModuleHandler().get(HUD.class).offsetColor.getValue().floatValue();
-
-                DrawHandler.drawBlurredShadow(pPoseStack, x * module.getEnableAnimation().getValue(), y + 0.5F, width + 0.5f, height,
-                        5, ColorHandler.applyOpacity(ClientColors.getBrighterBackgroundColor(), 255 * module.getEnableAnimation().getValue()));
-
-                DrawHandler.drawBlurredShadow( pPoseStack, x * module.getEnableAnimation().getValue() - 3, y + 0.5F, 2, height, 2,
-                        ColorHandler.applyOpacity(getTheme().getAccentColorReverse(x, ycolor), 255 * module.getEnableAnimation().getValue()));
-
-                DrawHandler.drawRect( pPoseStack, x * module.getEnableAnimation().getValue() - 3, y + 0.5F, 3, height,
-                        ColorHandler.applyOpacity(getTheme().getAccentColorReverse(x, ycolor), 255 * module.getEnableAnimation().getValue()));
-
-                DrawHandler.drawRect(pPoseStack, x * module.getEnableAnimation().getValue(), y + 0.5f, width + 0.5f, height, ClientColors.getBrighterBackgroundColor().withAlpha(255 * module.getEnableAnimation().getValue()));
-
-                // имя модуля
-                if (module.getEnableAnimation().getValue() > 0.05F) {
-                    Fonts.SEMI_15.drawString(pPoseStack, moduleName, (x * module.getEnableAnimation().getValue()) + 2.5f , y + 4,  ColorHandler.applyOpacity(getTheme().getAccentColorReverse(x, ycolor), 255 * module.getEnableAnimation().getValue()).getRGB());
+            if (anim > 0.05F) {
+                Fonts.SEMI_15.drawString(pPoseStack, moduleName, x + 2.5f, y + 4, accent.getRGB());
+                if (!bind.isEmpty()) {
+                    Fonts.SEMI_15.drawString(pPoseStack, bind, x + 2.5f + nameWidth, y + 4,
+                            ColorHandler.applyOpacity(new java.awt.Color(170, 170, 170), 255 * anim).getRGB());
                 }
             }
 
-            offset += height * module.getEnableAnimation().getValue();
+            offset += height * anim;
         }
     }
     @Override

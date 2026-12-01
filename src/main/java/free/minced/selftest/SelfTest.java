@@ -24,6 +24,7 @@ import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.text.TranslatableTextContent;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -50,6 +51,8 @@ import java.util.function.BooleanSupplier;
  */
 public final class SelfTest implements IHolder {
     public static final boolean ACTIVE = Boolean.getBoolean("keyz.selftest");
+    /** -Dkeyz.selftest.quick=true (gradle -PselftestQuick): skip the module on/off pass, run only the checks. */
+    private static final boolean QUICK = Boolean.getBoolean("keyz.selftest.quick");
 
     private static final Logger LOG = LogManager.getLogger("KeYZ SelfTest");
     /** ClickGUI opens a screen, UnHook switches the client off, KTLeave hits yourself (gets you kicked). */
@@ -72,9 +75,20 @@ public final class SelfTest implements IHolder {
     private SelfTest() {
     }
 
+    /** Attack packets the client sent, counted to check attacks on the fake player (it can't take damage). */
+    private static int attackPackets;
+    private static final String DUMMY_NAME = "KeYZDummy";
+
     public static void start() {
         LOG.info("[SelfTest] active");
         ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
+        free.minced.events.EventCollects.registerListener(event -> {
+            if (event instanceof free.minced.events.impl.player.PacketEvent.Send send
+                    && send.getPacket() instanceof net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket packet
+                    && free.minced.primary.game.PlayerHandler.getInteractType(packet) == free.minced.primary.game.PlayerHandler.InteractType.ATTACK) {
+                attackPackets++;
+            }
+        });
     }
 
     /** Called by EventCollects for an exception thrown by a module's event handler. */
@@ -140,15 +154,21 @@ public final class SelfTest implements IHolder {
 
     private static void plan() {
         home = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        // flat stone platform with open air above, so terrain (trees, slopes, grass) can't get between you and a target
+        command("fill " + atBlock(-6, -1, -6) + " " + atBlock(6, -1, 6) + " minecraft:stone");
+        command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
         command("gamerule advance_time false");
         command("gamerule spawn_mobs false");
         command("time set day");
         command("item replace entity @p hotbar.0 with diamond_sword");
         command("summon husk " + at(3, 0, 0) + " {NoAI:1b,PersistenceRequired:1b}");
+        spawnDummy(4, 3); // another player nearby, so player-only code paths run during the module checks
         steps.add(waitTicks(40));
 
-        for (Module module : ModuleManager.modules) {
-            if (!SKIP.contains(module.getName())) steps.add(smoke(module));
+        if (!QUICK) {
+            for (Module module : ModuleManager.modules) {
+                if (!SKIP.contains(module.getName())) steps.add(smoke(module));
+            }
         }
 
         steps.add(() -> {
@@ -162,6 +182,7 @@ public final class SelfTest implements IHolder {
         middleClickTest();
         attackAuraTest();
         autoAttackTest();
+        playerTests();
         steps.add(() -> {
             finish();
             return true;
@@ -276,27 +297,484 @@ public final class SelfTest implements IHolder {
 
     private static void autoAttackTest() {
         AutoAttack module = Minced.getInstance().getModuleHandler().get(AutoAttack.class);
+        autoAttackCase(module, "AutoAttack (default settings, jumping): crit via the attack key", true, () -> {
+        });
+        autoAttackCase(module, "AutoAttack (Only Criticals off, standing): hit via the attack key", false, module.onlyCriticals::disable);
+        autoAttackCase(module, "AutoAttack (default settings, standing): normal hit on the ground", false, () -> {
+        });
+        autoAttackCase(module, "AutoAttack (Key Presses off, Only Criticals off): hit via packets", false, () -> {
+            module.keyPresses.disable();
+            module.onlyCriticals.disable();
+        });
+        autoAttackCase(module, "AutoAttack (Key Presses off, Only Criticals on, jumping): crit via packets", true, module.keyPresses::disable);
+        autoLockTest(module);
+    }
+
+    /** Fresh husk 2.5 blocks away, look at it, optionally hold jump, expect AutoAttack to hit it; settings reset after. */
+    private static void autoAttackCase(AutoAttack module, String name, boolean jump, Runnable configure) {
         prepare(null);
         steps.add(once(() -> {
-            module.onlyCriticals.disable();
+            configure.run();
             command("kill @e[type=husk]");
             command("summon husk " + at(2.5, 0, 0) + " {NoAI:1b,PersistenceRequired:1b}");
         }));
-        steps.add(waitTicks(20));
+        steps.add(waitTicks(30)); // longer than the sword's attack cooldown
         steps.add(once(() -> {
             lookAtHusk();
+            if (jump) mc.options.jumpKey.setPressed(true);
             module.enable();
         }));
-        steps.add(expect("AutoAttack: hits the crosshair target via the attack key", 80, () -> {
+        steps.add(expect(name, 100, () -> {
             lookAtHusk();
+            if (jump) {
+                LOG.info(String.format(java.util.Locale.ROOT, "[SelfTest] trace onGround=%s fall=%.3f vy=%.3f jumpHeld=%s autoCrit=%s target=%s cooldown=%.2f",
+                        mc.player.isOnGround(), mc.player.fallDistance, mc.player.getVelocity().y, mc.options.jumpKey.isPressed(),
+                        callPrivate(module, "autoCrit"), mc.targetedEntity != null, mc.player.getAttackCooldownProgress(0.5f)));
+            }
             return husksHurt();
-        }, () -> "enabled=" + module.isEnabled() + " targetedEntity=" + mc.targetedEntity + " autoCrit=" + callPrivate(module, "autoCrit")
-                + " crosshair=" + (mc.crosshairTarget == null ? null : mc.crosshairTarget.getType()) + " " + combatDetails()));
+        }, () -> "targetedEntity=" + mc.targetedEntity + " autoCrit=" + callPrivate(module, "autoCrit")
+                + " fallDistance=" + mc.player.fallDistance + " " + crosshairDetails() + " " + combatDetails()));
         steps.add(once(() -> {
             module.disable();
+            mc.options.jumpKey.setPressed(false);
             module.onlyCriticals.enable();
+            module.keyPresses.enable();
             command("kill @e[type=husk]");
         }));
+    }
+
+    /** Husk 40 degrees off to the side; it only gets hit if Auto Lock turns the view onto it. */
+    private static void autoLockTest(AutoAttack module) {
+        prepare(null);
+        steps.add(once(() -> {
+            command("kill @e[type=husk]");
+            command("summon husk " + at(1.9, 0, 2.3) + " {NoAI:1b,PersistenceRequired:1b}");
+        }));
+        steps.add(waitTicks(30));
+        steps.add(once(() -> {
+            mc.player.setYaw(0); // facing +z; the husk is 40 degrees to the left
+            mc.player.setPitch(0);
+            module.autoLock.enable();
+            module.enable();
+        }));
+        steps.add(expect("AutoAttack Auto Lock: turns onto a mob 40 degrees off and hits it", 120, SelfTest::husksHurt,
+                () -> String.format(java.util.Locale.ROOT, "yaw=%.1f pitch=%.1f targetedEntity=%s", mc.player.getYaw(), mc.player.getPitch(),
+                        mc.targetedEntity == null ? null : mc.targetedEntity.getType().getUntranslatedName()) + " " + combatDetails()));
+        steps.add(once(() -> {
+            module.disable();
+            module.autoLock.disable();
+            command("kill @e[type=husk]");
+        }));
+    }
+
+    // ---------------------------------------------------------------- other players
+
+    private static void playerTests() {
+        AutoAttack autoAttack = Minced.getInstance().getModuleHandler().get(AutoAttack.class);
+        AttackAura aura = Minced.getInstance().getModuleHandler().get(AttackAura.class);
+        steps.add(() -> {
+            report.add("");
+            report.add("== Other player checks (a server-side fake player, seen by the client like any other player)");
+            return true;
+        });
+        steps.add(once(() -> command("kill @e[type=husk]")));
+
+        playerAttackCase("AutoAttack vs player (Only Criticals off)", autoAttack, false, autoAttack.onlyCriticals::disable,
+                autoAttack.onlyCriticals::enable);
+        playerAttackCase("AutoAttack vs player (default settings, jumping)", autoAttack, true, () -> {
+        }, () -> {
+        });
+        playerAttackCase("AutoAttack vs player (Key Presses off, jumping)", autoAttack, true, autoAttack.keyPresses::disable,
+                autoAttack.keyPresses::enable);
+        playerAttackCase("AttackAura vs player (Players + Nakeds targets)", aura, false, () -> {
+            setMultiBox(aura, "targets", "Players", true);
+            setMultiBox(aura, "targets", "Nakeds", true);
+            aura.onlyCriticals.disable();
+        }, () -> {
+            setMultiBox(aura, "targets", "Players", false);
+            setMultiBox(aura, "targets", "Nakeds", false);
+            aura.onlyCriticals.enable();
+        });
+        playerVisuals(aura);
+        trajectoriesVisual();
+        espVisuals();
+        creativeFlightTest();
+        headTrackingTest();
+    }
+
+    /**
+     * HeadTracking: Head Aim turns onto the player's head, the look line knows when a player looks at you,
+     * and the Toggle Key switches Head Aim off and back on while the module stays enabled.
+     */
+    private static void headTrackingTest() {
+        var module = Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.combat.HeadTracking.class);
+        prepare(null);
+        steps.add(once(() -> spawnDummy(0, 5))); // facing yaw 180: looking straight at you
+        steps.add(waitTicks(30));
+        steps.add(new Step() {
+            int t, errorsBefore, oldKey;
+            boolean watched, aimOffAfterKey, moduleStillOn, aimOnAgain;
+            double aimError = 999, driftWhileOff = 999;
+            String dummyRotation = "";
+
+            @Override
+            public boolean run() {
+                Entity dummy = dummy();
+                switch (t) {
+                    case 0 -> {
+                        errorsBefore = errors.size();
+                        oldKey = module.toggleKey.getKey();
+                        module.toggleKey.setKey(GLFW.GLFW_KEY_H);
+                        module.enable();
+                        mc.player.setYaw(30); // 30 degrees off the dummy, inside the 90 degree aim FOV
+                        mc.player.setPitch(0);
+                    }
+                    case 40 -> {
+                        if (dummy != null) {
+                            aimError = angleTo(dummy.getEyePos());
+                            watched = module.isWatching((net.minecraft.entity.player.PlayerEntity) dummy);
+                            dummyRotation = String.format(java.util.Locale.ROOT, "dummy yaw=%.0f headYaw=%.0f pitch=%.0f",
+                                    dummy.getYaw(), ((LivingEntity) dummy).getHeadYaw(), dummy.getPitch());
+                        }
+                    }
+                    case 45 -> {
+                        free.minced.systems.SharedClass.keyPress(GLFW.GLFW_KEY_H); // Toggle Key: Head Aim off
+                        aimOffAfterKey = !module.features.get("Head Aim").isEnabled();
+                        moduleStillOn = module.isEnabled();
+                        mc.player.setYaw(30);
+                    }
+                    case 65 -> {
+                        driftWhileOff = Math.abs(MathHelper.wrapDegrees(mc.player.getYaw() - 30));
+                        spawnDummy(2.5, 6); // off to the side, so its look line is visible in the screenshot
+                        mc.player.setYaw(0);
+                        mc.player.setPitch(5);
+                    }
+                    case 95 -> net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, "selftest-headtracking.png", mc.getFramebuffer(), 1, text -> {
+                    });
+                    case 100 -> {
+                        free.minced.systems.SharedClass.keyPress(GLFW.GLFW_KEY_H); // and back on
+                        aimOnAgain = module.features.get("Head Aim").isEnabled();
+                    }
+                    default -> {
+                    }
+                }
+                if (++t <= 100) return false;
+
+                module.disable();
+                module.toggleKey.setKey(oldKey);
+                String error = errors.get(module.getName());
+                boolean pass = errors.size() == errorsBefore && aimError < 3 && watched && aimOffAfterKey && moduleStillOn
+                        && driftWhileOff < 0.5 && aimOnAgain;
+                report.add((pass ? "PASS  " : "FAIL  ") + String.format(java.util.Locale.ROOT,
+                        "HeadTracking: aim error from head=%.2f deg, sees player looking at you=%s (%s), toggle key -> aim off=%s (module still on=%s, view drift while off=%.2f), toggle key -> aim on=%s %s (screenshot: screenshots/selftest-headtracking.png)",
+                        aimError, watched, dummyRotation, aimOffAfterKey, moduleStillOn, driftWhileOff, aimOnAgain, error == null ? "" : "ERROR " + error));
+                return true;
+            }
+        });
+    }
+
+    /** Degrees between where you're looking and {@code point}. */
+    private static double angleTo(Vec3d point) {
+        Vec3d look = mc.player.getRotationVec(1.0f);
+        Vec3d to = point.subtract(mc.player.getEyePos()).normalize();
+        return Math.toDegrees(Math.acos(MathHelper.clamp(look.dotProduct(to), -1.0, 1.0)));
+    }
+
+    /**
+     * Containers, a mob and the fake player behind a stone wall, with EntityESP, MobESP, PlayerESP and the
+     * ArrayList (with a keybind) on. Checks the glow outline is requested and saves a screenshot.
+     */
+    private static void espVisuals() {
+        var handler = Minced.getInstance().getModuleHandler();
+        Module[] esp = {handler.get(free.minced.modules.impl.render.EntityESP.class),
+                handler.get(free.minced.modules.impl.render.MobESP.class),
+                handler.get(free.minced.modules.impl.render.PlayerESP.class)};
+        Module arrayList = handler.get(free.minced.modules.impl.display.hud.impl.ArrayListMod.class);
+        prepare(null);
+        steps.add(once(() -> {
+            command("fill " + atBlock(-5, 0, 3) + " " + atBlock(5, 3, 3) + " minecraft:stone"); // the wall
+            command("setblock " + atBlock(-3, 0, 5) + " minecraft:chest");
+            command("setblock " + atBlock(-1, 0, 5) + " minecraft:furnace");
+            command("setblock " + atBlock(1, 0, 5) + " minecraft:barrel");
+            command("setblock " + atBlock(3, 0, 5) + " minecraft:ender_chest");
+            command("summon husk " + at(-2, 0, 6.5) + " {NoAI:1b,PersistenceRequired:1b}");
+            command("summon cow " + at(2, 0, 6.5) + " {NoAI:1b,PersistenceRequired:1b}");
+            spawnDummy(0, 7);
+        }));
+        steps.add(waitTicks(30));
+        steps.add(new Step() {
+            int t;
+            int errorsBefore;
+            int oldKey;
+            boolean arrayListWasOn;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    oldKey = esp[2].getKey();
+                    esp[2].setKey(GLFW.GLFW_KEY_P); // so the ArrayList shows a keybind
+                    arrayListWasOn = arrayList.isEnabled();
+                    if (!arrayListWasOn) arrayList.enable();
+                    for (Module m : esp) if (!m.isEnabled()) m.enable();
+                    mc.player.setYaw(0);
+                    mc.player.setPitch(10);
+                }
+                if (++t == 40) {
+                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, "selftest-esp.png", mc.getFramebuffer(), 1, text -> {
+                    });
+                }
+                if (t < 50) return false;
+
+                Entity dummy = dummy(), husk = null, cow = null;
+                for (Entity e : mc.world.getEntities()) {
+                    if (e.getType() == EntityType.HUSK) husk = e;
+                    if (e.getType() == EntityType.COW) cow = e;
+                }
+                boolean playerGlow = dummy != null && mc.hasOutline(dummy);
+                boolean mobGlow = husk != null && mc.hasOutline(husk) && cow != null && mc.hasOutline(cow);
+                boolean selfGlow = mc.hasOutline(mc.player);
+
+                for (Module m : esp) m.disable();
+                if (!arrayListWasOn) arrayList.disable();
+                esp[2].setKey(oldKey);
+                command("fill " + atBlock(-5, 0, 3) + " " + atBlock(5, 3, 7) + " minecraft:air");
+                command("kill @e[type=husk]");
+                command("kill @e[type=cow]");
+
+                StringBuilder names = new StringBuilder();
+                for (Module m : esp) {
+                    String error = errors.get(m.getName());
+                    names.append(m.getName()).append(error == null ? " ok; " : " ERROR " + error + "; ");
+                }
+                boolean pass = errors.size() == errorsBefore && playerGlow && mobGlow && !selfGlow;
+                report.add((pass ? "PASS  " : "FAIL  ") + "ESP behind a wall: " + names
+                        + "player glow=" + playerGlow + " mob glow=" + mobGlow + " own glow=" + selfGlow
+                        + " (screenshot: screenshots/selftest-esp.png)");
+                return true;
+            }
+        });
+    }
+
+    /** Survival: CreativeFlight lets you double-tap jump to fly, flies at its speed, hovers, and gives flight back on disable. */
+    private static void creativeFlightTest() {
+        var flight = Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.movement.CreativeFlight.class);
+        prepare(null);
+        steps.add(new Step() {
+            int t;
+            int errorsBefore;
+            boolean allowed, flying;
+            Vec3d start, stop;
+            double hoverDrop;
+
+            @Override
+            public boolean run() {
+                switch (t) {
+                    case 0 -> {
+                        errorsBefore = errors.size();
+                        command(String.format(java.util.Locale.ROOT, "tp @p %.2f %.2f %.2f 0 0", home.x, home.y + 40, home.z));
+                        flight.enable();
+                    }
+                    case 3 -> {
+                        allowed = mc.player.getAbilities().allowFlying;
+                        mc.options.jumpKey.setPressed(true); // double-tap jump
+                    }
+                    case 5 -> mc.options.jumpKey.setPressed(false);
+                    case 7 -> mc.options.jumpKey.setPressed(true);
+                    case 9 -> mc.options.jumpKey.setPressed(false);
+                    case 12 -> {
+                        flying = mc.player.getAbilities().flying;
+                        start = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+                        mc.options.forwardKey.setPressed(true);
+                    }
+                    case 22 -> {
+                        mc.options.forwardKey.setPressed(false);
+                        stop = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+                    }
+                    case 30 -> hoverDrop = stop.y - mc.player.getY();
+                    default -> {
+                    }
+                }
+                if (++t <= 30) return false;
+
+                flight.disable();
+                boolean givenBack = !mc.player.getAbilities().allowFlying && !mc.player.getAbilities().flying;
+                double distance = Math.hypot(stop.x - start.x, stop.z - start.z);
+                resetPlayer();
+                String error = errors.get(flight.getName());
+                // 20 blocks/s for 10 ticks is 10 blocks; vanilla creative flying would be about 5
+                boolean pass = errors.size() == errorsBefore && allowed && flying && distance > 7 && Math.abs(hoverDrop) < 0.2 && givenBack;
+                report.add((pass ? "PASS  " : "FAIL  ") + String.format(java.util.Locale.ROOT,
+                        "CreativeFlight in survival: allowFlying=%s flyingAfterDoubleTap=%s 10-tick distance=%.2f hoverDrop=%.2f flightRemovedOnDisable=%s %s",
+                        allowed, flying, distance, hoverDrop, givenBack, error == null ? "" : "ERROR " + error));
+                return true;
+            }
+        });
+    }
+
+    /** Draws a bow with Trajectories on and saves a screenshot of the predicted arc mid-draw. */
+    private static void trajectoriesVisual() {
+        Module trajectories = Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.render.Trajectories.class);
+        prepare("item replace entity @p hotbar.0 with bow");
+        steps.add(once(() -> command("item replace entity @p hotbar.1 with arrow 64")));
+        steps.add(waitTicks(10));
+        steps.add(new Step() {
+            int t;
+            int errorsBefore;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    mc.player.setYaw(0);
+                    mc.player.setPitch(-15); // a bit upwards, so the arc is long and lands on the ground ahead
+                    trajectories.enable();
+                    mc.options.useKey.setPressed(true);
+                }
+                if (++t == 25) {
+                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, "selftest-trajectories.png", mc.getFramebuffer(), 1, text -> {
+                    });
+                    report.add(String.format(java.util.Locale.ROOT, "INFO  Trajectories: bow drawn=%s for %d ticks when the screenshot was taken",
+                            mc.player.isUsingItem(), mc.player.getItemUseTime()));
+                }
+                if (t < 30) return false;
+                mc.options.useKey.setPressed(false);
+                trajectories.disable();
+                String error = errors.get(trajectories.getName());
+                report.add((errors.size() == errorsBefore ? "PASS  " : "FAIL  ") + "Trajectories with a drawn bow: "
+                        + (error == null ? "no errors" : "ERROR " + error) + " (screenshot: screenshots/selftest-trajectories.png)");
+                return true;
+            }
+        });
+    }
+
+    private static void playerAttackCase(String name, Module module, boolean jump, Runnable configure, Runnable restore) {
+        prepare(null);
+        steps.add(once(() -> spawnDummy(2.5, 0)));
+        steps.add(waitTicks(30));
+        steps.add(once(() -> {
+            configure.run();
+            Entity dummy = dummy();
+            if (dummy != null) lookAt(dummy);
+            if (jump) mc.options.jumpKey.setPressed(true);
+            attackPackets = 0;
+            module.enable();
+        }));
+        steps.add(expect(name, 100, () -> {
+            Entity dummy = dummy();
+            if (dummy != null && !(module instanceof AttackAura)) lookAt(dummy);
+            return attackPackets > 0;
+        }, () -> {
+            Entity dummy = dummy();
+            return "dummyOnClient=" + (dummy != null)
+                    + (dummy == null ? "" : String.format(java.util.Locale.ROOT, " dist=%.2f canHit=%s spectator=%s", mc.player.distanceTo(dummy), dummy.canHit(), dummy.isSpectator()))
+                    + " targetedEntity=" + (mc.targetedEntity == null ? null : mc.targetedEntity.getType().getUntranslatedName())
+                    + " " + crosshairDetails() + (module instanceof AutoAttack ? " autoCrit=" + callPrivate(module, "autoCrit") : "")
+                    + " auraTarget=" + AttackAura.target;
+        }));
+        steps.add(once(() -> {
+            module.disable();
+            mc.options.jumpKey.setPressed(false);
+            restore.run();
+        }));
+    }
+
+    /** Aura on the player with the player visuals on, a screenshot, and any errors those modules throw. */
+    private static void playerVisuals(AttackAura aura) {
+        Module[] visuals = {
+                Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.display.hud.impl.TargetHUD.class),
+                Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.render.PlayerESP.class),
+                Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.render.TargetESP.class),
+                Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.render.Arrows.class)};
+        prepare(null);
+        steps.add(once(() -> spawnDummy(2.5, 2)));
+        steps.add(waitTicks(30));
+        steps.add(new Step() {
+            int t;
+            int errorsBefore;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    setMultiBox(aura, "targets", "Players", true);
+                    setMultiBox(aura, "targets", "Nakeds", true);
+                    setMultiBox(visuals[1], "elements", "NameTags", true);
+                    setMultiBox(visuals[1], "elements", "Armor", true);
+                    setMultiBox(visuals[3], "targets", "Players", true);
+                    aura.enable();
+                    for (Module m : visuals) if (!m.isEnabled()) m.enable();
+                    Entity dummy = dummy();
+                    if (dummy != null) lookAt(dummy);
+                    mc.player.setPitch(mc.player.getPitch() + 15); // dummy a bit above the crosshair so its ESP isn't hidden behind TargetHUD
+                }
+                if (++t == 50) {
+                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, "selftest-players.png", mc.getFramebuffer(), 1, text -> {
+                    });
+                }
+                if (t < 70) return false;
+                aura.disable();
+                for (Module m : visuals) m.disable();
+                setMultiBox(aura, "targets", "Players", false);
+                setMultiBox(aura, "targets", "Nakeds", false);
+                StringBuilder names = new StringBuilder();
+                for (Module m : visuals) {
+                    String error = errors.get(m.getName());
+                    names.append(m.getName()).append(error == null ? " ok; " : " ERROR " + error + "; ");
+                }
+                String auraError = errors.get(aura.getName());
+                report.add((errors.size() == errorsBefore ? "PASS  " : "FAIL  ") + "player visuals with AttackAura on the player: " + names
+                        + "AttackAura " + (auraError == null ? "ok" : "ERROR " + auraError) + " (screenshot: screenshots/selftest-players.png)");
+                return true;
+            }
+        });
+    }
+
+    /** Spawns (or moves) a server-side fake player; the client gets it like any other player on a server. */
+    private static void spawnDummy(double dx, double dz) {
+        MinecraftServer server = mc.getServer();
+        if (server == null || home == null) return;
+        double x = home.x + dx, y = home.y, z = home.z + dz;
+        server.execute(() -> {
+            net.minecraft.server.world.ServerWorld world = server.getOverworld();
+            net.fabricmc.fabric.api.entity.FakePlayer fake = net.fabricmc.fabric.api.entity.FakePlayer.get(world,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(DUMMY_NAME.getBytes(StandardCharsets.UTF_8)), DUMMY_NAME));
+            fake.refreshPositionAndAngles(x, y, z, 180, 0);
+            fake.setHeadYaw(180); // head faces the same way (north, toward home), like a real player looking there
+            fake.setBodyYaw(180);
+            if (world.getEntity(fake.getUuid()) == null) {
+                server.getPlayerManager().sendToAll(net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.entryFromPlayer(List.of(fake)));
+                world.spawnEntity(fake);
+            }
+        });
+    }
+
+    private static Entity dummy() {
+        for (net.minecraft.entity.player.PlayerEntity player : mc.world.getPlayers()) {
+            if (player != mc.player && DUMMY_NAME.equals(player.getGameProfile().name())) return player;
+        }
+        return null;
+    }
+
+    private static void lookAt(Entity entity) {
+        Vec3d eye = mc.player.getEyePos();
+        Vec3d target = entity.getBoundingBox().getCenter();
+        double dx = target.x - eye.x, dy = target.y - eye.y, dz = target.z - eye.z;
+        mc.player.setYaw((float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0f);
+        mc.player.setPitch((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+    }
+
+    /** Ticks or unticks one option of a multi-choice setting on one of our modules (by field name). */
+    private static void setMultiBox(Object module, String field, String option, boolean on) {
+        try {
+            Field f = module.getClass().getDeclaredField(field);
+            f.setAccessible(true);
+            var setting = ((MultiBoxSetting) f.get(module)).get(option);
+            if (on) setting.enable();
+            else setting.disable();
+        } catch (ReflectiveOperationException e) {
+            report.add("could not set " + module.getClass().getSimpleName() + "." + field + "." + option + ": " + e);
+        }
     }
 
     // ---------------------------------------------------------------- helpers
@@ -319,6 +797,10 @@ public final class SelfTest implements IHolder {
         if (home == null) return;
         command(String.format(java.util.Locale.ROOT, "tp @p %.2f %.2f %.2f 0 0", home.x, home.y, home.z));
         mc.player.setVelocity(Vec3d.ZERO);
+    }
+
+    private static String atBlock(int dx, int dy, int dz) {
+        return (int) Math.floor(home.x + dx) + " " + (int) Math.floor(home.y + dy) + " " + (int) Math.floor(home.z + dz);
     }
 
     private static String at(double dx, double dy, double dz) {
@@ -344,6 +826,26 @@ public final class SelfTest implements IHolder {
         }
         return String.format(java.util.Locale.ROOT, "cooldown=%.2f auraTarget=%s husks=%s player=(%.2f, %.2f, %.2f) onGround=%s",
                 mc.player.getAttackCooldownProgress(0.5f), AttackAura.target, husks, mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.isOnGround());
+    }
+
+    /** What the game's crosshair says vs. a plain ray-vs-hitbox test against the husk. */
+    private static String crosshairDetails() {
+        Vec3d eye = mc.player.getCameraPosVec(1.0f);
+        Vec3d look = mc.player.getRotationVec(1.0f);
+        Vec3d end = eye.add(look.multiply(3.0));
+        String boxHit = "no husk";
+        for (Entity entity : mc.world.getEntities()) {
+            if (entity.getType() == EntityType.HUSK && entity.isAlive()) {
+                boxHit = String.valueOf(entity.getBoundingBox().raycast(eye, end).isPresent());
+            }
+        }
+        net.minecraft.util.hit.EntityHitResult viaProjectileUtil = net.minecraft.entity.projectile.ProjectileUtil.raycast(
+                mc.player, eye, end, mc.player.getBoundingBox().stretch(look.multiply(3.0)).expand(1.0), e -> !e.isSpectator() && e.canHit(), 9.0);
+        return "crosshair=" + (mc.crosshairTarget == null ? null : mc.crosshairTarget.getType())
+                + " rayHitsHuskBox=" + boxHit
+                + " projectileUtil=" + (viaProjectileUtil == null ? null : viaProjectileUtil.getEntity().getType())
+                + " cameraIsPlayer=" + (mc.getCameraEntity() == mc.player)
+                + String.format(java.util.Locale.ROOT, " yaw=%.1f pitch=%.1f", mc.player.getYaw(), mc.player.getPitch());
     }
 
     private static void lookAtHusk() {

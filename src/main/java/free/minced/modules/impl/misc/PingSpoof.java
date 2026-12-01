@@ -24,9 +24,18 @@ public class PingSpoof extends Module {
     public final BooleanSetting scaffoldOnly = new BooleanSetting("Scaffold only", this, false);
     private final Object2LongMap<KeepAliveC2SPacket> packets = new Object2LongOpenHashMap<>();
 
+    /** Held keep-alives belong to one connection; sending them on another one gets you kicked for a wrong id. */
+    private Object connection;
+
     @Override
     public void onEvent(Event e) {
+        Object current = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getConnection();
+        if (current != connection) {
+            packets.clear();
+            connection = current;
+        }
         if (e instanceof PacketEvent.Send event) {
+            // "Scaffold only" limits holding new keep-alives, never sending held ones (the server kicks after 15 s)
             if (scaffoldOnly.isEnabled() && !Minced.getInstance().getModuleHandler().get(Scaffold.class).isEnabled()) return;
             if (mc.player == null || mc.world == null) return;
 
@@ -43,7 +52,6 @@ public class PingSpoof extends Module {
         }
 
         if (e instanceof PacketEvent.Receive event) {
-            if (scaffoldOnly.isEnabled() && !Minced.getInstance().getModuleHandler().get(Scaffold.class).isEnabled()) return;
             if (mc.player == null || mc.world == null) return;
 
             for (KeepAliveC2SPacket packet : new HashSet<>(this.packets.keySet())) {
@@ -55,18 +63,19 @@ public class PingSpoof extends Module {
         }
     }
 
+    /**
+     * Always unregister, then send every held keep-alive (not just the ones already due) and forget them.
+     * The early returns used to skip super.onDisable(), so PingSpoof kept running while shown as off, and
+     * dropped keep-alives got you kicked for timing out.
+     */
     @Override
     public void onDisable() {
-        if (scaffoldOnly.isEnabled() && !Minced.getInstance().getModuleHandler().get(Scaffold.class).isEnabled()) return;
-        if (mc.player == null || mc.world == null) return;
-
-        if (!this.packets.isEmpty()) {
+        super.onDisable();
+        if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() == connection) {
             for (KeepAliveC2SPacket packet : new HashSet<>(this.packets.keySet())) {
-                if (this.packets.getLong(packet) + this.ping.getValue().longValue() <= System.currentTimeMillis()) {
-                    mc.getNetworkHandler().sendPacket(packet);
-                }
+                mc.getNetworkHandler().sendPacket(packet);
             }
         }
-        super.onDisable();
+        this.packets.clear();
     }
 }
