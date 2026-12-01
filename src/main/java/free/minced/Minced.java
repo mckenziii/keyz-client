@@ -94,6 +94,7 @@ public class Minced {
 			moduleHandler.initModules();
 			// on by default; the config loaded below turns it off again if you switched it off
 			moduleHandler.get(free.minced.modules.impl.misc.GlobalChatModule.class).setEnabled(true);
+			moduleHandler.get(free.minced.modules.impl.display.JoinMessage.class).setEnabled(true);
 			commandHandler.initCommands();
 			setupModlist();
 			if (SelfTest.ACTIVE) SelfTest.start();

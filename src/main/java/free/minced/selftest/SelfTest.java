@@ -431,6 +431,7 @@ public final class SelfTest implements IHolder {
             aura.onlyCriticals.enable();
         });
         playerVisuals(aura);
+        targetHudTest();
         trajectoriesVisual();
         espVisuals();
         creativeFlightTest();
@@ -881,6 +882,22 @@ public final class SelfTest implements IHolder {
         });
         prepare(null);
 
+        steps.add(() -> {
+            int shown = free.minced.modules.impl.display.JoinMessage.shown;
+            report.add((shown > 0 ? "PASS  " : "FAIL  ") + "Join message: shown " + shown + " time(s) after joining the test world");
+            return true;
+        });
+        steps.add(once(() -> {
+            mc.inGameHud.getChatHud().clear(false);
+            free.minced.modules.impl.display.JoinMessage.onJoin(); // show it again on a clean chat for the screenshot
+        }));
+        steps.add(waitTicks(70));
+        steps.add(once(() -> mc.setScreen(new net.minecraft.client.gui.screen.ChatScreen("", false))));
+        steps.add(waitTicks(10));
+        steps.add(once(() -> screenshot("selftest-joinmessage.png")));
+        steps.add(waitTicks(5));
+        steps.add(once(() -> mc.setScreen(null)));
+
         // ".command" and ",global" never reach the server; "..." is ordinary chat and does
         steps.add(new Step() {
             int t, before, errorsBefore;
@@ -1230,6 +1247,44 @@ public final class SelfTest implements IHolder {
                 String auraError = errors.get(aura.getName());
                 report.add((errors.size() == errorsBefore ? "PASS  " : "FAIL  ") + "player visuals with AttackAura on the player: " + names
                         + "AttackAura " + (auraError == null ? "ok" : "ERROR " + auraError) + " (screenshot: screenshots/selftest-players.png)");
+                return true;
+            }
+        });
+    }
+
+    /** TargetHUD without AttackAura: a hand hit on the player shows them, and they're dropped ~5 s after the last hit. */
+    private static void targetHudTest() {
+        Module hud = Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.display.hud.impl.TargetHUD.class);
+        prepare(null);
+        steps.add(once(() -> spawnDummy(2.5, 0)));
+        steps.add(waitTicks(30));
+        steps.add(new Step() {
+            int t, errorsBefore;
+            boolean shownAfterHit, shownWithoutChat;
+            Entity dummy;
+
+            @Override
+            public boolean run() {
+                if (t == 0) {
+                    errorsBefore = errors.size();
+                    AttackAura.target = null;
+                    if (!hud.isEnabled()) hud.enable();
+                    dummy = dummy();
+                    if (dummy != null) {
+                        lookAt(dummy);
+                        free.minced.primary.game.KeyPresser.pressAttackOn(new net.minecraft.util.hit.EntityHitResult(dummy));
+                    }
+                }
+                if (t == 10) {
+                    shownAfterHit = dummy != null && free.minced.modules.impl.display.hud.impl.TargetHUD.getTarget() == dummy;
+                    screenshot("selftest-targethud.png");
+                }
+                if (++t < 130) return false; // 6.5 s
+                shownWithoutChat = free.minced.modules.impl.display.hud.impl.TargetHUD.getTarget() != null;
+                String error = errors.get(hud.getName());
+                boolean pass = errors.size() == errorsBefore && shownAfterHit && !shownWithoutChat;
+                report.add((pass ? "PASS  " : "FAIL  ") + "TargetHUD without AttackAura: shows the player you hit=" + shownAfterHit
+                        + ", gone 6.5 s later=" + !shownWithoutChat + (error == null ? "" : " ERROR " + error) + " (screenshot: screenshots/selftest-targethud.png)");
                 return true;
             }
         });

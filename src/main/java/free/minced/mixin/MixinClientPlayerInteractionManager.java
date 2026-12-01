@@ -68,6 +68,7 @@ public class MixinClientPlayerInteractionManager {
     @Inject(method = "attackEntity", at = @At("RETURN"))
     private void afterAttackEntity(PlayerEntity player, net.minecraft.entity.Entity target, CallbackInfo ci) {
         free.minced.modules.impl.combat.CrystalOptimizer.onAttack(target);
+        free.minced.modules.impl.display.hud.impl.TargetHUD.onAttack(target);
     }
 
     @Inject(method = "breakBlock", at = @At("HEAD"), cancellable = true)

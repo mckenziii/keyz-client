@@ -8,14 +8,24 @@ Messages are JSON text frames over a WebSocket to `wss://<relay>/ws`.
 1. Client opens the WebSocket and sends
    `{"type":"hello","client":"KeYZ Client","version":"1.0","mc":"1.21.11","loader":"Fabric"}`
 2. Relay answers `{"type":"challenge","serverId":"<40 hex chars>"}`
-3. Client proves it owns its Minecraft account the same way it does when joining a server: it calls Mojang's
-   `joinServer(profileId, accessToken, serverId)` (Yggdrasil `POST https://sessionserver.mojang.com/session/minecraft/join`),
-   then sends `{"type":"auth","name":"<username>"}`.
-   If that call fails (offline/cracked account, expired login) it sends `{"type":"auth","name":"<username>","unverified":true}`.
-   **The access token only ever goes to Mojang, never to the relay.**
-4. The relay calls `GET https://sessionserver.mojang.com/session/minecraft/hasJoined?username=<name>&serverId=<serverId>`.
-   A 200 with a profile means verified. It answers
-   `{"type":"welcome","verified":true,"name":"<name from Mojang>","title":"DEV"|null,"online":3}`
+3. Client proves who it is with what signed chat already uses (Mojang blocks requests from Cloudflare, so the relay
+   can't ask Mojang): it signs the `serverId` text (UTF-8) with its Mojang chat key (SHA256withRSA) and sends
+   ```
+   {"type":"auth","name":"<username>","uuid":"<32 hex>",
+    "publicKey":"<base64 X.509 chat key>","keyExpiresAt":<epoch ms>,"keySignature":"<base64 Mojang certificate (v2)>",
+    "challengeSignature":"<base64>",
+    "textures":{"value":"<base64>","signature":"<base64>"}}
+   ```
+   `textures` is the player's own profile property from `sessionserver.mojang.com/session/minecraft/profile/<uuid>?unsigned=false`.
+   If it can't (offline/cracked account) it sends `{"type":"auth","name":"<username>","unverified":true,"error":"..."}`.
+   **No token or private key ever leaves the player's PC.**
+4. The relay checks, with Mojang's public keys built in (`src/mojang-keys.js`):
+   - `keySignature` over `uuid (16 bytes) + keyExpiresAt (8 bytes, big-endian) + publicKey` with a playerCertificateKey (SHA1withRSA), key not expired;
+   - `challengeSignature` over `serverId` with `publicKey` (SHA256withRSA);
+   - `textures.signature` over `textures.value` with a profilePropertyKey (SHA1withRSA), and that its `profileId` is `uuid`.
+   The name shown is the one in the Mojang-signed profile. It answers
+   `{"type":"welcome","verified":true,"name":"<name>","title":"DEV"|null,"online":3,"reason":null}`
+   (`reason` explains why when `verified` is false).
 
 Unverified clients can read but not send.
 

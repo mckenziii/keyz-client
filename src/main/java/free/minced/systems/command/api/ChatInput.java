@@ -31,12 +31,13 @@ public final class ChatInput {
 
         String[] args = message.substring(CommandHandler.PREFIX.length()).trim().split("\\s+");
         if (args.length == 0 || args[0].isEmpty()) {
-            ChatHandler.display(Formatting.GRAY + "Type " + Formatting.WHITE + CommandHandler.PREFIX + "help" + Formatting.GRAY + " for the KeYZ command list.");
+            ChatHandler.display(ChatHandler.line(ChatHandler.NOTE, "Type ", ChatHandler.CMD, CommandHandler.PREFIX + "help", ChatHandler.NOTE, " for the KeYZ command list."));
             return true;
         }
         Command command = CommandHandler.find(args[0]);
         if (command == null) {
-            ChatHandler.display(Formatting.RED + "Unknown command \"" + args[0] + "\". Type " + CommandHandler.PREFIX + "help" + Formatting.RESET);
+            ChatHandler.display(ChatHandler.line(ChatHandler.ERR, "Unknown command ", ChatHandler.KEY, CommandHandler.PREFIX + args[0],
+                    ChatHandler.ERR, ". Type ", ChatHandler.CMD, CommandHandler.PREFIX + "help", ChatHandler.ERR, " for the list."));
             return true;
         }
         try {
@@ -44,8 +45,8 @@ public final class ChatInput {
         } catch (Exception e) {
             // a broken command must not crash the game (the old handler rethrew here)
             Minced.LOGGER.error("Command {} failed", args[0], e);
-            ChatHandler.display(Formatting.RED + "That command failed: " + e.getClass().getSimpleName()
-                    + (e.getMessage() == null ? "" : " - " + e.getMessage()) + Formatting.RESET);
+            ChatHandler.display(ChatHandler.line(ChatHandler.ERR, "That command failed: ", ChatHandler.KEY, e.getClass().getSimpleName()
+                    + (e.getMessage() == null ? "" : " - " + e.getMessage())));
         }
         return true;
     }

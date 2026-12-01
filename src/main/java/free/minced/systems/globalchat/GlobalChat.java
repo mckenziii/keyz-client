@@ -25,8 +25,8 @@ import java.util.concurrent.TimeUnit;
  * KeYZ global chat: one chat room shared by every KeYZ client, on any server and any game version.
  * <p>
  * Talks JSON over a WebSocket to the KeYZ relay (global-chat/ in the repo, see PROTOCOL.md there):
- * hello -> challenge -> (Mojang joinServer, like joining a server) -> auth -> welcome -> chat.
- * Your access token only ever goes to Mojang; the relay checks with Mojang that you own the name.
+ * hello -> challenge -> auth (signed with your Mojang chat key + Mojang-signed profile) -> welcome -> chat.
+ * Nothing secret leaves your PC: the relay checks Mojang's signatures itself.
  */
 public final class GlobalChat implements IHolder {
     /** The deployed relay. Override with -Dkeyz.globalchat.url=... (tests use a local relay). */
@@ -51,6 +51,7 @@ public final class GlobalChat implements IHolder {
     private volatile boolean verified;
     private volatile int online;
     private volatile String lastError;
+    private volatile String unverifiedReason;
     private int failures;
     private int generation; // bumps on stop(), so a late reconnect from an old session does nothing
 
@@ -73,6 +74,11 @@ public final class GlobalChat implements IHolder {
         return verified;
     }
 
+    /** KeYZ users connected to global chat (as of the last update from the relay). */
+    public int online() {
+        return online;
+    }
+
     // ---------------------------------------------------------------- lifecycle
 
     public synchronized void start() {
@@ -80,7 +86,8 @@ public final class GlobalChat implements IHolder {
         wanted = true;
         failures = 0;
         int gen = generation;
-        worker.schedule(() -> connect(gen), 3, TimeUnit.SECONDS); // let the game finish starting first
+        // at game startup, let the game finish starting first; turned on in game (.gc on), connect right away
+        worker.schedule(() -> connect(gen), mc.player == null ? 3 : 0, TimeUnit.SECONDS);
     }
 
     public synchronized void stop() {
@@ -129,11 +136,13 @@ public final class GlobalChat implements IHolder {
         }
         WebSocket s = socket;
         if (!wanted) {
-            ChatHandler.display(Formatting.RED + "Global chat is off. Turn on the GlobalChat module to use it." + Formatting.RESET);
+            ChatHandler.display(ChatHandler.line(ChatHandler.ACCENT, "Global chat", ChatHandler.ERR, " is off. Turn it on with ", ChatHandler.CMD, ".gc on"));
         } else if (s == null) {
-            ChatHandler.display(Formatting.RED + "Global chat isn't connected yet" + (lastError == null ? "" : " (" + lastError + ")") + ". Retrying in the background." + Formatting.RESET);
+            ChatHandler.display(ChatHandler.line(ChatHandler.ACCENT, "Global chat", ChatHandler.ERR, " isn't connected yet"
+                    + (lastError == null ? "" : " (" + lastError + ")") + ". ", ChatHandler.NOTE, "Retrying in the background."));
         } else if (!verified) {
-            ChatHandler.display(Formatting.RED + "Only verified Minecraft accounts can send in global chat (yours couldn't be verified, e.g. offline/cracked)." + Formatting.RESET);
+            ChatHandler.display(ChatHandler.line(ChatHandler.ERR, "Only verified Minecraft accounts can send in global chat. Yours wasn't verified",
+                    ChatHandler.KEY, unverifiedReason == null ? "" : ": " + unverifiedReason, ChatHandler.ERR, "."));
         } else {
             JsonObject msg = new JsonObject();
             msg.addProperty("type", "chat");
@@ -144,8 +153,10 @@ public final class GlobalChat implements IHolder {
 
     public void status() {
         String state = !wanted ? "off" : socket == null ? "connecting..." : verified ? "connected (verified)" : "connected (read-only, not verified)";
-        ChatHandler.display(Formatting.GRAY + "Global chat: " + Formatting.WHITE + state
-                + (socket != null ? Formatting.GRAY + ", " + online + " online" : "") + Formatting.GRAY + ". Type " + Formatting.WHITE + ",message" + Formatting.GRAY + " to talk.");
+        Formatting stateColor = !wanted ? Formatting.RED : socket == null ? Formatting.YELLOW : verified ? Formatting.GREEN : Formatting.GOLD;
+        net.minecraft.text.MutableText line = ChatHandler.line(ChatHandler.ACCENT, "Global chat", ChatHandler.NOTE, ": ", stateColor, state);
+        if (socket != null) line.append(ChatHandler.line(ChatHandler.NOTE, ", ", ChatHandler.VALUE, online + " online"));
+        ChatHandler.display(line.append(ChatHandler.line(ChatHandler.NOTE, ". Type ", ChatHandler.CMD, ",message", ChatHandler.NOTE, " to talk.")));
     }
 
     private void send(WebSocket s, JsonObject json) {
@@ -161,8 +172,10 @@ public final class GlobalChat implements IHolder {
             case "welcome" -> {
                 verified = msg.has("verified") && msg.get("verified").getAsBoolean();
                 online = msg.has("online") ? msg.get("online").getAsInt() : 0;
+                unverifiedReason = msg.has("reason") && !msg.get("reason").isJsonNull() ? clean(msg.get("reason").getAsString()) : null;
                 failures = 0;
-                Minced.LOGGER.info("[GlobalChat] connected, verified={}, online={}", verified, online);
+                Minced.LOGGER.info("[GlobalChat] connected, verified={}, online={}{}", verified, online,
+                        unverifiedReason == null ? "" : ", reason: " + unverifiedReason);
             }
             case "online" -> online = msg.get("online").getAsInt();
             case "chat" -> showChat(msg);
@@ -175,20 +188,50 @@ public final class GlobalChat implements IHolder {
         }
     }
 
-    /** Proves to the relay that we own this account: the same Mojang check a server does when you join it. */
+    /**
+     * Proves to the relay who we are without it asking Mojang (Mojang blocks Cloudflare): we sign its challenge
+     * with our Mojang chat key and send the key's Mojang certificate plus our Mojang-signed profile (for the name).
+     * The private key never leaves this PC.
+     */
     private void authenticate(WebSocket s, String serverId) {
         worker.execute(() -> {
             Session session = mc.getSession();
             JsonObject auth = new JsonObject();
             auth.addProperty("type", "auth");
             auth.addProperty("name", session.getUsername());
-            UUID id = session.getUuidOrNull();
             try {
+                UUID id = session.getUuidOrNull();
                 if (id == null) throw new IllegalStateException("no account id");
-                mc.getApiServices().sessionService().joinServer(id, session.getAccessToken(), serverId);
+                var profileKeys = mc.getProfileKeys(); // null for offline accounts
+                if (profileKeys == null) throw new IllegalStateException("no Mojang chat key (offline account?)");
+                net.minecraft.network.encryption.PlayerKeyPair keys = profileKeys.fetchKeyPair().get(15, TimeUnit.SECONDS)
+                        .orElseThrow(() -> new IllegalStateException("no Mojang chat key (offline account?)"));
+                var certificate = keys.publicKey().data();
+                java.security.Signature signer = java.security.Signature.getInstance("SHA256withRSA");
+                signer.initSign(keys.privateKey());
+                signer.update(serverId.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+
+                var profile = mc.getApiServices().sessionService().fetchProfile(id, true);
+                if (profile == null) throw new IllegalStateException("couldn't fetch your signed profile");
+                com.mojang.authlib.properties.Property textures = profile.profile().properties().get("textures").stream()
+                        .filter(p -> p.signature() != null).findFirst()
+                        .orElseThrow(() -> new IllegalStateException("profile has no Mojang signature"));
+
+                java.util.Base64.Encoder b64 = java.util.Base64.getEncoder();
+                auth.addProperty("uuid", id.toString().replace("-", ""));
+                auth.addProperty("publicKey", b64.encodeToString(certificate.key().getEncoded()));
+                auth.addProperty("keyExpiresAt", certificate.expiresAt().toEpochMilli());
+                auth.addProperty("keySignature", b64.encodeToString(certificate.keySignature()));
+                auth.addProperty("challengeSignature", b64.encodeToString(signer.sign()));
+                JsonObject tex = new JsonObject();
+                tex.addProperty("value", textures.value());
+                tex.addProperty("signature", textures.signature());
+                auth.add("textures", tex);
             } catch (Exception e) {
-                // offline/cracked or expired login: the relay will let us read but not send
+                // offline/cracked account or Mojang unreachable: the relay lets us read but not send
+                Minced.LOGGER.warn("[GlobalChat] couldn't prove the account: {}", e.toString());
                 auth.addProperty("unverified", true);
+                auth.addProperty("error", e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
             }
             send(s, auth);
         });
@@ -206,11 +249,19 @@ public final class GlobalChat implements IHolder {
             line = line.copy().append(Text.literal("[" + title + "] ").formatted(titleColor(title), Formatting.BOLD));
         }
         String from = msg.has("mc") ? msg.get("mc").getAsString() + (msg.has("loader") ? " " + msg.get("loader").getAsString() : "") : "";
-        Text nameText = Text.literal(name).formatted(Formatting.WHITE);
+        Text nameText = Text.literal(name).formatted(nameColor(name));
         if (!from.isEmpty()) {
             nameText = nameText.copy().styled(style -> style.withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(Text.literal("KeYZ on " + from))));
         }
-        ChatHandler.show(line.copy().append(nameText).append(Text.literal(": ").formatted(Formatting.GRAY)).append(Text.literal(text).formatted(Formatting.WHITE)));
+        ChatHandler.show(line.copy().append(nameText).append(Text.literal(" » ").formatted(Formatting.DARK_GRAY)).append(Text.literal(text).formatted(Formatting.WHITE)));
+    }
+
+    private static final Formatting[] NAME_COLORS = {Formatting.AQUA, Formatting.GREEN, Formatting.YELLOW, Formatting.LIGHT_PURPLE,
+            Formatting.GOLD, Formatting.BLUE, Formatting.DARK_AQUA, Formatting.DARK_GREEN};
+
+    /** Each player's name always gets the same color, picked from their name. */
+    private static Formatting nameColor(String name) {
+        return NAME_COLORS[Math.floorMod(name.toLowerCase().hashCode(), NAME_COLORS.length)];
     }
 
     private static Formatting titleColor(String title) {
@@ -221,9 +272,10 @@ public final class GlobalChat implements IHolder {
         };
     }
 
+    /** "[KeYZ] " for global chat lines, KeYZ in the theme gradient. */
     private static net.minecraft.text.MutableText prefix() {
         return Text.literal("[").formatted(Formatting.DARK_GRAY)
-                .append(Text.literal("KeYZ").formatted(Formatting.AQUA))
+                .append(ChatHandler.themeGradient("KeYZ"))
                 .append(Text.literal("] ").formatted(Formatting.DARK_GRAY));
     }
 

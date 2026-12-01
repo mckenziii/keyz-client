@@ -28,22 +28,34 @@ public class InfoCommand extends Command {
             }
         }
         if (entry == null) {
-            send(Formatting.RED + args[1] + " isn't on this server's player list." + Formatting.RESET);
+            ChatHandler.display(ChatHandler.line(ChatHandler.KEY, args[1], ChatHandler.ERR, " isn't on this server's player list."));
             return;
         }
         String name = entry.getProfile().name();
         Text role = PlayerInfo.role(entry);
+        String mode = PlayerInfo.gameMode(entry);
+        int ping = entry.getLatency();
 
-        send(Formatting.GRAY + "--- " + Formatting.WHITE + name + Formatting.GRAY + " ---");
-        ChatHandler.display(Text.literal(Formatting.GRAY + "Role: ")
-                .append(role == null ? Text.literal(Formatting.WHITE + "None shown") : role));
-        send(Formatting.GRAY + "Game mode: " + Formatting.WHITE + PlayerInfo.gameMode(entry));
-        send(Formatting.GRAY + "Ping: " + Formatting.WHITE + entry.getLatency() + " ms");
+        ChatHandler.display(Text.empty().append(ChatHandler.themeGradient(name)).append(Text.literal(" info").formatted(ChatHandler.NOTE)));
+        ChatHandler.show(ChatHandler.line(ChatHandler.NOTE, "  Role: ").append(role == null ? Text.literal("none shown").formatted(Formatting.DARK_GRAY) : role));
+        ChatHandler.show(ChatHandler.line(ChatHandler.NOTE, "  Game mode: ", modeColor(mode), mode));
+        ChatHandler.show(ChatHandler.line(ChatHandler.NOTE, "  Ping: ", ping < 80 ? Formatting.GREEN : ping < 150 ? Formatting.YELLOW : Formatting.RED, ping + " ms"));
         for (PlayerEntity player : mc.world.getPlayers()) {
             if (player.getUuid().equals(entry.getProfile().id())) {
-                send(Formatting.GRAY + "Distance: " + Formatting.WHITE + String.format(Locale.ROOT, "%.1f blocks", mc.player.distanceTo(player))
-                        + Formatting.GRAY + ", health: " + Formatting.WHITE + String.format(Locale.ROOT, "%.1f", player.getHealth() + player.getAbsorptionAmount()));
+                float health = player.getHealth() + player.getAbsorptionAmount();
+                ChatHandler.show(ChatHandler.line(ChatHandler.NOTE, "  Distance: ", ChatHandler.KEY, String.format(Locale.ROOT, "%.1f blocks", mc.player.distanceTo(player)),
+                        ChatHandler.NOTE, "  Health: ", health > 15 ? Formatting.GREEN : health > 7 ? Formatting.YELLOW : Formatting.RED, String.format(Locale.ROOT, "%.1f", health)));
             }
         }
+    }
+
+    private static Formatting modeColor(String mode) {
+        return switch (mode) {
+            case "Survival" -> Formatting.GREEN;
+            case "Creative" -> Formatting.GOLD;
+            case "Adventure" -> Formatting.AQUA;
+            case "Spectator" -> Formatting.GRAY;
+            default -> Formatting.DARK_GRAY;
+        };
     }
 }

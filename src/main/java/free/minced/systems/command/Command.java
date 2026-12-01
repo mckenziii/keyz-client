@@ -30,7 +30,7 @@ public abstract class Command implements IHolder {
      */
 
     protected final void error() {
-        ChatHandler.display(Formatting.RED + "Invalid command usage." + Formatting.RESET);
+        ChatHandler.display(ChatHandler.line(ChatHandler.ERR, "That's not how this command is used."));
     }
 
     /**
@@ -38,7 +38,7 @@ public abstract class Command implements IHolder {
      */
     protected final void error(String usage) {
         error();
-        ChatHandler.display("Correct Usage: " + usage);
+        ChatHandler.display(ChatHandler.line(ChatHandler.NOTE, "Usage: ", ChatHandler.CMD, usage));
     }
 
 

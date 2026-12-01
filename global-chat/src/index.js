@@ -2,6 +2,7 @@
 // Runs on Cloudflare Workers; the room is a Durable Object using WebSocket hibernation (idle sockets cost nothing).
 // Protocol: see ../PROTOCOL.md.
 import { DurableObject } from "cloudflare:workers";
+import { PROFILE_PROPERTY_KEYS, PLAYER_CERTIFICATE_KEYS } from "./mojang-keys.js";
 
 const MAX_LENGTH = 256;
 const BUCKET_SIZE = 5;        // messages you can send in a burst
@@ -50,10 +51,13 @@ export class ChatRoom extends DurableObject {
       const name = String(msg.name || "");
       if (!NAME.test(name)) return this.fail(ws, "Invalid name.", true);
 
-      let verified = false, uuid = null, canonical = name;
-      if (!msg.unverified) {
-        const profile = await hasJoined(name, state.serverId);
-        if (profile) { verified = true; uuid = profile.id; canonical = profile.name; }
+      let verified = false, uuid = null, canonical = name, reason = null;
+      if (msg.unverified) {
+        reason = "your game couldn't prove your account" + (msg.error ? " (" + String(msg.error).slice(0, 120) + ")" : "");
+      } else {
+        const check = await verifyAccount(msg, state.serverId);
+        if (check.uuid) { verified = true; uuid = check.uuid; canonical = check.name; }
+        else reason = check.why;
       }
       if (!verified && this.env.ALLOW_UNVERIFIED === "1") verified = true; // local testing only
 
@@ -65,7 +69,7 @@ export class ChatRoom extends DurableObject {
         stage: "ready", name: canonical, uuid, verified, title,
         mc: state.mc, loader: state.loader, tokens: BUCKET_SIZE, last: Date.now(),
       });
-      return send(ws, { type: "welcome", verified, name: canonical, title, online: this.online() });
+      return send(ws, { type: "welcome", verified, name: canonical, title, online: this.online(), reason: verified ? null : reason });
     }
 
     if (msg.type === "chat" && state.stage === "ready") {
@@ -125,17 +129,81 @@ export class ChatRoom extends DurableObject {
   }
 }
 
-/** Mojang's check that this player just did joinServer with this serverId (what Minecraft servers do). */
-async function hasJoined(name, serverId) {
-  const url = `https://sessionserver.mojang.com/session/minecraft/hasJoined?username=${encodeURIComponent(name)}&serverId=${serverId}`;
-  try {
-    const res = await fetch(url);
-    if (res.status !== 200) return null;
-    const profile = await res.json();
-    return profile && profile.id && profile.name ? { id: profile.id, name: profile.name } : null;
-  } catch {
-    return null;
+/**
+ * Proves who's connecting without asking Mojang (Mojang answers 403 to Cloudflare Workers), using what signed
+ * chat already relies on:
+ *  1. the player's chat key, with Mojang's certificate tying it to their UUID (playerCertificateKeys, SHA-1 RSA)
+ *  2. this connection's challenge signed with that key (SHA-256 RSA) - only the key's owner can do this
+ *  3. Mojang-signed profile textures for that UUID (profilePropertyKeys, SHA-1 RSA), which carry the current name
+ */
+async function verifyAccount(msg, challenge) {
+  const uuid = String(msg.uuid || "").replace(/-/g, "").toLowerCase();
+  if (!/^[0-9a-f]{32}$/.test(uuid)) return { why: "no account id" };
+  const key = fromBase64(msg.publicKey), certificate = fromBase64(msg.keySignature);
+  const expiresAt = Number(msg.keyExpiresAt);
+  if (!key || !certificate || !Number.isFinite(expiresAt)) return { why: "no Mojang chat key" };
+  if (expiresAt < Date.now()) return { why: "chat key expired, restart the game" };
+
+  const signed = new Uint8Array(24 + key.length);
+  signed.set(hexToBytes(uuid), 0);
+  new DataView(signed.buffer).setBigInt64(16, BigInt(expiresAt));
+  signed.set(key, 24);
+  if (!(await anyKeyVerifies(PLAYER_CERTIFICATE_KEYS, "SHA-1", certificate, signed))) return { why: "chat key isn't certified by Mojang" };
+
+  if (!(await verifyWith(key, "SHA-256", fromBase64(msg.challengeSignature), utf8(challenge)))) return { why: "challenge wasn't signed by that key" };
+
+  const textures = msg.textures || {};
+  if (!textures.value || !(await anyKeyVerifies(PROFILE_PROPERTY_KEYS, "SHA-1", fromBase64(textures.signature), utf8(textures.value)))) {
+    return { why: "profile isn't signed by Mojang" };
   }
+  let profile;
+  try { profile = JSON.parse(new TextDecoder().decode(fromBase64(textures.value))); } catch { return { why: "bad profile" }; }
+  if (!profile || profile.profileId !== uuid || !NAME.test(String(profile.profileName || ""))) return { why: "profile is for another player" };
+  return { uuid, name: profile.profileName };
+}
+
+// Mojang's keys are imported once per instance; players' chat keys are imported per login (not kept)
+const mojangKeys = new Map();
+
+function rsaKey(der, hash) {
+  return crypto.subtle.importKey("spki", der, { name: "RSASSA-PKCS1-v1_5", hash: { name: hash } }, false, ["verify"]);
+}
+
+async function verifyWith(der, hash, signature, data) {
+  if (!der || !signature) return false;
+  try {
+    return await crypto.subtle.verify("RSASSA-PKCS1-v1_5", await rsaKey(der, hash), signature, data);
+  } catch {
+    return false;
+  }
+}
+
+async function anyKeyVerifies(keys, hash, signature, data) {
+  if (!signature) return false;
+  for (const k of keys) {
+    const id = hash + ":" + k;
+    if (!mojangKeys.has(id)) mojangKeys.set(id, rsaKey(fromBase64(k), hash));
+    try {
+      if (await crypto.subtle.verify("RSASSA-PKCS1-v1_5", await mojangKeys.get(id), signature, data)) return true;
+    } catch {
+    }
+  }
+  return false;
+}
+
+function fromBase64(text) {
+  if (typeof text !== "string" || !text) return null;
+  try { return Uint8Array.from(atob(text), (c) => c.charCodeAt(0)); } catch { return null; }
+}
+
+function hexToBytes(hex) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+  return out;
+}
+
+function utf8(text) {
+  return new TextEncoder().encode(String(text));
 }
 
 function send(ws, message) {

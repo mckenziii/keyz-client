@@ -1,23 +1,64 @@
 package free.minced.primary.chat;
 
 
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import free.minced.Minced;
 import free.minced.primary.IHolder;
+import free.minced.systems.theme.Theme;
+import net.minecraft.text.MutableText;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
+
+import java.awt.Color;
 
 
+/**
+ * KeYZ messages in chat. Every line starts with "KeYZ »", the name fading through your theme's two colors.
+ * Palette used across KeYZ messages: commands {@link #CMD}, keys {@link #KEY}, values {@link #VALUE},
+ * notes {@link #NOTE}, errors {@link #ERR}.
+ */
 public class ChatHandler implements IHolder {
-    private static final String PREFIX = Formatting.BOLD + "" + Formatting.WHITE + "[" + Formatting.GRAY + Minced.NAME + Formatting.WHITE  + "]" + Formatting.BOLD + " -> " + Formatting.RESET;
+    public static final Formatting CMD = Formatting.AQUA, KEY = Formatting.GOLD, VALUE = Formatting.GREEN,
+            NOTE = Formatting.GRAY, TEXT = Formatting.WHITE, ERR = Formatting.RED, ACCENT = Formatting.LIGHT_PURPLE;
 
+    /** "KeYZ » " with KeYZ in the theme gradient. */
+    public static MutableText prefix() {
+        return themeGradient("KeYZ").append(Text.literal(" » ").formatted(Formatting.DARK_GRAY));
+    }
+
+    /** Text fading through the current theme's two colors (brightened so dark themes still read in chat). */
+    public static MutableText themeGradient(String text) {
+        Theme theme = Minced.getInstance().getThemeHandler().getTheme();
+        return gradient(text, brighten(theme.getFirstColor()), brighten(theme.getSecondColor()));
+    }
+
+    /** Each character colored a step from {@code from} to {@code to}. */
+    public static MutableText gradient(String text, Color from, Color to) {
+        MutableText out = Text.empty();
+        int n = text.length();
+        for (int i = 0; i < n; i++) {
+            float t = n == 1 ? 0 : (float) i / (n - 1);
+            int r = Math.round(from.getRed() + (to.getRed() - from.getRed()) * t);
+            int g = Math.round(from.getGreen() + (to.getGreen() - from.getGreen()) * t);
+            int b = Math.round(from.getBlue() + (to.getBlue() - from.getBlue()) * t);
+            int rgb = (r << 16) | (g << 8) | b;
+            out.append(Text.literal(String.valueOf(text.charAt(i))).styled(style -> style.withColor(rgb)));
+        }
+        return out;
+    }
+
+    private static Color brighten(Color c) {
+        // lift dark colors toward white so they stay readable on the chat background
+        float[] hsb = Color.RGBtoHSB(c.getRed(), c.getGreen(), c.getBlue(), null);
+        return Color.getHSBColor(hsb[0], hsb[1], Math.max(hsb[2], 0.85f));
+    }
 
     public static void display(String message) {
-        show(Text.of(PREFIX + message));
+        show(prefix().append(Text.literal(message)));
     }
 
     /** Same, for text that carries its own colors/styles (e.g. a server's rank prefix). */
     public static void display(Text message) {
-        show(Text.literal(PREFIX).append(message));
+        show(prefix().append(message));
     }
 
     /** Shows a line in chat exactly as given (no KeYZ prefix). Safe from any thread. */
@@ -32,4 +73,15 @@ public class ChatHandler implements IHolder {
         }
     }
 
+    /** Builds a line from alternating (formatting, text) pairs: line(CMD, ".help", NOTE, " all commands"). */
+    public static MutableText line(Object... parts) {
+        MutableText out = Text.empty();
+        for (int i = 0; i + 1 < parts.length; i += 2) {
+            Object style = parts[i], content = parts[i + 1];
+            Text piece = content instanceof Text t ? t : Text.literal(String.valueOf(content));
+            if (style instanceof Formatting f) piece = piece.copy().formatted(f);
+            out.append(piece);
+        }
+        return out;
+    }
 }

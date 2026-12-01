@@ -51,6 +51,7 @@ public class TargetHUD extends Module {
     private final Animation goldenHeartsAnimation = new Animation(Easing.EASE_OUT_SINE, 400);
     private final Animation hurtAnimation = new Animation(Easing.EASE_OUT_SINE, 800);
     private final Draggable draggable = registerDraggable(this, "TargetHUD", 155, 86);
+    public final free.minced.systems.setting.impl.BooleanSetting showMobs = new free.minced.systems.setting.impl.BooleanSetting("Show Mobs", this, true);
 
 
     @Override
@@ -58,7 +59,8 @@ public class TargetHUD extends Module {
         if (event instanceof Render2DEvent e) {
             float margin = 4; // отступ
             float headScale = 25;
-            if (getTarget() == null || !(getTarget() instanceof PlayerEntity))
+            LivingEntity shown = getTarget();
+            if (shown == null || (!(shown instanceof PlayerEntity) && !showMobs.isEnabled()))
                 return;
 
             float x = draggable.getX();
@@ -72,10 +74,6 @@ public class TargetHUD extends Module {
             alphaAnimation.run(getTarget() != null || mc.currentScreen instanceof ChatScreen ? 1 : 0);
             alphaAnimation.setDuration(300);
 
-            // если чат открыт, то мы делаем нашего игрока таргетом для киллауры (нужно чтобы таргетхуд рендерился)
-            if (mc.currentScreen instanceof ChatScreen && alphaAnimation.getValue() > 0.05 && getTarget() == null) {
-                AttackAura.target = mc.player;
-            }
 
             if (alphaAnimation.getValue() > 0.05) {
                 DrawHandler.drawBlurredShadow(e.getStack(), x, y, width, height, 5, ClientColors.getBrighterBackgroundColor().withAlpha(255 * alphaAnimation.getValue()));
@@ -216,11 +214,31 @@ public class TargetHUD extends Module {
 
     }
 
+    /** Who you hit last, and when: TargetHUD/TargetESP show them for a few seconds after each hit. */
+    private static LivingEntity lastAttacked;
+    private static long lastAttackTime;
+    private static final long SHOW_AFTER_HIT_MS = 5000;
+
+    /** Called by the attackEntity hook for every hit you make (your clicks, AutoAttack, AttackAura...). */
+    public static void onAttack(Entity target) {
+        if (target instanceof LivingEntity living && !(target instanceof net.minecraft.entity.decoration.ArmorStandEntity) && target != mc.player) {
+            lastAttacked = living;
+            lastAttackTime = System.currentTimeMillis();
+        }
+    }
+
+    /**
+     * The target to show: AttackAura's target, else whoever you hit in the last 5 seconds (alive, within 10 blocks),
+     * else yourself while chat is open (so you can see and drag the HUD).
+     */
     public static LivingEntity getTarget() {
-        if (AttackAura.target != null) {
-            if (AttackAura.target instanceof LivingEntity e) {
-                return e;
-            }
+        if (AttackAura.target instanceof LivingEntity e && e != mc.player && e.isAlive()) {
+            return e;
+        }
+        if (lastAttacked != null && mc.player != null) {
+            boolean recent = System.currentTimeMillis() - lastAttackTime < SHOW_AFTER_HIT_MS;
+            if (recent && lastAttacked.isAlive() && !lastAttacked.isRemoved() && mc.player.distanceTo(lastAttacked) < 10) return lastAttacked;
+            if (!recent) lastAttacked = null;
         }
         if (mc.currentScreen instanceof ChatScreen) {
             return mc.player;

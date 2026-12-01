@@ -40,6 +40,7 @@ public class ModuleManager  {
 
         /* Category - Display */
         addModule(new HUD());
+        addModule(new free.minced.modules.impl.display.JoinMessage());
         addModule(new ClickGUI());
         addModule(new StaffHUD());
         addModule(new KeyBinds());
