@@ -31,7 +31,12 @@ public class ModuleManager  {
     // список с модулями
     public static final List<Module> modules = new ArrayList<>();
 
+    private static boolean initialized;
+
+    /** Creates every module once; later calls do nothing. */
     public void initModules() {
+        if (initialized) return;
+        initialized = true;
 
         /* Category - Display */
         addModule(new HUD());
@@ -127,6 +132,9 @@ public class ModuleManager  {
      * Get module by class
      */
     public <T extends Module> T get(final Class<T> clazz) {
+        // on Forge/NeoForge KeYZ starts after Minecraft has built its renderers, and some hooks ask for a module
+        // while that happens (e.g. NoRender in the screen-overlay renderer), so the list builds itself on first use
+        if (!initialized) initModules();
         return (T) modules.stream()
                 .filter(module -> module.getClass().equals(clazz))
                 .findFirst()

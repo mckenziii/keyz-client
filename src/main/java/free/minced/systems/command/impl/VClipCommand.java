@@ -38,10 +38,10 @@ public final class VClipCommand extends Command {
     private void execute(float y, boolean extra) {
         if (extra) {
             for (int i = 0; i < 10; ++i)
-                mc.player.networkHandler.sendPacket(new PlayerMoveC2SPacket.PositionAndOnGround(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false, false));
+                free.minced.primary.IHolder.sendPacket(new PlayerMoveC2SPacket.PositionAndOnGround(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false, false));
 
             for (int i = 0; i < 10; ++i)
-                mc.player.networkHandler.sendPacket(new PlayerMoveC2SPacket.PositionAndOnGround(mc.player.getX(), mc.player.getY() + y, mc.player.getZ(), false, false));
+                free.minced.primary.IHolder.sendPacket(new PlayerMoveC2SPacket.PositionAndOnGround(mc.player.getX(), mc.player.getY() + y, mc.player.getZ(), false, false));
         }
 
         mc.player.setPosition(mc.player.getX(), mc.player.getY() + (double) y, mc.player.getZ());

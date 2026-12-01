@@ -8,9 +8,7 @@ import free.minced.addition.ProfileHandler;
 import free.minced.systems.SharedClass;
 import free.minced.systems.WorkForceHandler;
 import lombok.Getter;
-import net.fabricmc.api.ModInitializer;
 
-import net.fabricmc.loader.api.FabricLoader;
 import free.minced.framework.interfaces.InterfaceScreen;
 import free.minced.framework.render.shaders.ShaderHandler;
 import free.minced.framework.render2.shader.RenderCore;
@@ -37,7 +35,8 @@ import java.util.Optional;
 
 
 @Getter
-public class Minced implements ModInitializer {
+/** KeYZ Client. Started by the loader entrypoint in free.minced.platform (Fabric, Forge or NeoForge). */
+public class Minced {
 
 	private static final Minced INSTANCE = new Minced();
 
@@ -73,7 +72,6 @@ public class Minced implements ModInitializer {
 
 	boolean initializated = false;
 
-	@Override
 	public void onInitialize() {
 		if (!initializated) {
 			Thread updateCheck = new Thread(Minced::verifyVersion, "KeYZ update check"); // off the startup thread
@@ -108,7 +106,7 @@ public class Minced implements ModInitializer {
     }
 
 	private void setupModlist() {
-		File modDirectory = FabricLoader.getInstance().getGameDir().resolve("mods").toFile();
+		File modDirectory = free.minced.platform.Platform.gameDir().resolve("mods").toFile();
 		File[] files = modDirectory.listFiles();
 
 		if (files == null) {
@@ -220,10 +218,10 @@ public class Minced implements ModInitializer {
 
 
 	public static boolean isLithiumPresent() {
-		return !FabricLoader.getInstance().getModContainer("lithium").isEmpty();
+		return free.minced.platform.Platform.isModLoaded("lithium");
 	}
 	public static boolean isFuturePresent() {
-		return !FabricLoader.getInstance().getModContainer("future").isEmpty();
+		return free.minced.platform.Platform.isModLoaded("future");
 	}
 
 

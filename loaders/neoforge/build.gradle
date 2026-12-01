@@ -1,0 +1,34 @@
+plugins {
+    id 'dev.architectury.loom'
+}
+
+apply from: '../common.gradle'
+
+repositories {
+    maven {
+        name = 'NeoForged'
+        url = 'https://maven.neoforged.net/releases'
+    }
+}
+
+dependencies {
+    neoForge "net.neoforged:neoforge:${project.neoforge_version}"
+}
+
+// NeoForge doesn't read access wideners. Forge and NeoForge both run with Mojang names, so reuse the
+// access transformer Loom converts from minced.accesswidener for the Forge jar.
+def forgeJar = project(':forge').tasks.named('remapJar')
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand version: project.version
+    }
+    dependsOn forgeJar
+    from({ zipTree(forgeJar.get().archiveFile).matching { include 'META-INF/accesstransformer.cfg' } })
+    exclude 'minced.accesswidener'
+}
+
+remapJar {
+    archiveFileName = "KeYZClient${project.version}-neoforge.jar"
+}

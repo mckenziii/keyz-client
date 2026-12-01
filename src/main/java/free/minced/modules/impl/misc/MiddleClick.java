@@ -88,9 +88,9 @@ public class MiddleClick extends Module {
                 }
                 if (!Minced.getInstance().getModuleHandler().get(MiddleClick.class).getInventory().isEnabled() || (Minced.getInstance().getModuleHandler().get(MiddleClick.class).getInventory().isEnabled() && epSlot1 != -1)) {
                     if (epSlot1 != -1) {
-                        mc.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(epSlot1));
+                        free.minced.primary.IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(epSlot1));
                         IHolder.sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, id, mc.player.getYaw(), mc.player.getPitch()));
-                        mc.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
+                        free.minced.primary.IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
                     }
                 } else {
                     int bestEmptySlotH = InventoryHandler.findBestEmpySlot(true);
@@ -99,12 +99,12 @@ public class MiddleClick extends Module {
                         mc.interactionManager.clickSlot(0, epSlot, 0, SlotActionType.PICKUP, mc.player);
                         mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
 
-                        mc.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(bestEmptySlotH));
+                        free.minced.primary.IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(bestEmptySlotH));
 
                         IHolder.sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, id, mc.player.getYaw(), mc.player.getPitch()));
 
                         // back to the slot you're holding (epSlot1 is always -1 here, which the server rejects)
-                        mc.player.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
+                        free.minced.primary.IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
 
                         mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
                         mc.interactionManager.clickSlot(0, epSlot, 0, SlotActionType.PICKUP, mc.player);

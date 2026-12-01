@@ -56,7 +56,7 @@ public class PingSpoof extends Module {
 
             for (KeepAliveC2SPacket packet : new HashSet<>(this.packets.keySet())) {
                 if (this.packets.getLong(packet) + ping.getValue().longValue() <= System.currentTimeMillis()) {
-                    mc.getNetworkHandler().sendPacket(packet);
+                    free.minced.primary.IHolder.sendPacket(packet);
                     break;
                 }
             }
@@ -73,7 +73,7 @@ public class PingSpoof extends Module {
         super.onDisable();
         if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getConnection() == connection) {
             for (KeepAliveC2SPacket packet : new HashSet<>(this.packets.keySet())) {
-                mc.getNetworkHandler().sendPacket(packet);
+                free.minced.primary.IHolder.sendPacket(packet);
             }
         }
         this.packets.clear();

@@ -23,6 +23,8 @@ public abstract class MixinMinecraftClient {
 
     @Inject(method = "<init>", at = @At("TAIL"))
     void postWindowInit(RunArgs args, CallbackInfo ci) {
+        // Forge/NeoForge have no Fabric-style entrypoint: the client starts here there (no-op on Fabric)
+        free.minced.platform.Platform.onClientConstructed();
         try {
             Fonts.initFonts();
         } catch (Exception e) {
@@ -69,6 +71,7 @@ public abstract class MixinMinecraftClient {
     @Inject(method = "tick", at = @At("RETURN"))
     private void afterTick(CallbackInfo ci) {
         KeyPresser.onClientTick();
+        if (free.minced.selftest.SelfTest.ACTIVE) free.minced.selftest.SelfTest.onClientTick();
     }
 
 }

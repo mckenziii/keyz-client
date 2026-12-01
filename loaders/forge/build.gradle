@@ -1,0 +1,28 @@
+plugins {
+    id 'dev.architectury.loom'
+}
+
+apply from: '../common.gradle'
+
+loom {
+    forge {
+        convertAccessWideners = true
+        extraAccessWideners.add 'minced.accesswidener'
+        mixinConfig 'minced.mixins.json'
+    }
+}
+
+dependencies {
+    forge "net.minecraftforge:forge:${project.forge_version}"
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand version: project.version
+    }
+}
+
+remapJar {
+    archiveFileName = "KeYZClient${project.version}-forge.jar"
+}

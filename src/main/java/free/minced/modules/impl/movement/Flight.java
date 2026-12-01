@@ -128,7 +128,7 @@ public class Flight extends Module {
             mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, elytra, 1, SlotActionType.PICKUP, mc.player);
             mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, 6, 1, SlotActionType.PICKUP, mc.player);
         }
-        mc.player.networkHandler.sendPacket(new ClientCommandC2SPacket(mc.player, START_FALL_FLYING));
+        free.minced.primary.IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, START_FALL_FLYING));
         if (elytra != -2) {
             mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, 6, 1, SlotActionType.PICKUP, mc.player);
             mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, elytra, 1, SlotActionType.PICKUP, mc.player);

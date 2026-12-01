@@ -12,7 +12,6 @@ import free.minced.modules.impl.combat.AutoTotem;
 import free.minced.modules.impl.misc.MiddleClick;
 import free.minced.primary.IHolder;
 import free.minced.systems.setting.impl.MultiBoxSetting;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.gui.screen.world.CreateWorldScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.input.KeyInput;
@@ -53,7 +52,9 @@ import java.util.function.BooleanSupplier;
 public final class SelfTest implements IHolder {
     public static final boolean ACTIVE = Boolean.getBoolean("keyz.selftest");
     /** -Dkeyz.selftest.quick=true (gradle -PselftestQuick): skip the module on/off pass, run only the checks. */
-    private static final boolean QUICK = Boolean.getBoolean("keyz.selftest.quick");
+    private static final boolean QUICK = Boolean.getBoolean("keyz.selftest.quick")
+            // a selftest-full.txt in the game folder forces the full run (launchers like Prism keep their own JVM args)
+            && !java.nio.file.Files.exists(free.minced.platform.Platform.gameDir().resolve("selftest-full.txt"));
     /** -Dkeyz.selftest.crystal=true (gradle -PselftestCrystal): only the crystal PvP checks, with gameplay screenshots. */
     private static final boolean CRYSTAL_ONLY = Boolean.getBoolean("keyz.selftest.crystal");
 
@@ -82,9 +83,16 @@ public final class SelfTest implements IHolder {
     private static int attackPackets;
     private static final String DUMMY_NAME = "KeYZDummy";
 
+    private static boolean started;
+
+    /** Called at the end of every client tick by MixinMinecraftClient. */
+    public static void onClientTick() {
+        if (started) tick();
+    }
+
     public static void start() {
-        LOG.info("[SelfTest] active");
-        ClientTickEvents.END_CLIENT_TICK.register(client -> tick());
+        LOG.info("[SelfTest] active on {}", free.minced.platform.Platform.LOADER);
+        started = true; // ticked from MixinMinecraftClient (end of each client tick) on every loader
         free.minced.events.EventCollects.registerListener(event -> {
             if (event instanceof free.minced.events.impl.player.PacketEvent.Send send
                     && send.getPacket() instanceof net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket packet
@@ -1111,7 +1119,7 @@ public final class SelfTest implements IHolder {
         double x = home.x + dx, y = home.y, z = home.z + dz;
         server.execute(() -> {
             net.minecraft.server.world.ServerWorld world = server.getOverworld();
-            net.fabricmc.fabric.api.entity.FakePlayer fake = net.fabricmc.fabric.api.entity.FakePlayer.get(world,
+            net.minecraft.server.network.ServerPlayerEntity fake = free.minced.platform.Platform.fakePlayer(world,
                     new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(DUMMY_NAME.getBytes(StandardCharsets.UTF_8)), DUMMY_NAME));
             fake.refreshPositionAndAngles(x, y, z, 180, 0);
             fake.setHeadYaw(180); // head faces the same way (north, toward home), like a real player looking there

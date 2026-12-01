@@ -1,0 +1,19 @@
+// Forge and NeoForge builds of KeYZ Client. They compile the shared code in ../src/main (the Fabric project)
+// with Architectury Loom, swapping in their own free.minced.platform.Platform. Build from this folder:
+//   ..\gradlew.bat -p loaders build
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.fabricmc.net/' }
+        maven { url = 'https://maven.architectury.dev/' }
+        maven { url = 'https://files.minecraftforge.net/maven/' }
+        maven { url = 'https://maven.neoforged.net/releases/' }
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+rootProject.name = 'keyz-loaders'
+include 'forge', 'neoforge'

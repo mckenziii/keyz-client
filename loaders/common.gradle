@@ -1,0 +1,62 @@
+// Shared setup for the forge and neoforge subprojects (applied after the Architectury Loom plugin).
+
+def shared = new File(rootDir, '..') // the Fabric project: shared code, resources and versions
+def props = new Properties()
+new File(shared, 'gradle.properties').withInputStream { props.load(it) }
+ext.keyz = props
+
+version = props.mod_version
+group = props.maven_group
+
+base {
+    archivesName = 'KeYZClient'
+}
+
+// The shared sources, minus the Fabric-only files (each loader has its own free.minced.platform.Platform)
+def syncJava = tasks.register('syncSharedJava', Sync) {
+    from(new File(shared, 'src/main/java')) {
+        exclude 'free/minced/platform/Platform.java', 'free/minced/platform/FabricEntry.java'
+    }
+    into layout.buildDirectory.dir('shared/java')
+}
+def syncResources = tasks.register('syncSharedResources', Sync) {
+    from(new File(shared, 'src/main/resources')) {
+        exclude 'fabric.mod.json'
+    }
+    from(new File(shared, 'LICENSE')) {
+        rename { 'LICENSE_KeYZClient' }
+    }
+    into layout.buildDirectory.dir('shared/resources')
+}
+sourceSets.main.java.srcDir(syncJava)
+sourceSets.main.resources.srcDir(syncResources)
+
+repositories {
+    mavenCentral()
+}
+
+configurations.configureEach {
+    resolutionStrategy.force 'org.projectlombok:lombok:1.18.42'
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${props.minecraft_version}"
+    // Yarn names, plus the loader's own small patch where Yarn clashes with a method the loader adds
+    mappings loom.layered {
+        it.mappings("net.fabricmc:yarn:${props.yarn_mappings}:v2")
+        def patch = file('yarn-patch.tiny')
+        if (patch.exists()) it.mappings(patch)
+    }
+
+    compileOnly 'org.projectlombok:lombok:1.18.42'
+    annotationProcessor 'org.projectlombok:lombok:1.18.42'
+}
+
+loom {
+    accessWidenerPath = new File(shared, 'src/main/resources/minced.accesswidener')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}

@@ -24,7 +24,7 @@
 	"environment": "client",
 	"entrypoints": {
 	  "main": [
-		"free.minced.Minced"
+		"free.minced.platform.FabricEntry"
 	  ]
 	},
 	"mixins": [

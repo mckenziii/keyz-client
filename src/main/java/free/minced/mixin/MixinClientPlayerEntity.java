@@ -120,9 +120,9 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         EventCollects.call(new EventAfterRotate());
         if (e.getSprintState() != mc.player.lastSprinting) {
             if (e.getSprintState())
-                mc.player.networkHandler.sendPacket(new ClientCommandC2SPacket(this, ClientCommandC2SPacket.Mode.START_SPRINTING));
+                free.minced.primary.IHolder.sendPacket(new ClientCommandC2SPacket(this, ClientCommandC2SPacket.Mode.START_SPRINTING));
             else
-                mc.player.networkHandler.sendPacket(new ClientCommandC2SPacket(this, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
+                free.minced.primary.IHolder.sendPacket(new ClientCommandC2SPacket(this, ClientCommandC2SPacket.Mode.STOP_SPRINTING));
 
             mc.player.lastSprinting = e.getSprintState();
         }
@@ -144,7 +144,9 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayerEntity
         Rotations.onSendMovementPacketsPost();
     }
 
-    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayNetworkHandler;sendPacket(Lnet/minecraft/network/packet/Packet;)V", ordinal = 1, shift = At.Shift.AFTER))
+    // While riding: right after the rotation packet is sent, i.e. just before getRootVehicle(). (Anchored on
+    // getRootVehicle rather than sendPacket, which NeoForge's mappings rename, so the hook works on every loader.)
+    @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;getRootVehicle()Lnet/minecraft/entity/Entity;"))
     private void onTickHasVehicleAfterSendPackets(CallbackInfo info) {
         Rotations.onSendMovementPacketsPost();
     }

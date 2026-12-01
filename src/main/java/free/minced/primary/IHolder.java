@@ -29,14 +29,14 @@ public interface IHolder {
     static void sendPacket(Packet<?> packet) {
         if (mc.getNetworkHandler() == null) return;
 
-        mc.getNetworkHandler().sendPacket(packet);
+        mc.getNetworkHandler().getConnection().send(packet); // = sendPacket, which NeoForge renames
     }
 
     static void sendSequencedPacket(SequencedPacketCreator packetCreator) {
         if (mc.getNetworkHandler() == null || mc.world == null) return;
         try (PendingUpdateManager pendingUpdateManager = ((IClientWorldMixin) mc.world).getPendingUpdateManager().incrementSequence()){
             int i = pendingUpdateManager.getSequence();
-            mc.getNetworkHandler().sendPacket(packetCreator.predict(i));
+            mc.getNetworkHandler().getConnection().send(packetCreator.predict(i));
         }
     }
     default InterfaceScreen getClickGUI() {

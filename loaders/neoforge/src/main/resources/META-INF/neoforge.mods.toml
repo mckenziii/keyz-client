@@ -1,0 +1,30 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "GPL-3.0"
+issueTrackerURL = "https://github.com/mckenziii/keyz-client/issues"
+
+[[mods]]
+modId = "keyz_client"
+version = "${version}"
+displayName = "KeYZ Client"
+authors = "mckenziii; based on Minced by etc1337 and tuskevich"
+description = '''
+KeYZ Client - a client mod for Minecraft 1.21.11, based on Minced (GPLv3).
+Source: https://github.com/mckenziii/keyz-client
+'''
+logoFile = "icon.png"
+# client-only: don't require it on servers
+displayTest = "IGNORE_ALL_VERSION"
+
+[[dependencies.keyz_client]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.11,1.21.12)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[mixins]]
+config = "minced.mixins.json"
+
+[[accessTransformers]]
+file = "META-INF/accesstransformer.cfg"

@@ -201,8 +201,8 @@ public class Strafe extends Module {
                 mc.interactionManager.clickSlot(0, 6, 1, SlotActionType.PICKUP, mc.player);
             }
 
-            mc.player.networkHandler.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
-            mc.player.networkHandler.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+            free.minced.primary.IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+            free.minced.primary.IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
 
             if (elytra != -2) {
                 mc.interactionManager.clickSlot(0, 6, 1, SlotActionType.PICKUP, mc.player);
