@@ -167,7 +167,10 @@ public class DamageUtils {
    /** The ray hitting the block's collision box (modern VoxelShape.raycast), or null. */
    private static BlockHitResult hit(BlockState state, BlockPos pos, DamageUtils.ExposureRaycastContext context) {
       Box box = CrystalCompat.collisionBox(state, pos);
-      return box == null ? null : box.method_585(context.start(), context.end());
+      BlockHitResult hit = box == null ? null : box.method_585(context.start(), context.end());
+      // old Minecraft's box intercept counts a hit at the very end of the segment, modern Minecraft's (and the explosion's
+      // own ray cast) doesn't: a crystal standing on obsidian would otherwise hide everyone from its own explosion
+      return hit != null && hit.pos.squaredDistanceTo(context.end()) < 1.0E-10 ? null : hit;
    }
 
    public static float getAttackDamage(LivingEntity attacker, LivingEntity target) {
