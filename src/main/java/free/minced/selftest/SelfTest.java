@@ -926,6 +926,14 @@ public final class SelfTest implements IHolder {
         steps.add(waitTicks(5));
         steps.add(once(() -> mc.setScreen(null)));
 
+        // The click GUI: panels, rounded rects, outlines, text and blur all go through the render pipelines,
+        // so this screenshot shows whether they draw right on this Minecraft version.
+        steps.add(once(() -> mc.setScreen(Minced.getInstance().getInterfaceScreen())));
+        steps.add(waitTicks(40));
+        steps.add(once(() -> screenshot("selftest-clickgui.png")));
+        steps.add(waitTicks(5));
+        steps.add(once(() -> mc.setScreen(null)));
+
         // ".command" and ",global" never reach the server; "..." is ordinary chat and does
         steps.add(new Step() {
             int t, before, errorsBefore;
