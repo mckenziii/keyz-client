@@ -1,5 +1,7 @@
 package free.minced.modules.impl.combat;
 
+import free.minced.compat.Compat;
+
 import free.minced.events.Event;
 import free.minced.events.impl.input.binds.InputEvent;
 import free.minced.modules.Module;
@@ -80,7 +82,7 @@ public class AutoSwap extends Module {
         }
     }
     public static int findNearestCurrentItem() {
-        int i = mc.player.getInventory().getSelectedSlot();
+        int i = Compat.selectedSlot(mc.player.getInventory());
         if (i == 8) return 7;
         if (i == 0) return 1;
         return i - 1;
@@ -100,7 +102,7 @@ public class AutoSwap extends Module {
         if (swapMode.is("Pick")) {
             int nearestSlot = findNearestCurrentItem();
 
-            int prevCurrentItem = mc.player.getInventory().getSelectedSlot();
+            int prevCurrentItem = Compat.selectedSlot(mc.player.getInventory());
 
             mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot, nearestSlot, ClickType.SWAP, mc.player);
 
@@ -114,7 +116,7 @@ public class AutoSwap extends Module {
     /** Hotbar key for the item's slot + the swap-hands key, then the old slot's key. */
     private void swapWithKeys(int slot) {
         if (slot < 0 || !KeyPresser.canPress() || KeyPresser.isBusy()) return;
-        int prevSlot = mc.player.getInventory().getSelectedSlot();
+        int prevSlot = Compat.selectedSlot(mc.player.getInventory());
         int hotbarSlot;
         if (slot >= 36 && slot <= 44) {
             hotbarSlot = slot - 36;

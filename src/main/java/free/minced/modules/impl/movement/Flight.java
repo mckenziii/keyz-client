@@ -1,5 +1,7 @@
 package free.minced.modules.impl.movement;
 
+import free.minced.compat.FallDistance;
+
 
 import free.minced.Minced;
 import free.minced.events.Event;
@@ -55,7 +57,7 @@ public class Flight extends Module {
                     disabled = false;
                     mc.player.jumpFromGround();
                 } else {
-                    disabled = !mc.player.onGround() && mc.player.fallDistance > 0.1f && !isDisabled;
+                    disabled = !mc.player.onGround() && FallDistance.of(mc.player) > 0.1f && !isDisabled;
                 }
 
 
@@ -90,7 +92,7 @@ public class Flight extends Module {
             if (mode.is("MatrixElytra")) {
                 int elytra = InventoryHandler.getElytra();
                 if (elytra == -1) return;
-                if (!mc.player.onGround() && mc.player.fallDistance > 0.25f && isDisabled) {
+                if (!mc.player.onGround() && FallDistance.of(mc.player) > 0.25f && isDisabled) {
                     float f3 = Yspeed.getValue().floatValue();
                     if (stayOffGround.isEnabled() && !PlayerHandler.checkGround(0.25f) && lastStartFalling > 1) {
                         IHolder.mc.player.setDeltaMovement(IHolder.mc.player.getDeltaMovement().x, IHolder.mc.player.getDeltaMovement().y + 0.42f, IHolder.mc.player.getDeltaMovement().z);

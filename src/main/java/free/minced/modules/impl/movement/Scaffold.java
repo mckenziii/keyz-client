@@ -1,5 +1,7 @@
 package free.minced.modules.impl.movement;
 
+import free.minced.compat.Compat;
+
 import free.minced.events.Event;
 import free.minced.events.impl.player.TickEvent;
 import free.minced.modules.Module;
@@ -103,7 +105,7 @@ public class Scaffold extends Module {
             return;
 
         if (currentblock == null) return;
-        int prevItemSwap = mc.player.getInventory().getSelectedSlot();
+        int prevItemSwap = Compat.selectedSlot(mc.player.getInventory());
 
         int prevItem = prePlace(true);
 
@@ -129,7 +131,7 @@ public class Scaffold extends Module {
 
 
             if (silent.isEnabled()) {
-                mc.player.getInventory().setSelectedSlot(prevItemSwap);
+                Compat.setSelectedSlot(mc.player.getInventory(), prevItemSwap);
             }
         }
 
@@ -219,9 +221,9 @@ public class Scaffold extends Module {
             return -2;
 
         if (mc.player.getMainHandItem().getItem() instanceof BlockItem bi && !bi.getBlock().defaultBlockState().canBeReplaced())
-            return mc.player.getInventory().getSelectedSlot();
+            return Compat.selectedSlot(mc.player.getInventory());
 
-        int prevSlot = mc.player.getInventory().getSelectedSlot();
+        int prevSlot = Compat.selectedSlot(mc.player.getInventory());
 
         SearchInvResult hotbarResult = findInHotBar(i -> i.getItem() instanceof BlockItem bi && !bi.getBlock().defaultBlockState().canBeReplaced());
 
@@ -255,7 +257,7 @@ public class Scaffold extends Module {
         public boolean isHolding() {
             if (mc.player == null) return false;
 
-            return mc.player.getInventory().getSelectedSlot() == slot;
+            return Compat.selectedSlot(mc.player.getInventory()) == slot;
         }
 
         public boolean isInHotBar() {

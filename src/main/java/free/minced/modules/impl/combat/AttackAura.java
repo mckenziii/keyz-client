@@ -1,5 +1,9 @@
 package free.minced.modules.impl.combat;
 
+import free.minced.compat.FallDistance;
+
+import free.minced.compat.Compat;
+
 
 import free.minced.events.impl.mobility.ElytraFixEvent;
 import free.minced.events.impl.player.EventSync;
@@ -463,7 +467,7 @@ public class AttackAura extends Module {
 
         if (!mc.options.keyJump.isDown() && PlayerHandler.isAboveWater()) return true;
 
-        if (!shouldCancelCrit()) return !mc.player.onGround() && mc.player.fallDistance > 0.0f;
+        if (!shouldCancelCrit()) return !mc.player.onGround() && FallDistance.of(mc.player) > 0.0f;
 
 
         return true;
@@ -497,13 +501,13 @@ public class AttackAura extends Module {
                 axeHotbar = bestEmptySlotH;
             }
             int hotbarSlot = axeHotbar;
-            int prevSlot = mc.player.getInventory().getSelectedSlot();
+            int prevSlot = Compat.selectedSlot(mc.player.getInventory());
             Entity shieldTarget = target;
             // press the axe's hotbar key; once the game has switched to it, hit and press the old slot's key
             KeyPresser.sequence(
                     () -> KeyPresser.selectHotbar(hotbarSlot),
                     () -> {
-                        if (shieldTarget.isAlive() && mc.player.getInventory().getSelectedSlot() == hotbarSlot) {
+                        if (shieldTarget.isAlive() && Compat.selectedSlot(mc.player.getInventory()) == hotbarSlot) {
                             mc.gameMode.attack(mc.player, shieldTarget);
                             mc.player.swing(InteractionHand.MAIN_HAND);
                         }
@@ -519,12 +523,12 @@ public class AttackAura extends Module {
             IHolder.sendPacket(new ServerboundSetCarriedItemPacket(bestEmptySlotH));
             mc.gameMode.attack(mc.player, target);
             mc.player.swing(InteractionHand.MAIN_HAND);
-            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
         } else {
             IHolder.sendPacket(new ServerboundSetCarriedItemPacket(axe));
             mc.gameMode.attack(mc.player, target);
             mc.player.swing(InteractionHand.MAIN_HAND);
-            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
         }
         cpsLimit = 10;
 

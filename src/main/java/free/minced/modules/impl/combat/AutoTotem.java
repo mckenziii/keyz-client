@@ -1,5 +1,9 @@
 package free.minced.modules.impl.combat;
 
+import free.minced.compat.FallDistance;
+
+import free.minced.compat.Compat;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import free.minced.events.Event;
 import free.minced.events.impl.player.UpdatePlayerEvent;
@@ -134,7 +138,7 @@ public class AutoTotem extends Module {
                 return true;
             }
 
-            if (mode.get("Fall").isEnabled() && mc.player.fallDistance >= 30) {
+            if (mode.get("Fall").isEnabled() && FallDistance.of(mc.player) >= 30) {
                 return true;
             }
         }
@@ -192,7 +196,7 @@ public class AutoTotem extends Module {
         keySwapWait = 10;
         if (slot >= 36 && slot <= 44) {
             int hotbarSlot = slot - 36;
-            int prevSlot = mc.player.getInventory().getSelectedSlot();
+            int prevSlot = Compat.selectedSlot(mc.player.getInventory());
             // F one tick after the hotbar key, once the server knows the new slot (see AutoSwap)
             KeyPresser.sequence(
                     () -> KeyPresser.selectHotbar(hotbarSlot),

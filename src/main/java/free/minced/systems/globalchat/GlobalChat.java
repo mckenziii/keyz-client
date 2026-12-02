@@ -302,7 +302,7 @@ public final class GlobalChat implements IHolder {
         Component nameText = Component.literal(name).withStyle(nameColor(name));
         if (!from.isEmpty()) {
             String hover = client + " on " + from;
-            nameText = nameText.copy().withStyle(style -> style.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.literal(hover))));
+            nameText = nameText.copy().withStyle(style -> style.withHoverEvent(Compat.showText(Component.literal(hover))));
         }
         ChatHandler.show(line.copy().append(nameText).append(Component.literal(" » ").withStyle(ChatFormatting.DARK_GRAY)).append(Component.literal(text).withStyle(ChatFormatting.WHITE)));
     }

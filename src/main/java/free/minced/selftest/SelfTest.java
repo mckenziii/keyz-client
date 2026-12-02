@@ -1,5 +1,9 @@
 package free.minced.selftest;
 
+import free.minced.compat.FallDistance;
+
+import free.minced.compat.Effects;
+
 import free.minced.compat.Compat;
 
 import free.minced.Minced;
@@ -198,8 +202,15 @@ public final class SelfTest implements IHolder {
         // flat stone platform with open air above, so terrain (trees, slopes, grass) can't get between you and a target
         command("fill " + atBlock(-6, -1, -6) + " " + atBlock(6, -1, 6) + " minecraft:stone");
         command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
+        // game rules got snake_case names in 1.21.11
+        //? if >=1.21.11 {
         command("gamerule advance_time false");
         command("gamerule spawn_mobs false");
+        //?} else {
+        /*command("gamerule doDaylightCycle false");
+        command("gamerule doMobSpawning false");
+        *///?}
+        command("kill @e[type=!player]"); // anything that spawned before mob spawning was switched off
         command("time set day");
         command("item replace entity @p hotbar.0 with diamond_sword");
         command("summon husk " + at(3, 0, 0) + " {NoAI:1b,PersistenceRequired:1b}");
@@ -323,7 +334,7 @@ public final class SelfTest implements IHolder {
         steps.add(waitTicks(5));
         steps.add(once(module::enable));
         steps.add(expect("AutoTotem: low health -> totem to offhand via hotbar key + F", 60,
-                () -> mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING) && mc.player.getInventory().getSelectedSlot() == 0));
+                () -> mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING) && Compat.selectedSlot(mc.player.getInventory()) == 0));
         steps.add(once(() -> {
             module.disable();
             command("effect give @p instant_health 1 10");
@@ -335,7 +346,7 @@ public final class SelfTest implements IHolder {
         prepare("item replace entity @p hotbar.6 with shield");
         steps.add(once(() -> module.swapItem(36 + 6)));
         steps.add(expect("AutoSwap (Keys): shield to offhand via hotbar key + F", 60,
-                () -> mc.player.getOffhandItem().is(Items.SHIELD) && mc.player.getInventory().getSelectedSlot() == 0));
+                () -> mc.player.getOffhandItem().is(Items.SHIELD) && Compat.selectedSlot(mc.player.getInventory()) == 0));
     }
 
     private static void autoPotionTest() {
@@ -343,7 +354,7 @@ public final class SelfTest implements IHolder {
         prepare("item replace entity @p hotbar.4 with splash_potion[potion_contents={potion:\"minecraft:strength\"}]");
         steps.add(once(module::enable));
         steps.add(expect("AutoPotion: strength potion thrown via hotbar key + use", 100,
-                () -> mc.player.hasEffect(MobEffects.STRENGTH) && mc.player.getInventory().getSelectedSlot() == 0,
+                () -> mc.player.hasEffect(Effects.STRENGTH) && Compat.selectedSlot(mc.player.getInventory()) == 0,
                 () -> "enabled=" + module.isEnabled() + " shouldThrow=" + callPrivate(module, "shouldThrow")
                         + " onGround=" + mc.player.onGround() + " slot4=" + mc.player.getInventory().getItem(4).getItem()));
         steps.add(once(() -> {
@@ -360,7 +371,7 @@ public final class SelfTest implements IHolder {
             mc.options.keyPickItem.setDown(true);
         }));
         steps.add(expect("MiddleClick: pearl thrown via hotbar key + use", 60,
-                () -> mc.player.getInventory().getItem(5).getCount() < 16 && mc.player.getInventory().getSelectedSlot() == 0));
+                () -> mc.player.getInventory().getItem(5).getCount() < 16 && Compat.selectedSlot(mc.player.getInventory()) == 0));
         steps.add(once(() -> {
             mc.options.keyPickItem.setDown(false);
             module.disable();
@@ -420,12 +431,12 @@ public final class SelfTest implements IHolder {
             lookAtHusk();
             if (jump) {
                 LOG.info(String.format(java.util.Locale.ROOT, "[SelfTest] trace onGround=%s fall=%.3f vy=%.3f jumpHeld=%s autoCrit=%s target=%s cooldown=%.2f",
-                        mc.player.onGround(), mc.player.fallDistance, mc.player.getDeltaMovement().y, mc.options.keyJump.isDown(),
+                        mc.player.onGround(), FallDistance.of(mc.player), mc.player.getDeltaMovement().y, mc.options.keyJump.isDown(),
                         callPrivate(module, "autoCrit"), mc.crosshairPickEntity != null, mc.player.getAttackStrengthScale(0.5f)));
             }
             return husksHurt();
         }, () -> "targetedEntity=" + mc.crosshairPickEntity + " autoCrit=" + callPrivate(module, "autoCrit")
-                + " fallDistance=" + mc.player.fallDistance + " " + crosshairDetails() + " " + combatDetails()));
+                + " fallDistance=" + FallDistance.of(mc.player) + " " + crosshairDetails() + " " + combatDetails()));
         steps.add(once(() -> {
             module.disable();
             mc.options.keyJump.setDown(false);
@@ -536,7 +547,7 @@ public final class SelfTest implements IHolder {
         command("item replace entity @p hotbar.2 with end_crystal 64");
         command("item replace entity @p hotbar.3 with respawn_anchor 64");
         command("item replace entity @p hotbar.4 with glowstone 64");
-        mc.player.getInventory().setSelectedSlot(0);
+        Compat.setSelectedSlot(mc.player.getInventory(), 0);
     }
 
     /** Sets a Respect-style setting of a ported crystal module by its display name. */
@@ -659,7 +670,7 @@ public final class SelfTest implements IHolder {
                 BlockPos floor = BlockPos.containing(home.x, home.y - 1, home.z + 2);
                 if (t == 0) {
                     errorsBefore = errors.size();
-                    mc.player.getInventory().setSelectedSlot(2); // end crystals
+                    Compat.setSelectedSlot(mc.player.getInventory(), 2); // end crystals
                     crystalsBefore = countItem(net.minecraft.world.item.Items.END_CRYSTAL);
                     lookAtPoint(new Vec3(floor.getX() + 0.5, floor.getY() + 1.0, floor.getZ() + 0.5));
                     module.enable();
@@ -688,7 +699,7 @@ public final class SelfTest implements IHolder {
             resetPlayer();
             command("item replace entity @p weapon.offhand with air");
             command("item replace entity @p hotbar.6 with totem_of_undying");
-            mc.player.getInventory().setSelectedSlot(0);
+            Compat.setSelectedSlot(mc.player.getInventory(), 0);
         }));
         steps.add(waitTicks(10));
         steps.add(new Step() {
@@ -720,7 +731,7 @@ public final class SelfTest implements IHolder {
             command("item replace entity @p weapon.offhand with air");
             command("item replace entity @p hotbar.6 with air");
             command("item replace entity @p inventory.12 with totem_of_undying");
-            mc.player.getInventory().setSelectedSlot(0);
+            Compat.setSelectedSlot(mc.player.getInventory(), 0);
         }));
         steps.add(waitTicks(10));
         steps.add(new Step() {
@@ -1338,7 +1349,10 @@ public final class SelfTest implements IHolder {
             net.minecraft.server.level.ServerLevel world = server.overworld();
             net.minecraft.server.level.ServerPlayer fake = free.minced.platform.Platform.fakePlayer(world,
                     new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(DUMMY_NAME.getBytes(StandardCharsets.UTF_8)), DUMMY_NAME));
+            //? if >=1.21.5 {
             fake.snapTo(x, y, z, 180, 0);
+            //?} else
+            /*fake.moveTo(x, y, z, 180, 0);*/
             fake.setYHeadRot(180); // head faces the same way (north, toward home), like a real player looking there
             fake.setYBodyRot(180);
             if (world.getEntity(fake.getUUID()) == null) {
@@ -1387,7 +1401,7 @@ public final class SelfTest implements IHolder {
             command("effect give @p instant_health 1 10");
             command("item replace entity @p hotbar.0 with diamond_sword");
             if (setupCommand != null) command(setupCommand);
-            mc.player.getInventory().setSelectedSlot(0);
+            Compat.setSelectedSlot(mc.player.getInventory(), 0);
         }));
         steps.add(waitTicks(30));
     }
@@ -1505,7 +1519,7 @@ public final class SelfTest implements IHolder {
                 }
                 if (++t < timeoutTicks) return false;
                 Item offhand = mc.player.getOffhandItem().getItem();
-                report.add("FAIL  " + name + "  (offhand=" + offhand + ", selected slot=" + mc.player.getInventory().getSelectedSlot()
+                report.add("FAIL  " + name + "  (offhand=" + offhand + ", selected slot=" + Compat.selectedSlot(mc.player.getInventory())
                         + ", screen=" + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName())
                         + ", keyPresserBusy=" + free.minced.primary.game.KeyPresser.isBusy() + " " + details.get() + ")");
                 return true;

@@ -1,5 +1,7 @@
 package free.minced.modules.impl.misc;
 
+import free.minced.compat.Compat;
+
 import lombok.Getter;
 import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
@@ -24,7 +26,7 @@ public class ItemsFix extends Module {
                     // the server is on packet.slot() now; record that first, or the correction below is dropped as
                     // a duplicate and the server stays on a different slot than the one you see
                     SharedClass.serverSideSlot = packet.slot();
-                    IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+                    IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
                 }
             }
         }

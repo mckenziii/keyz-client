@@ -1,6 +1,8 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.crystal.util;
 
+import free.minced.compat.FallDistance;
+
 import java.util.Objects;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
@@ -213,7 +215,7 @@ public final class WorldUtils {
 
    public static boolean isCrit(Player player, Entity target) {
       return player.getAttackStrengthScale(0.5F) > 0.9F
-         && player.fallDistance > 0.0
+         && FallDistance.of(player) > 0.0
          && !player.onGround()
          && !player.onClimbable()
          && !player.isUnderWater()

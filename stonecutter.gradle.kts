@@ -12,6 +12,10 @@ stonecutter parameters {
     constants["bsefndr"] = current.version == "1.21.11"
 
     replacements {
+        // GlStateManager moved to blaze3d.opengl in 1.21.5
+        string(current.parsed >= "1.21.5") {
+            replace("blaze3d.platform.GlStateManager", "blaze3d.opengl.GlStateManager")
+        }
         // Mojang renamed ResourceLocation to Identifier in 1.21.11
         string(current.parsed >= "1.21.11") {
             replace("ResourceLocation", "Identifier")

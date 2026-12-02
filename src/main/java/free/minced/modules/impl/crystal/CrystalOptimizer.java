@@ -1,6 +1,8 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.modules.impl.crystal;
 
+import free.minced.compat.Effects;
+
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
@@ -53,7 +55,7 @@ public final class CrystalOptimizer extends CrystalModule implements PacketSendL
                         && CrystalOptimizer.this.mc.hitResult instanceof EntityHitResult hit
                         && hit.getEntity() instanceof EndCrystal) {
                         MobEffectInstance weakness = CrystalOptimizer.this.mc.player.getEffect(MobEffects.WEAKNESS);
-                        MobEffectInstance strength = CrystalOptimizer.this.mc.player.getEffect(MobEffects.STRENGTH);
+                        MobEffectInstance strength = CrystalOptimizer.this.mc.player.getEffect(Effects.STRENGTH);
                         if (weakness != null
                            && (strength == null || strength.getAmplifier() <= weakness.getAmplifier())
                            && !WorldUtils.isTool(CrystalOptimizer.this.mc.player.getMainHandItem())) {

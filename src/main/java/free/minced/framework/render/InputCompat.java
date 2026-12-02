@@ -5,7 +5,7 @@ import free.minced.primary.IHolder;
 import net.minecraft.world.phys.Vec2;
 
 /**
- * Player movement input. Since 1.21.5 the input is one vector: x = sideways (left positive),
+ * Player movement input. Since 1.21.5 the input is one vector (before, two fields): x = sideways (left positive),
  * y = forward. "X"/"Sideways" and "Y"/"Forward" are the same values under the names callers use.
  */
 public final class InputCompat implements IHolder {
@@ -13,12 +13,21 @@ public final class InputCompat implements IHolder {
     }
 
     private static Vec2 get() {
-        return mc.player == null || mc.player.input == null ? Vec2.ZERO : mc.player.input.getMoveVector();
+        if (mc.player == null || mc.player.input == null) return Vec2.ZERO;
+        //? if >=1.21.5 {
+        return mc.player.input.getMoveVector();
+        //?} else
+        /*return new Vec2(mc.player.input.leftImpulse, mc.player.input.forwardImpulse);*/
     }
 
     private static void set(float x, float y) {
         if (mc.player == null || mc.player.input == null) return;
+        //? if >=1.21.5 {
         ((IInput) mc.player.input).setMovementVector(new Vec2(x, y));
+        //?} else {
+        /*mc.player.input.leftImpulse = x;
+        mc.player.input.forwardImpulse = y;
+        *///?}
     }
 
     public static float getMovementForward() {

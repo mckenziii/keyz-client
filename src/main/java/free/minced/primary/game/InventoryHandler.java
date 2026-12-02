@@ -1,5 +1,7 @@
 package free.minced.primary.game;
 
+import free.minced.compat.Compat;
+
 
 import lombok.experimental.UtilityClass;
 import net.minecraft.core.BlockPos;
@@ -23,7 +25,7 @@ public class InventoryHandler implements IHolder {
     private static int cachedSlot = -1;
 
     public static void saveSlot() {
-        cachedSlot = mc.player.getInventory().getSelectedSlot();
+        cachedSlot = Compat.selectedSlot(mc.player.getInventory());
     }
 
     public static void returnSlot() {
@@ -55,7 +57,7 @@ public class InventoryHandler implements IHolder {
         int startSlot = hotBar ? 0 : 9;
         int endSlot = hotBar ? 9 : 36;
         for (int i = startSlot; i < endSlot; ++i) {
-            if (!mc.player.getInventory().getItem(i).isEmpty() || mc.player.getInventory().getSelectedSlot() == i) continue;
+            if (!mc.player.getInventory().getItem(i).isEmpty() || Compat.selectedSlot(mc.player.getInventory()) == i) continue;
             return i;
         }
         return -1;
@@ -65,7 +67,7 @@ public class InventoryHandler implements IHolder {
         int startSlot = hotBar ? 0 : 9;
         int endSlot = hotBar ? 9 : 36;
         for (int i = startSlot; i < endSlot; ++i) {
-            if (mc.player.getInventory().getItem(i).is(Items.ELYTRA) || mc.player.getInventory().getSelectedSlot() == i) continue;
+            if (mc.player.getInventory().getItem(i).is(Items.ELYTRA) || Compat.selectedSlot(mc.player.getInventory()) == i) continue;
             return i;
         }
         return -1;
@@ -129,9 +131,9 @@ public class InventoryHandler implements IHolder {
     }
     public static void switchTo(int slot) {
         if (mc.player == null || mc.getConnection() == null) return;
-        if (mc.player.getInventory().getSelectedSlot() == slot && SharedClass.serverSideSlot == slot)
+        if (Compat.selectedSlot(mc.player.getInventory()) == slot && SharedClass.serverSideSlot == slot)
             return;
-        mc.player.getInventory().setSelectedSlot(slot);
+        Compat.setSelectedSlot(mc.player.getInventory(), slot);
         //((IInteractionManager)mc.interactionManager).syncSlot();
     }
 

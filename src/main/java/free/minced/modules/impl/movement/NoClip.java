@@ -1,5 +1,7 @@
 package free.minced.modules.impl.movement;
 
+import free.minced.compat.Compat;
+
 import free.minced.events.Event;
 import free.minced.events.impl.mobility.EventBreakBlock;
 import free.minced.events.impl.mobility.EventCollision;
@@ -67,7 +69,7 @@ public class NoClip extends Module {
                 int best_tool = getTool(blockToBreak);
                 if (best_tool == -1) return;
 
-                int prevItem = mc.player.getInventory().getSelectedSlot();
+                int prevItem = Compat.selectedSlot(mc.player.getInventory());
 
 
                 InventoryHandler.switchTo(best_tool);

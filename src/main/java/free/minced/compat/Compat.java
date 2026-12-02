@@ -170,6 +170,41 @@ public final class Compat {
         /*return InputConstants.isKeyDown(window(), key);*/
     }
 
+    // ---------------------------------------------------------------- inventory
+
+    /** The selected hotbar slot (a public field before 1.21.5). */
+    public static int selectedSlot(net.minecraft.world.entity.player.Inventory inventory) {
+        //? if >=1.21.5 {
+        return inventory.getSelectedSlot();
+        //?} else
+        /*return inventory.selected;*/
+    }
+
+    public static void setSelectedSlot(net.minecraft.world.entity.player.Inventory inventory, int slot) {
+        //? if >=1.21.5 {
+        inventory.setSelectedSlot(slot);
+        //?} else
+        /*inventory.selected = slot;*/
+    }
+
+    // ---------------------------------------------------------------- textures and text
+
+    /** A texture made from an image (named for debugging from 1.21.5). */
+    public static net.minecraft.client.renderer.texture.DynamicTexture dynamicTexture(String name, com.mojang.blaze3d.platform.NativeImage image) {
+        //? if >=1.21.5 {
+        return new net.minecraft.client.renderer.texture.DynamicTexture(() -> name, image);
+        //?} else
+        /*return new net.minecraft.client.renderer.texture.DynamicTexture(image);*/
+    }
+
+    /** A hover event showing text (HoverEvent became a set of records in 1.21.5). */
+    public static net.minecraft.network.chat.HoverEvent showText(net.minecraft.network.chat.Component text) {
+        //? if >=1.21.5 {
+        return new net.minecraft.network.chat.HoverEvent.ShowText(text);
+        //?} else
+        /*return new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, text);*/
+    }
+
     // ---------------------------------------------------------------- game
 
     /** The running Minecraft version's name, e.g. "1.21.5". */

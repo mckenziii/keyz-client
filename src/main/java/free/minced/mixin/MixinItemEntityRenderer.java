@@ -48,19 +48,27 @@ public abstract class MixinItemEntityRenderer {
         ci.cancel();
         //? if >=1.21.6 {
         AABB box = state.item.getModelBoundingBox();
-        //?} else {
+        //?} else if >=1.21.5 {
         /*AABB.Builder bounds = new AABB.Builder();
         state.item.visitExtents(bounds::include);
         AABB box = bounds.build();
         *///?}
         matrices.pushPose();
+        //? if >=1.21.5 {
         matrices.translate(0.0F, (float) box.maxZ, 0.0F); // the model's z extent becomes height once laid flat
+        //?} else {
+        /*// no model bounds before 1.21.5: half a block model's depth, or an item sprite's 1/16, at the ground scale
+        float depth = state.item.isGui3d() ? 0.5F : 0.0625F;
+        matrices.translate(0.0F, depth * state.item.transform().scale.z() / 2.0F, 0.0F);
+        *///?}
         matrices.mulPose(Axis.YP.rotation(state.bobOffset));
         matrices.mulPose(Axis.XP.rotationDegrees(90.0F));
         //? if >=1.21.9 {
         ItemEntityRenderer.submitMultipleFromCount(matrices, queue, state.lightCoords, state, this.random, box);
-        //?} else
-        /*ItemEntityRenderer.renderMultipleFromCount(matrices, queue, light, state, this.random, box);*/
+        //?} else if >=1.21.5 {
+        /*ItemEntityRenderer.renderMultipleFromCount(matrices, queue, light, state, this.random, box);
+        *///?} else
+        /*ItemEntityRenderer.renderMultipleFromCount(matrices, queue, light, state, this.random);*/
         matrices.popPose();
     }
 }

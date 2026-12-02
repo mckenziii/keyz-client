@@ -1,5 +1,9 @@
 package free.minced.primary.game;
 
+import free.minced.compat.Effects;
+
+import free.minced.compat.Compat;
+
 
 import free.minced.framework.render.InputCompat;
 import free.minced.primary.IHolder;
@@ -124,8 +128,8 @@ public class MobilityHandler implements IHolder {
 
     public static double getJumpSpeed() {
         double jumpSpeed = 0.3999999463558197;
-        if (mc.player.hasEffect(MobEffects.JUMP_BOOST)) {
-            double amplifier = mc.player.getEffect(MobEffects.JUMP_BOOST).getAmplifier();
+        if (mc.player.hasEffect(Effects.JUMP_BOOST)) {
+            double amplifier = mc.player.getEffect(Effects.JUMP_BOOST).getAmplifier();
             jumpSpeed += (amplifier + 1) * 0.1;
         }
         return jumpSpeed;

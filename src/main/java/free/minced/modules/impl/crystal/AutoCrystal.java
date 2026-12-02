@@ -1,6 +1,10 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.modules.impl.crystal;
 
+import free.minced.compat.Effects;
+
+import free.minced.compat.Compat;
+
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import net.minecraft.core.Direction;
@@ -188,7 +192,7 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
                               return;
                            }
 
-                           int previousSlot = this.mc.player.getInventory().getSelectedSlot();
+                           int previousSlot = Compat.selectedSlot(this.mc.player.getInventory());
                            if ((entity instanceof EndCrystal || entity instanceof Slime) && this.antiWeakness.getValue() && this.cantBreakCrystal()) {
                               InventoryUtils.selectSword();
                            }
@@ -224,7 +228,7 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
    private boolean cantBreakCrystal() {
       assert this.mc.player != null;
       MobEffectInstance weakness = this.mc.player.getEffect(MobEffects.WEAKNESS);
-      MobEffectInstance strength = this.mc.player.getEffect(MobEffects.STRENGTH);
+      MobEffectInstance strength = this.mc.player.getEffect(Effects.STRENGTH);
       return weakness != null && (strength == null || strength.getAmplifier() <= weakness.getAmplifier()) && !WorldUtils.isTool(this.mc.player.getMainHandItem());
    }
 

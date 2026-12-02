@@ -1,6 +1,8 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.crystal.util;
 
+import free.minced.compat.Compat;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -21,7 +23,7 @@ import free.minced.mixin.accesors.IInteractionManager;
 
 public final class InventoryUtils {
    public static void setInvSlot(int slot) {
-      CrystalPvP.mc.player.getInventory().setSelectedSlot(slot);
+      Compat.setSelectedSlot(CrystalPvP.mc.player.getInventory(), slot);
       ((IInteractionManager)CrystalPvP.mc.gameMode).syncSlot();
    }
 
@@ -31,7 +33,7 @@ public final class InventoryUtils {
       for (int i = 0; i < 9; i++) {
          ItemStack itemStack = inv.getItem(i);
          if (item.test(itemStack.getItem())) {
-            inv.setSelectedSlot(i);
+            Compat.setSelectedSlot(inv, i);
             return true;
          }
       }
@@ -145,7 +147,7 @@ public final class InventoryUtils {
    public static boolean selectAxe() {
       int itemIndex = getAxeSlot();
       if (itemIndex != -1) {
-         CrystalPvP.mc.player.getInventory().setSelectedSlot(itemIndex);
+         Compat.setSelectedSlot(CrystalPvP.mc.player.getInventory(), itemIndex);
          return true;
       } else {
          return false;

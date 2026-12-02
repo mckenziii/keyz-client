@@ -1,5 +1,7 @@
 package free.minced.modules.impl.misc;
 
+import free.minced.compat.Compat;
+
 import free.minced.events.Event;
 import free.minced.events.impl.player.UpdatePlayerEvent;
 import free.minced.modules.Module;
@@ -23,17 +25,17 @@ public class AutoTool extends Module {
             }
 
             if (mc.gameMode.isDestroying() && previousSlot == -1) {
-                previousSlot = mc.player.getInventory().getSelectedSlot();
+                previousSlot = Compat.selectedSlot(mc.player.getInventory());
             }
 
             if (mc.gameMode.isDestroying()) {
                 int toolSlot = findOptimalTool();
                 if (toolSlot != -1) {
-                    mc.player.getInventory().setSelectedSlot(toolSlot);
+                    Compat.setSelectedSlot(mc.player.getInventory(), toolSlot);
                 }
             } else {
                 if (previousSlot != -1) {
-                    mc.player.getInventory().setSelectedSlot(previousSlot);
+                    Compat.setSelectedSlot(mc.player.getInventory(), previousSlot);
                     previousSlot = -1;
                 }
             }

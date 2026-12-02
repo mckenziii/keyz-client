@@ -88,8 +88,6 @@ public class Minced {
 			}
 			initTime = System.currentTimeMillis();
 
-			ShaderHandler.initShaders();
-
 			fileHandler.initDirectory();
 			moduleHandler.initModules();
 			// on by default; the config loaded below turns it off again if you switched it off

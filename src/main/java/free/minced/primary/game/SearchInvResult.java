@@ -1,5 +1,7 @@
 package free.minced.primary.game;
 
+import free.minced.compat.Compat;
+
 import org.jetbrains.annotations.NotNull;
 
 import static free.minced.primary.IHolder.mc;
@@ -21,7 +23,7 @@ public record SearchInvResult(int slot, boolean found, ItemStack stack) {
     public boolean isHolding() {
         if (mc.player == null) return false;
 
-        return mc.player.getInventory().getSelectedSlot() == slot;
+        return Compat.selectedSlot(mc.player.getInventory()) == slot;
     }
 
     public boolean isInHotBar() {

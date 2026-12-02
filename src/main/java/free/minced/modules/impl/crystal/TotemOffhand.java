@@ -1,6 +1,8 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.modules.impl.crystal;
 
+import free.minced.compat.Compat;
+
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import net.minecraft.core.BlockPos;
@@ -59,7 +61,7 @@ public final class TotemOffhand extends CrystalModule implements TickListener {
             }
 
             if (this.previousSlot == -1) {
-               this.previousSlot = this.mc.player.getInventory().getSelectedSlot();
+               this.previousSlot = Compat.selectedSlot(this.mc.player.getInventory());
             }
 
             if (InventoryUtils.selectItemFromHotbar(Items.TOTEM_OF_UNDYING)) {

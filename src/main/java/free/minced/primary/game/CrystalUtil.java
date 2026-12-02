@@ -1,5 +1,7 @@
 package free.minced.primary.game;
 
+import free.minced.compat.Effects;
+
 import free.minced.compat.Compat;
 
 import free.minced.Minced;
@@ -74,7 +76,7 @@ public final class CrystalUtil implements IHolder {
         damage = CombatRules.getDamageAfterAbsorb(entity, damage, mc.level.damageSources().explosion(null, null),
                 entity.getArmorValue(), (float) entity.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
 
-        MobEffectInstance resistance = entity.getEffect(MobEffects.RESISTANCE);
+        MobEffectInstance resistance = entity.getEffect(Effects.RESISTANCE);
         if (resistance != null) damage = Math.max(damage * (25 - (resistance.getAmplifier() + 1) * 5) / 25f, 0f);
 
         damage = CombatRules.getDamageAfterMagicAbsorb(damage, protection(entity));
@@ -229,7 +231,7 @@ public final class CrystalUtil implements IHolder {
     public static void select(int slot, boolean keys) {
         if (slot < 0 || slot > 8) return;
         if (keys) KeyPresser.selectHotbar(slot);
-        else mc.player.getInventory().setSelectedSlot(slot);
+        else Compat.setSelectedSlot(mc.player.getInventory(), slot);
     }
 
     /** Right-clicks a block face: through the use key (aimed at it) or directly. */

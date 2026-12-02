@@ -1,19 +1,26 @@
 package free.minced.framework.render;
 
+//? if >=1.21.5 {
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.renderer.RenderPipelines;
+//?} else {
+/*import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import net.minecraft.client.renderer.CoreShaders;
+*///?}
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexFormat;
 //? if >=1.21.11 {
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-//?} else {
+//?} else if >=1.21.5 {
 /*import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 *///?}
@@ -23,10 +30,13 @@ import net.minecraft.resources.Identifier;
  * Draws a finished vertex buffer with a render pipeline that matches its vertex format, draw mode,
  * and the state last requested through {@link RenderSystemCompat}. Pipelines and layers are cached.
  * Supported formats: POSITION_COLOR and POSITION_TEXTURE_COLOR (with the shader texture).
+ * Before 1.21.5 (no pipelines) it sets that state on RenderSystem, draws, and puts the defaults back.
  */
 public final class RendererCompat {
+    //? if >=1.21.5 {
     private static final Map<String, RenderPipeline> PIPELINES = new HashMap<>();
     private static final Map<String, RenderType> LAYERS = new HashMap<>();
+    //?}
 
     private RendererCompat() {
     }
@@ -44,8 +54,35 @@ public final class RendererCompat {
             buffer.close();
             return;
         }
+        //? if >=1.21.5 {
         layer(textured, params.mode(), texture).draw(buffer);
+        //?} else
+        /*drawWithState(buffer, textured, texture);*/
     }
+
+    //? if <1.21.5 {
+    /*private static void drawWithState(MeshData buffer, boolean textured, Identifier texture) {
+        RenderSystem.enableBlend();
+        if (RenderSystemCompat.additive) {
+            RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
+        } else {
+            RenderSystem.defaultBlendFunc();
+        }
+        if (RenderSystemCompat.depthTest) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(RenderSystemCompat.depthWrite);
+        if (RenderSystemCompat.cull) RenderSystem.enableCull(); else RenderSystem.disableCull();
+        RenderSystem.setShader(textured ? CoreShaders.POSITION_TEX_COLOR : CoreShaders.POSITION_COLOR);
+        if (textured) RenderSystem.setShaderTexture(0, texture);
+        BufferUploader.drawWithShader(buffer);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableCull();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+    }
+    *///?}
+
+    //? if >=1.21.5 {
 
     private static RenderType layer(boolean textured, VertexFormat.Mode mode, Identifier texture) {
         String pipelineKey = (textured ? "tex_" : "color_") + mode.name().toLowerCase(Locale.ROOT)
@@ -83,4 +120,5 @@ public final class RendererCompat {
                 .withBlend(RenderSystemCompat.additive ? BlendFunction.LIGHTNING : BlendFunction.TRANSLUCENT)
                 .build());
     }
+    //?}
 }

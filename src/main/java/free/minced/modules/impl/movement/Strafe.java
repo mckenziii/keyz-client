@@ -1,5 +1,9 @@
 package free.minced.modules.impl.movement;
 
+import free.minced.compat.FallDistance;
+
+import free.minced.compat.Effects;
+
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.mobility.EventMove;
@@ -131,7 +135,7 @@ public class Strafe extends Module {
     }
 
     public void onUpdate(UpdatePlayerEvent event) {
-        if ((mode.is("Elytra") && InventoryHandler.getElytra() != -1 && !mc.player.onGround() && mc.player.fallDistance > 0 && !disabled)
+        if ((mode.is("Elytra") && InventoryHandler.getElytra() != -1 && !mc.player.onGround() && FallDistance.of(mc.player) > 0 && !disabled)
                 && (!mc.level.getBlockCollisions(mc.player, mc.player.getBoundingBox().move(0.0, -1.1f, 0.0f)).iterator().hasNext() || force.isEnabled())) {
             disabler(InventoryHandler.getElytra());
         }
@@ -142,7 +146,7 @@ public class Strafe extends Module {
     public double calculateSpeed(EventMove move) {
         float speedAttributes = getAIMoveSpeed();
         final float frictionFactor = mc.level.getBlockState(new BlockPos.MutableBlockPos().set(mc.player.getX(), getBoundingBox().min(Direction.Axis.Y) - move.getY(), mc.player.getZ())).getBlock().getFriction() * 0.91F;
-        float n6 = mc.player.hasEffect(MobEffects.JUMP_BOOST) && mc.player.isUsingItem() ? 0.88f : (float) (oldSpeed > 0.32 && mc.player.isUsingItem() ? 0.88 : 0.91F);
+        float n6 = mc.player.hasEffect(Effects.JUMP_BOOST) && mc.player.isUsingItem() ? 0.88f : (float) (oldSpeed > 0.32 && mc.player.isUsingItem() ? 0.88 : 0.91F);
         if (mc.player.onGround())
             n6 = frictionFactor;
 

@@ -1,6 +1,8 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.modules.impl.crystal;
 
+import free.minced.compat.Compat;
+
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -80,7 +82,7 @@ public final class AutoInventoryTotem extends CrystalModule implements TickListe
 
          Inventory inventory = this.mc.player.getInventory();
          if (this.autoSwitch.getValue()) {
-            inventory.setSelectedSlot(this.totemSlot.getValueInt() - 1);
+            Compat.setSelectedSlot(inventory, this.totemSlot.getValueInt() - 1);
          }
 
          if (this.clock <= 0) {
@@ -104,7 +106,7 @@ public final class AutoInventoryTotem extends CrystalModule implements TickListe
                         .handleInventoryMouseClick(
                            ((InventoryMenu)((InventoryScreen)this.mc.screen).getMenu()).containerId,
                            slot,
-                           inventory.getSelectedSlot(),
+                           Compat.selectedSlot(inventory),
                            ClickType.SWAP,
                            this.mc.player
                         );

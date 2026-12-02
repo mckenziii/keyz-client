@@ -16,10 +16,13 @@ accessible	field	net/minecraft/world/entity/Entity	hasVisualFire	Z
 accessible	field	net/minecraft/network/protocol/game/ClientboundSystemChatPacket	content	Lnet/minecraft/network/chat/Component;
 accessible	field	net/minecraft/world/level/BaseSpawner	spawnDelay	I
 accessible	class	net/minecraft/client/gui/Gui$HeartType
+# Render pipelines (1.21.5+)
+#? if >=1.21.5 {
 accessible	method	net/minecraft/client/renderer/RenderPipelines	register	(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)Lcom/mojang/blaze3d/pipeline/RenderPipeline;
+#?}
 
-# Before 1.21.11 render types are made with RenderType.create + a CompositeState (RendererCompat, DrawHandler)
-#? if <1.21.11 {
+# 1.21.5-1.21.10: render types are made with RenderType.create + a CompositeState (RendererCompat, DrawHandler)
+#? if >=1.21.5 <1.21.11 {
 #accessible	method	net/minecraft/client/renderer/RenderType	create	(Ljava/lang/String;ILcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/client/renderer/RenderType$CompositeState;)Lnet/minecraft/client/renderer/RenderType$CompositeRenderType;
 #accessible	class	net/minecraft/client/renderer/RenderType$CompositeRenderType
 #accessible	method	net/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder	setTextureState	(Lnet/minecraft/client/renderer/RenderStateShard$EmptyTextureStateShard;)Lnet/minecraft/client/renderer/RenderType$CompositeState$CompositeStateBuilder;

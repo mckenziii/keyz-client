@@ -47,7 +47,7 @@ public final class KeyPresser implements IHolder {
         binding.setTimesPressed(binding.getTimesPressed() + 1);
         pressedKeys.add(key);
         if (free.minced.selftest.SelfTest.ACTIVE) {
-            org.apache.logging.log4j.LogManager.getLogger("KeYZ KeyPresser").info("press {} (selected slot {})", key.saveString(), mc.player == null ? -1 : mc.player.getInventory().getSelectedSlot());
+            org.apache.logging.log4j.LogManager.getLogger("KeYZ KeyPresser").info("press {} (selected slot {})", key.saveString(), mc.player == null ? -1 : Compat.selectedSlot(mc.player.getInventory()));
         }
     }
 
@@ -64,7 +64,7 @@ public final class KeyPresser implements IHolder {
     /** Presses the hotbar key for {@code slot} (0-8), unless that slot is already selected. */
     public static void selectHotbar(int slot) {
         if (mc.player == null || slot < 0 || slot > 8) return;
-        if (mc.player.getInventory().getSelectedSlot() == slot) return;
+        if (Compat.selectedSlot(mc.player.getInventory()) == slot) return;
         press(mc.options.keyHotbarSlots[slot]);
     }
 

@@ -161,7 +161,7 @@ class GlyphMap {
                     backingBuffer.put(abgr);
                 }
             }
-            DynamicTexture tex = new DynamicTexture(() -> "glyphmap", image);
+            DynamicTexture tex = free.minced.compat.Compat.dynamicTexture("glyphmap", image);
             if (free.minced.framework.render.RenderSystemCompat.isOnRenderThread()) {
                 Minecraft.getInstance().getTextureManager().register(i, tex);
             } else {

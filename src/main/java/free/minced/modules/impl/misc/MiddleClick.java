@@ -1,5 +1,7 @@
 package free.minced.modules.impl.misc;
 
+import free.minced.compat.Compat;
+
 
 
 import lombok.Getter;
@@ -36,7 +38,7 @@ public class MiddleClick extends Module {
     /** Pearl's hotbar key + use, then the old slot's key. From the main inventory it's moved to the hotbar and back. */
     private static void throwPearlWithKeys(MiddleClick module, int hotbarPearl) {
         if (KeyPresser.isBusy() || mc.player.isUsingItem()) return;
-        int prevSlot = mc.player.getInventory().getSelectedSlot();
+        int prevSlot = Compat.selectedSlot(mc.player.getInventory());
         if (hotbarPearl != -1) {
             KeyPresser.sequence(
                     () -> {
@@ -90,7 +92,7 @@ public class MiddleClick extends Module {
                     if (epSlot1 != -1) {
                         free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(epSlot1));
                         IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
-                        free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+                        free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
                     }
                 } else {
                     int bestEmptySlotH = InventoryHandler.findBestEmpySlot(true);
@@ -104,7 +106,7 @@ public class MiddleClick extends Module {
                         IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
 
                         // back to the slot you're holding (epSlot1 is always -1 here, which the server rejects)
-                        free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+                        free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
 
                         mc.gameMode.handleInventoryMouseClick(0, bestEmptySlotH + 36, 0, ClickType.PICKUP, mc.player);
                         mc.gameMode.handleInventoryMouseClick(0, epSlot, 0, ClickType.PICKUP, mc.player);

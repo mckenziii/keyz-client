@@ -418,18 +418,36 @@ public class DrawHandler implements IHolder {
     //?} else
     /*public static net.minecraft.client.renderer.RenderType linesThroughWalls() {*/
         if (linesThroughWalls == null) {
+            //? if >=1.21.5 {
             com.mojang.blaze3d.pipeline.RenderPipeline pipeline = net.minecraft.client.renderer.RenderPipelines.register(
                     com.mojang.blaze3d.pipeline.RenderPipeline.builder(net.minecraft.client.renderer.RenderPipelines.LINES_SNIPPET)
                             .withLocation(Identifier.fromNamespaceAndPath("minced", "pipeline/lines_through_walls"))
                             .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST)
                             .withDepthWrite(false)
                             .build());
+            //?}
             //? if >=1.21.11 {
             linesThroughWalls = net.minecraft.client.renderer.rendertype.RenderType.create("minced_lines_through_walls",
                     net.minecraft.client.renderer.rendertype.RenderSetup.builder(pipeline).createRenderSetup());
-            //?} else {
+            //?} else if >=1.21.5 {
             /*linesThroughWalls = net.minecraft.client.renderer.RenderType.create("minced_lines_through_walls", 1536, pipeline,
                     net.minecraft.client.renderer.RenderType.CompositeState.builder().createCompositeState(false));
+            *///?} else {
+            /*// before 1.21.5: vanilla's lines layer with the depth test switched off around it
+            net.minecraft.client.renderer.RenderType lines = net.minecraft.client.renderer.RenderType.lines();
+            linesThroughWalls = new net.minecraft.client.renderer.RenderType("minced_lines_through_walls",
+                    DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, 1536, false, false,
+                    () -> {
+                        lines.setupRenderState();
+                        RenderSystem.disableDepthTest();
+                        RenderSystem.depthMask(false);
+                    },
+                    () -> {
+                        RenderSystem.depthMask(true);
+                        RenderSystem.enableDepthTest();
+                        lines.clearRenderState();
+                    }) {
+            };
             *///?}
         }
         return linesThroughWalls;
@@ -599,7 +617,7 @@ public class DrawHandler implements IHolder {
         try {
             ByteBuffer data = BufferUtils.createByteBuffer(content.length).put(content);
             data.flip();
-            DynamicTexture tex = new DynamicTexture(() -> "texture", NativeImage.read(data));
+            DynamicTexture tex = Compat.dynamicTexture("texture", NativeImage.read(data));
             // register right away on the render thread, so the next draw doesn't load a missing texture under this id
             if (RenderSystem.isOnRenderThread()) mc.getTextureManager().register(i, tex);
             else mc.execute(() -> mc.getTextureManager().register(i, tex));

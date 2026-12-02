@@ -1,5 +1,7 @@
 package free.minced.modules.impl.combat;
 
+import free.minced.compat.FallDistance;
+
 
 import free.minced.events.impl.render.Render3DEvent;
 import free.minced.modules.impl.movement.Flight;
@@ -134,7 +136,7 @@ public class AutoAttack extends Module {
             return true;
 
         // jumping: wait for the way down, where the hit is a crit
-        return !mc.player.onGround() && mc.player.fallDistance > 0.0f;
+        return !mc.player.onGround() && FallDistance.of(mc.player) > 0.0f;
     }
 
     // ---------------------------------------------------------------- Auto Lock

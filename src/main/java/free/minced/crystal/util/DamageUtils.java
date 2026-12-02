@@ -1,6 +1,10 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.crystal.util;
 
+import free.minced.compat.FallDistance;
+
+import free.minced.compat.Effects;
+
 import java.util.function.BiFunction;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.core.BlockPos;
@@ -186,7 +190,7 @@ public class DamageUtils {
          itemDamage *= 0.2F + charge * charge * 0.8F;
          enchantDamage *= charge;
          if (charge > 0.9F
-            && attacker.fallDistance > 0.0
+            && FallDistance.of(attacker) > 0.0
             && !attacker.onGround()
             && !attacker.onClimbable()
             && !attacker.isInWater()
@@ -231,8 +235,8 @@ public class DamageUtils {
    }
 
    private static float fallDamageReductions(LivingEntity entity, int surface) {
-      int fallHeight = (int)(entity.getY() - surface + entity.fallDistance - 3.0);
-      MobEffectInstance jumpBoostInstance = entity.getEffect(MobEffects.JUMP_BOOST);
+      int fallHeight = (int)(entity.getY() - surface + FallDistance.of(entity) - 3.0);
+      MobEffectInstance jumpBoostInstance = entity.getEffect(Effects.JUMP_BOOST);
       if (jumpBoostInstance != null) {
          fallHeight -= jumpBoostInstance.getAmplifier() + 1;
       }
@@ -266,7 +270,7 @@ public class DamageUtils {
    }
 
    private static float resistanceReduction(LivingEntity player, float damage) {
-      MobEffectInstance resistance = player.getEffect(MobEffects.RESISTANCE);
+      MobEffectInstance resistance = player.getEffect(Effects.RESISTANCE);
       if (resistance != null) {
          int lvl = resistance.getAmplifier() + 1;
          damage *= 1.0F - lvl * 0.2F;

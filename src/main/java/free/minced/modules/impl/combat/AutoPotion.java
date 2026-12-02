@@ -1,5 +1,9 @@
 package free.minced.modules.impl.combat;
 
+import free.minced.compat.Effects;
+
+import free.minced.compat.Compat;
+
 
 import free.minced.events.Event;
 import free.minced.events.impl.player.EventAfterRotate;
@@ -50,8 +54,8 @@ public class AutoPotion extends Module {
                     Holder<MobEffect> id2 = null;
 
                     switch (id) {
-                        case 5 -> id2 = MobEffects.STRENGTH;
-                        case 1 -> id2 = MobEffects.SPEED;
+                        case 5 -> id2 = Effects.STRENGTH;
+                        case 1 -> id2 = Effects.SPEED;
                         case 12 -> id2 = MobEffects.FIRE_RESISTANCE;
                     }
 
@@ -74,7 +78,7 @@ public class AutoPotion extends Module {
     }
 
     private boolean canBuff() {
-        return (canBuff(MobEffects.STRENGTH, 5) || canBuff(MobEffects.SPEED, 1) || canBuff(MobEffects.FIRE_RESISTANCE, 12)) && mc.player.onGround() && timer.passed(1000);
+        return (canBuff(Effects.STRENGTH, 5) || canBuff(Effects.SPEED, 1) || canBuff(MobEffects.FIRE_RESISTANCE, 12)) && mc.player.onGround() && timer.passed(1000);
     }
 
 
@@ -97,11 +101,11 @@ public class AutoPotion extends Module {
 
             if (shouldThrow() && spoofed) {
 
-                handlePotion(MobEffects.STRENGTH, 5); // сила
-                handlePotion(MobEffects.SPEED, 1); // скорость
+                handlePotion(Effects.STRENGTH, 5); // сила
+                handlePotion(Effects.SPEED, 1); // скорость
                 handlePotion(MobEffects.FIRE_RESISTANCE, 12); // огнестойкость
 
-                IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+                IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
                 mc.player.setXRot(rotprev);
                 timer.reset();
                 spoofed = false;
@@ -115,12 +119,12 @@ public class AutoPotion extends Module {
         if (!KeyPresser.canPress() || KeyPresser.isBusy() || mc.player.isUsingItem() || !shouldThrow()) return;
 
         List<Integer> slots = new ArrayList<>();
-        addPotionSlot(slots, MobEffects.STRENGTH, 5);
-        addPotionSlot(slots, MobEffects.SPEED, 1);
+        addPotionSlot(slots, Effects.STRENGTH, 5);
+        addPotionSlot(slots, Effects.SPEED, 1);
         addPotionSlot(slots, MobEffects.FIRE_RESISTANCE, 12);
         if (slots.isEmpty()) return;
 
-        int prevSlot = mc.player.getInventory().getSelectedSlot();
+        int prevSlot = Compat.selectedSlot(mc.player.getInventory());
         List<Runnable> steps = new ArrayList<>();
         for (int slot : slots) {
             steps.add(() -> {

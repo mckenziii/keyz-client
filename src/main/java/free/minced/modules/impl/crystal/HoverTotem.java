@@ -1,6 +1,8 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.modules.impl.crystal;
 
+import free.minced.compat.Compat;
+
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -47,7 +49,7 @@ public final class HoverTotem extends CrystalModule implements TickListener {
       if (this.mc.screen instanceof InventoryScreen inv) {
          Slot hoveredSlot = ((IHandledScreen)inv).getFocusedSlot();
          if (this.autoSwitch.getValue()) {
-            this.mc.player.getInventory().setSelectedSlot(this.slot.getValueInt() - 1);
+            Compat.setSelectedSlot(this.mc.player.getInventory(), this.slot.getValueInt() - 1);
          }
 
          if (hoveredSlot != null) {

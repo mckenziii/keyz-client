@@ -1,5 +1,9 @@
 package free.minced.modules.impl.misc;
 
+import free.minced.compat.FallDistance;
+
+import free.minced.compat.Compat;
+
 
 import free.minced.events.impl.player.PacketEvent;
 import free.minced.events.impl.player.UpdatePlayerEvent;
@@ -87,7 +91,7 @@ public class ElytraUtils extends Module {
                 clickSlot(result.slot());
                 clickSlot(6);
                 clickSlot(result.slot());
-                if(silentStart.isEnabled() && mc.player.fallDistance > 0) {
+                if(silentStart.isEnabled() && FallDistance.of(mc.player) > 0) {
                     if (keyPresses.isEnabled() && KeyPresser.canPress()) tapJump();
                     // start the glide on our side too (as the game does), so the firework check sees you gliding
                     else if (mc.player.tryToStartFallFlying()) IHolder.sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
@@ -144,7 +148,7 @@ public class ElytraUtils extends Module {
                     IHolder.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
                 }
 
-                IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+                IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
 
                 mc.gameMode.handleInventoryMouseClick(0, bestEmptySlotH + 36, 0, ClickType.PICKUP, mc.player);
                 mc.gameMode.handleInventoryMouseClick(0, fireworkSlotI, 0, ClickType.PICKUP, mc.player);
@@ -157,7 +161,7 @@ public class ElytraUtils extends Module {
                 IHolder.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
             }
 
-            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
 
         }
 
@@ -165,7 +169,7 @@ public class ElytraUtils extends Module {
 
     /** Firework's hotbar key + use, then the old slot's key. From the main inventory it's moved to the hotbar and back. */
     private void useFireWorkWithKeys(int hotbarFirework, int inventoryFirework, int emptyHotbar) {
-        int prevSlot = mc.player.getInventory().getSelectedSlot();
+        int prevSlot = Compat.selectedSlot(mc.player.getInventory());
         if (hotbarFirework != -1) {
             KeyPresser.sequence(
                     () -> {

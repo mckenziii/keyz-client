@@ -1,5 +1,7 @@
 package free.minced.modules.impl.movement;
 
+import free.minced.compat.Compat;
+
 
 import free.minced.systems.setting.impl.NumberSetting;
 import net.minecraft.core.component.DataComponents;
@@ -79,11 +81,11 @@ public class NoSlowDown extends Module {
             if (mc.player.isUsingItem() && !mc.player.isHandsBusy() && !mc.player.isFallFlying()) {
                 if (mode.is("Grim")) {
                     if (mc.player.getUsedItemHand() == InteractionHand.OFF_HAND) {
-                        IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot() % 8 + 1));
+                        IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory()) % 8 + 1));
                         if (dobulepacket.isEnabled()) {
-                            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot() % 7 + 2));
+                            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory()) % 7 + 2));
                         }
-                        IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+                        IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
                     } else if ((mc.player.getTicksUsingItem() <= 3 || mc.player.tickCount % 2 == 0)) {
                         IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.OFF_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
                     }
