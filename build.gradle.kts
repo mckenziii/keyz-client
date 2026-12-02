@@ -15,7 +15,7 @@ val requiredJava: JavaVersion = when {
 }
 
 // BseFndr is bundled (Base Finding + Donut panels) where a BseFndr build for this version exists
-val bsefndr = mc == "1.21.11"
+val bsefndr = true // a BseFndr build exists for every version KeYZ supports (1.0.1+<mc> in libs/maven)
 
 repositories {
     maven {
@@ -38,8 +38,8 @@ dependencies {
     include(implementation("io.github.llamalad7:mixinextras-fabric:0.4.1")!!)
 
     if (bsefndr) {
-        modImplementation("dev.bsefndr:bsefndr:1.0.1")
-        include("dev.bsefndr:bsefndr:1.0.1")
+        modImplementation("dev.bsefndr:bsefndr:1.0.1+$mc")
+        include("dev.bsefndr:bsefndr:1.0.1+$mc")
     }
 
     // For prodClient: launch the built jar the way a launcher does

@@ -9,7 +9,7 @@ stonecutter active "1.21.11"
 // See https://stonecutter.kikugie.dev/wiki/config/params
 stonecutter parameters {
     // BseFndr (Base Finding + Donut panels) is bundled only where a BseFndr build exists
-    constants["bsefndr"] = current.version == "1.21.11"
+    constants["bsefndr"] = true
 
     replacements {
         // 1.21.2 renamed the server's "carried item" packet
