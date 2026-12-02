@@ -5,8 +5,6 @@ import free.minced.compat.Effects;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket.Handler;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -40,36 +38,29 @@ public final class CrystalOptimizer extends CrystalModule implements PacketSendL
 
    @Override
    public void onPacketSend(PacketSendListener.PacketSendEvent event) {
-      if (event.packet instanceof ServerboundInteractPacket interactPacket) {
-         interactPacket.dispatch(
-            new Handler() {
-               public void onInteraction(InteractionHand hand) {
-               }
+      // an attack on an entity (its own packet from 26.1, an interact packet's "attack" action before)
+      if (free.minced.compat.Compat.isAttackPacket(event.packet)) {
+         this.onAttack();
+      }
+   }
 
-               public void onInteraction(InteractionHand hand, Vec3 pos) {
-               }
-
-               public void onAttack() {
-                  if (CrystalOptimizer.this.mc.hitResult != null) {
-                     if (CrystalOptimizer.this.mc.hitResult.getType() == Type.ENTITY
-                        && CrystalOptimizer.this.mc.hitResult instanceof EntityHitResult hit
-                        && hit.getEntity() instanceof EndCrystal) {
-                        MobEffectInstance weakness = CrystalOptimizer.this.mc.player.getEffect(MobEffects.WEAKNESS);
-                        MobEffectInstance strength = CrystalOptimizer.this.mc.player.getEffect(Effects.STRENGTH);
-                        if (weakness != null
-                           && (strength == null || strength.getAmplifier() <= weakness.getAmplifier())
-                           && !WorldUtils.isTool(CrystalOptimizer.this.mc.player.getMainHandItem())) {
-                           return;
-                        }
-
-                        hit.getEntity().discard();
-                        hit.getEntity().setRemoved(RemovalReason.KILLED);
-                        hit.getEntity().onClientRemoval();
-                     }
-                  }
-               }
+   private void onAttack() {
+      if (CrystalOptimizer.this.mc.hitResult != null) {
+         if (CrystalOptimizer.this.mc.hitResult.getType() == Type.ENTITY
+            && CrystalOptimizer.this.mc.hitResult instanceof EntityHitResult hit
+            && hit.getEntity() instanceof EndCrystal) {
+            MobEffectInstance weakness = CrystalOptimizer.this.mc.player.getEffect(MobEffects.WEAKNESS);
+            MobEffectInstance strength = CrystalOptimizer.this.mc.player.getEffect(Effects.STRENGTH);
+            if (weakness != null
+               && (strength == null || strength.getAmplifier() <= weakness.getAmplifier())
+               && !WorldUtils.isTool(CrystalOptimizer.this.mc.player.getMainHandItem())) {
+               return;
             }
-         );
+
+            hit.getEntity().discard();
+            hit.getEntity().setRemoved(RemovalReason.KILLED);
+            hit.getEntity().onClientRemoval();
+         }
       }
    }
 }

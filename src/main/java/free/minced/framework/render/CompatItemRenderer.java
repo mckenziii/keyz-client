@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 //?} else
 /*import net.minecraft.client.renderer.MultiBufferSource;*/
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +23,7 @@ public final class CompatItemRenderer {
         }
     }
 
-    public static void renderItem(ItemRenderer unused, LivingEntity entity, ItemStack stack, Object renderMode, boolean leftHanded, PoseStack matrices, Object queue, int light) {
+    public static void renderItem(LivingEntity entity, ItemStack stack, Object renderMode, boolean leftHanded, PoseStack matrices, Object queue, int light) {
         // queue: the submit collector from 1.21.9, the buffer source before
         //? if >=1.21.9 {
         if (stack.isEmpty() || !(renderMode instanceof ItemDisplayContext context) || !(queue instanceof SubmitNodeCollector commandQueue)) return;

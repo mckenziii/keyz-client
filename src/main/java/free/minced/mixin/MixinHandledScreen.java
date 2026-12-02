@@ -45,6 +45,9 @@ public abstract class MixinHandledScreen<T extends AbstractContainerMenu> extend
     @Shadow
     protected abstract void slotClicked(Slot slotIn, int slotId, int mouseButton, ClickType type);
 
+    //? if >=26.1 {
+    /*@Inject(method = "extractRenderState", at = @At("HEAD"))
+    *///?} else
     @Inject(method = "render", at = @At("HEAD"))
     private void drawScreenHook(GuiGraphics context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (mc.player == null || mc.level == null) return;

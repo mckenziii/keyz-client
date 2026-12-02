@@ -143,8 +143,8 @@ public class PlayerESP extends Module {
                     GuiMatrix.of(e.getContext()).pushMatrix();
                     GuiMatrix.of(e.getContext()).translate(posX + itemOffset, posY - 20);
                     GuiMatrix.of(e.getContext()).scale(0.9f, 0.9f);
-                    e.getContext().renderItem(stack, 0, 0);
-                    e.getContext().renderItemDecorations(mc.font, stack, 0, 0);
+                    free.minced.compat.GuiDraw.item(e.getContext(), stack, 0, 0);
+                    free.minced.compat.GuiDraw.itemDecorations(e.getContext(), mc.font, stack, 0, 0);
                     GuiMatrix.of(e.getContext()).popMatrix();
 
                     float enchantmentY = 0;

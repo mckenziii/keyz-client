@@ -32,7 +32,6 @@ import org.lwjgl.opengl.GL11;
 import javax.imageio.ImageIO;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -72,7 +71,7 @@ public class DrawHandler implements IHolder {
     public static void onRender3D(PoseStack stack) {
         RenderSystemCompat.reset();
         if (!FILLED_QUEUE.isEmpty() || !FADE_QUEUE.isEmpty() || !FILLED_SIDE_QUEUE.isEmpty()) {
-            BufferBuilder BUILDER = Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder BUILDER = Compat.beginQuads(DefaultVertexFormat.POSITION_COLOR);
 
             FILLED_QUEUE.forEach(action -> setFilledBoxVertexes(BUILDER, stack.last().pose(), action.box(), action.color()));
 
@@ -90,8 +89,7 @@ public class DrawHandler implements IHolder {
         // Lines go through Minecraft's line shader (thick, LINE_WIDTH pixels) without a depth test.
         // (Plain DEBUG_LINES were 1px wide and nearly invisible, e.g. Trajectories' arc.)
         if (!OUTLINE_QUEUE.isEmpty() || !OUTLINE_SIDE_QUEUE.isEmpty() || !DEBUG_LINE_QUEUE.isEmpty() || !LINE_QUEUE.isEmpty()) {
-            MultiBufferSource.BufferSource immediate = mc.renderBuffers().bufferSource();
-            VertexConsumer lines = immediate.getBuffer(linesThroughWalls());
+            VertexConsumer lines = RendererCompat.beginLines();
 
             OUTLINE_QUEUE.forEach(action -> setOutlinePoints(action.box(), matrixFrom(action.box().minX, action.box().minY, action.box().minZ), lines, action.color()));
             OUTLINE_SIDE_QUEUE.forEach(action -> setSideOutlinePoints(action.box, matrixFrom(action.box().minX, action.box().minY, action.box().minZ), lines, action.color(), action.side()));
@@ -104,7 +102,7 @@ public class DrawHandler implements IHolder {
                 vertexLine(matrices, lines, 0f, 0f, 0f, (float) (action.end.x() - action.start.x()), (float) (action.end.y() - action.start.y()), (float) (action.end.z() - action.start.z()), action.color);
             });
 
-            immediate.endBatch();
+            RendererCompat.endLines();
             OUTLINE_QUEUE.clear();
             OUTLINE_SIDE_QUEUE.clear();
             DEBUG_LINE_QUEUE.clear();
@@ -113,7 +111,7 @@ public class DrawHandler implements IHolder {
     }
 
     /** Width in pixels of the 3D lines drawn by DrawHandler (trajectory arcs, ESP and block outlines). */
-    private static final float LINE_WIDTH = 2.5f;
+    static final float LINE_WIDTH = 2.5f;
 
     public static void setOutlinePoints(AABB box, PoseStack matrices, VertexConsumer buffer, Color color) {
         box = box.move(new Vec3(box.minX, box.minY, box.minZ).reverse());
@@ -406,11 +404,14 @@ public class DrawHandler implements IHolder {
     public static double absSinAnimation(double input) {
         return Math.abs(1 + Math.sin(input)) / 2;
     }
-    //? if >=1.21.11 {
+    // from 26.1 KeYZ draws its lines itself (RendererCompat.beginLines), so there's no line layer
+    //? if >=1.21.11 <26.1 {
     private static net.minecraft.client.renderer.rendertype.RenderType linesThroughWalls;
-    //?} else
-    /*private static net.minecraft.client.renderer.RenderType linesThroughWalls;*/
+    //?} else if <1.21.11 {
+    /*private static net.minecraft.client.renderer.RenderType linesThroughWalls;
+    *///?}
 
+    //? if <26.1 {
     /**
      * Vanilla's line layer (normals + line width) without the depth test, so rings show through walls.
      * The RenderSystemCompat depth calls don't affect vanilla layers, which is why this needs its own pipeline.
@@ -454,6 +455,7 @@ public class DrawHandler implements IHolder {
         }
         return linesThroughWalls;
     }
+    //?}
 
     public static void drawTargetEsp(PoseStack stack, Entity target) {
         float tickDelta = Compat.partialTick(false);
@@ -474,8 +476,7 @@ public class DrawHandler implements IHolder {
 
         Color ringColor = ColorHandler.applyOpacity(ClientColors.getTheme().getAccentColor(), 190);
         int points = 64;
-        MultiBufferSource.BufferSource immediate = mc.renderBuffers().bufferSource();
-        VertexConsumer buffer = immediate.getBuffer(linesThroughWalls());
+        VertexConsumer buffer = RendererCompat.beginLines();
         PoseStack.Pose entry = stack.last();
 
         for (int i = 0; i < points; i++) {
@@ -491,7 +492,7 @@ public class DrawHandler implements IHolder {
             Vertex.addLine(buffer, entry, x2, (float) ringY, z2, ringColor.getRGB(), entry, normal.x(), normal.y(), normal.z(), 2.0f);
         }
 
-        immediate.endBatch();
+        RendererCompat.endLines();
     }
     public static void updateTargetESP() {
         prevCircleStep = circleStep;
@@ -651,11 +652,21 @@ public class DrawHandler implements IHolder {
         double deltaZ = pos.z - cameraPos.z;
 
         Vector4f transformedCoordinates = new Vector4f((float) deltaX, (float) deltaY, (float) deltaZ, 1.f).mul(lastWorldSpaceMatrix);
+        // 26.x: the depth range changed (reversed from 26.2), so whether the point is in front of the camera comes from
+        // the clip-space w instead of the projected depth; z is 0.5 in front of the camera, -1 behind it
+        //? if >=26.1 {
+        /*Vector4f clip = new Matrix4f(lastProjMat).mul(lastModMat).transform(new Vector4f(transformedCoordinates.x(), transformedCoordinates.y(), transformedCoordinates.z(), 1.0f));
+        if (clip.w <= 0.01f) return new Vec3(0, 0, -1);
+        double screenX = (clip.x / clip.w * 0.5 + 0.5) * mc.getWindow().getWidth();
+        double screenY = (0.5 - clip.y / clip.w * 0.5) * mc.getWindow().getHeight();
+        return new Vec3(screenX / mc.getWindow().getGuiScale(), screenY / mc.getWindow().getGuiScale(), 0.5);
+        *///?} else {
         Matrix4f matrixProj = new Matrix4f(lastProjMat);
         Matrix4f matrixModel = new Matrix4f(lastModMat);
         matrixProj.mul(matrixModel).project(transformedCoordinates.x(), transformedCoordinates.y(), transformedCoordinates.z(), viewport, target);
 
         return new Vec3(target.x / mc.getWindow().getGuiScale(), (displayHeight - target.y) / mc.getWindow().getGuiScale(), target.z);
+        //?}
     }
     public static void drawLineDebug(Vec3 start, Vec3 end, Color color) {
         DEBUG_LINE_QUEUE.add(new DebugLineAction(start, end, color));

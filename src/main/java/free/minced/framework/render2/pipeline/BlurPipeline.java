@@ -1,8 +1,8 @@
 package free.minced.framework.render2.pipeline;
 
-//? if >=1.21.11 {
+//? if >=1.21.11 <26.1 {
 import com.mojang.blaze3d.textures.GpuSampler;
-//?} else if >=1.21.6 {
+//?} else if >=1.21.6 <26.1 {
 /*import com.mojang.blaze3d.textures.AddressMode;
 *///?}
 import java.nio.Buffer;
@@ -10,7 +10,7 @@ import java.nio.ByteBuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.system.MemoryUtil;
-//? if >=1.21.6 {
+//? if >=1.21.6 <26.1 {
 import free.minced.compat.Compat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
@@ -41,7 +41,7 @@ import org.joml.Vector4fc;
 *///?}
 
 public class BlurPipeline {
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     private static final Identifier PIPELINE_ID = Compat.id("minced", "pipeline/blur");
     private static final Identifier VERTEX_SHADER = Compat.id("minced", "core/blur");
     private static final Identifier FRAGMENT_SHADER = Compat.id("minced", "core/blur");
@@ -60,17 +60,17 @@ public class BlurPipeline {
         .build());
     private static final Vector4f COLOR_MODULATOR = new Vector4f(1.0f, 1.0f, 1.0f, 1.0f);
     //?}
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     private static final Vector3f MODEL_OFFSET = new Vector3f(0.0f, 0.0f, 0.0f);
     private static final Matrix4f TEXTURE_MATRIX = new Matrix4f();
     //?}
     private static final int BUFFER_SIZE = 128;
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     private GpuBuffer uniformBuffer;
     private GpuBuffer dummyVertexBuffer;
     //?}
     private ByteBuffer dataBuffer;
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     private GpuTexture copyTexture;
     private GpuTextureView copyTextureView;
     //?}
@@ -81,7 +81,7 @@ public class BlurPipeline {
     private void ensureInitialized() {
         if (this.initialized) return;
         this.dataBuffer = MemoryUtil.memAlloc(128);
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         ByteBuffer dummyData = MemoryUtil.memAlloc(4);
         dummyData.putInt(0);
         dummyData.flip();
@@ -91,7 +91,7 @@ public class BlurPipeline {
         this.initialized = true;
     }
 
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     private void ensureCopyTexture(int width, int height) {
         if (this.copyTexture == null || this.lastWidth != width || this.lastHeight != height) {
             if (this.copyTextureView != null) { this.copyTextureView.close(); this.copyTextureView = null; }
@@ -116,7 +116,7 @@ public class BlurPipeline {
         float screenWidth = (float) framebufferWidth / guiScale;
         float screenHeight = (float) framebufferHeight / guiScale;
         prepareUniformData(x, y, width, height, screenWidth, screenHeight, fbWidth, fbHeight, guiScale, radius, radii, color);
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         if (client.getMainRenderTarget().getColorTexture() == null) return;
         this.ensureCopyTexture(fbWidth, fbHeight);
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
@@ -147,8 +147,7 @@ public class BlurPipeline {
             renderPass.draw(0, 6);
         }
         //?} else {
-        /*int screenCopy = GlShaderDraw.copyScreen(fbWidth, fbHeight);
-        if (screenCopy > 0) GlShaderDraw.draw("blur", "BlurData", this.dataBuffer, 6, screenCopy);
+        /*GlShaderDraw.drawOverScreenCopy("blur", "BlurData", this.dataBuffer, 6, fbWidth, fbHeight);
         *///?}
     }
 
@@ -179,7 +178,7 @@ public class BlurPipeline {
         this.dataBuffer.putFloat(b);
         this.dataBuffer.putFloat(a);
         this.dataBuffer.flip();
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         int size = this.dataBuffer.remaining();
         if (this.uniformBuffer == null || this.uniformBuffer.size() < (long) size) {
             if (this.uniformBuffer != null) this.uniformBuffer.close();
@@ -189,12 +188,12 @@ public class BlurPipeline {
     }
 
     public void close() {
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         if (this.uniformBuffer != null) { this.uniformBuffer.close(); this.uniformBuffer = null; }
         if (this.dummyVertexBuffer != null) { this.dummyVertexBuffer.close(); this.dummyVertexBuffer = null; }
         //?}
         if (this.dataBuffer != null) { MemoryUtil.memFree(this.dataBuffer); this.dataBuffer = null; }
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         if (this.copyTextureView != null) { this.copyTextureView.close(); this.copyTextureView = null; }
         if (this.copyTexture != null) { this.copyTexture.close(); this.copyTexture = null; }
         //?}

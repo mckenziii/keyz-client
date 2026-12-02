@@ -4,11 +4,13 @@ import free.minced.compat.Vertex;
 
 import java.util.ArrayList;
 import java.util.List;
+//? if >=1.21.11 <26.1 {
 import net.minecraft.client.renderer.MultiBufferSource;
-//? if >=1.21.11 {
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-//?} else
-/*import net.minecraft.client.renderer.RenderType;*/
+//?} else if <1.21.11 {
+/*import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+*///?}
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -30,6 +32,8 @@ public final class Render3D implements IHolder {
     public static Quaternionf lastCameraRotation = new Quaternionf();
     public static Vec3 lastCameraPos = Vec3.ZERO;
 
+    // (draws the queued quads into a vanilla buffer source; there's none from 26.1)
+    //? if <26.1 {
     public static void renderQuads(PoseStack matrices, MultiBufferSource.BufferSource immediate, Vec3 cameraPos) {
         if (QUAD.isEmpty() && QUAD_DEPTH.isEmpty()) return;
         //? if >=1.21.11 {
@@ -40,6 +44,7 @@ public final class Render3D implements IHolder {
         for (Quad quad : QUAD_DEPTH) drawQuadVertex(matrices, buffer, quad, cameraPos);
         QUAD.clear(); QUAD_DEPTH.clear();
     }
+    //?}
 
     private static void drawQuadVertex(PoseStack matrices, VertexConsumer buffer, Quad quad, Vec3 cameraPos) {
         PoseStack.Pose entry = matrices.last();

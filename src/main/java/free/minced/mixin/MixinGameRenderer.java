@@ -24,7 +24,9 @@ public abstract class MixinGameRenderer {
 
     /** The world projection (FOV, view bobbing, nausea) as the game sets it for world rendering. */
     // before 1.21.6 the projection went straight to RenderSystem (through GameRenderer.resetProjectionMatrix before 1.21.2)
-    //? if >=1.21.6 {
+    //? if >=26.1 {
+    /*@ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
+    *///?} else if >=1.21.6 {
     @ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/PerspectiveProjectionMatrixBuffer;getBuffer(Lorg/joml/Matrix4f;)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
     //?} else if >=1.21.2 {
     /*@ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/RenderSystem;setProjectionMatrix(Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/ProjectionType;)V"), index = 0)
@@ -32,6 +34,7 @@ public abstract class MixinGameRenderer {
     /*@ModifyArg(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;resetProjectionMatrix(Lorg/joml/Matrix4f;)V"))*/
     private Matrix4f captureProjection(Matrix4f projection) {
         DrawHandler.lastProjMat.set(projection);
+        free.minced.framework.render2.backend.GlWorldDraw.PROJECTION.set(projection);
         return projection;
     }
 
@@ -40,8 +43,15 @@ public abstract class MixinGameRenderer {
      * (the game clears depth and switches to the hand projection later in renderWorld).
      * Modules get a matrix stack rotated to the camera and draw at camera-relative positions.
      */
-    // LevelRenderer.renderLevel takes three matrices from 1.21.9, two before; before 1.21.6 also the GameRenderer, before 1.21.4 the LightTexture
-    //? if >=1.21.9 {
+    // LevelRenderer.renderLevel takes three matrices from 1.21.9, two before; before 1.21.6 also the GameRenderer, before 1.21.4 the LightTexture;
+    // 26.1 passes the camera's render state, and 26.2 renamed it render
+    //? if >=26.3 {
+    /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;ZZ)V", shift = At.Shift.AFTER))
+    *///?} else if >=26.2 {
+    /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;render(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lorg/joml/Matrix4fc;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V", shift = At.Shift.AFTER))
+    *///?} else if >=26.1 {
+    /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lorg/joml/Matrix4fc;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;ZLnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;)V", shift = At.Shift.AFTER))
+    *///?} else if >=1.21.9 {
     @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V", shift = At.Shift.AFTER))
     //?} else if >=1.21.6 {
     /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V", shift = At.Shift.AFTER))
@@ -71,6 +81,9 @@ public abstract class MixinGameRenderer {
     }
 
     @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
+    //? if >=26.1 {
+    /*private void removeHurtCam(net.minecraft.client.renderer.state.level.CameraRenderState camera, PoseStack matrices, CallbackInfo ci) {
+    *///?} else
     private void removeHurtCam(PoseStack matrices, float delta, CallbackInfo ci) {
         NoRender noRender = Minced.getInstance().getModuleHandler().get(NoRender.class);
 
@@ -78,6 +91,31 @@ public abstract class MixinGameRenderer {
             ci.cancel();
         }
     }
+
+    // 26.1+: the GUI is built (extract) before the frame is drawn (render), which clears the screen and draws the world;
+    // KeYZ's own GUI draws are queued while it's built and drawn just before Minecraft draws its GUI (see GuiDrawQueue)
+    //? if >=26.1 {
+    /*@Inject(method = "extract", at = @At("HEAD"))
+    private void keyzQueueGuiDraws(CallbackInfo ci) {
+        free.minced.framework.render2.backend.GuiDrawQueue.begin();
+    }
+
+    @Inject(method = "extract", at = @At("RETURN"))
+    private void keyzStopQueueingGuiDraws(CallbackInfo ci) {
+        free.minced.framework.render2.backend.GuiDrawQueue.end();
+    }
+    *///?}
+    //? if >=26.2 {
+    /*@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V"))
+    private void keyzDrawQueuedGuiDraws(CallbackInfo ci) {
+        free.minced.framework.render2.backend.GuiDrawQueue.flush();
+    }
+    *///?} else if >=26.1 {
+    /*@Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V"))
+    private void keyzDrawQueuedGuiDraws(CallbackInfo ci) {
+        free.minced.framework.render2.backend.GuiDrawQueue.flush();
+    }
+    *///?}
 
     // Reach before 1.20.5: pick() drops entity hits further than 3 blocks (9 = 3 squared)
     //? if <1.20.5 {

@@ -1,7 +1,5 @@
 package free.minced.primary;
 
-import com.mojang.blaze3d.vertex.Tesselator;
-
+// (the shared Tesselator used to live here; nothing reads it, and 26.2 removed the Tesselator)
 public interface IAccess {
-    Tesselator TESSELLATOR = Tesselator.getInstance();
 }

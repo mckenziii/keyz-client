@@ -113,6 +113,9 @@ public class AccountElement extends CustomElement {
         UserApiService apiService;
         apiService = UserApiService.OFFLINE;
         mca.setUserApiService(apiService);
+        //? if >=26.2 {
+        /*// (26.2: the social manager also needs a friends service; the old one stays)
+        *///?} else
         mca.setSocialInteractionsManagerT(new PlayerSocialManager(mc, apiService));
         mca.setProfileKeys(ProfileKeyPairManager.create(apiService, session, mc.gameDirectory.toPath()));
         mca.setAbuseReportContextT(ReportingContext.create(ReportEnvironment.local(), apiService));

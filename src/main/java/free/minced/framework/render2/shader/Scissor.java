@@ -2,6 +2,7 @@ package free.minced.framework.render2.shader;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import free.minced.framework.render2.backend.GuiDrawQueue;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 
@@ -34,22 +35,29 @@ public class Scissor {
             scissorHeight = Math.max(0, newY2 - scissorY);
         }
         scissorStack.push(new int[]{scissorX, scissorY, scissorWidth, scissorHeight});
-        GL11.glEnable(3089);
-        GL11.glScissor(scissorX, scissorY, scissorWidth, scissorHeight);
+        apply(scissorX, scissorY, scissorWidth, scissorHeight);
     }
 
     public static void disable() {
         if (!scissorStack.isEmpty()) scissorStack.pop();
         if (scissorStack.isEmpty()) {
-            GL11.glDisable(3089);
+            GuiDrawQueue.submit(() -> GL11.glDisable(3089));
         } else {
             int[] parent = scissorStack.peek();
-            GL11.glScissor(parent[0], parent[1], parent[2], parent[3]);
+            apply(parent[0], parent[1], parent[2], parent[3]);
         }
     }
 
     public static void reset() {
         scissorStack.clear();
-        GL11.glDisable(3089);
+        GuiDrawQueue.submit(() -> GL11.glDisable(3089));
+    }
+
+    /** The GL scissor box, set when KeYZ's queued GUI draws run (see GuiDrawQueue), or now on older versions. */
+    private static void apply(int x, int y, int width, int height) {
+        GuiDrawQueue.submit(() -> {
+            GL11.glEnable(3089);
+            GL11.glScissor(x, y, width, height);
+        });
     }
 }

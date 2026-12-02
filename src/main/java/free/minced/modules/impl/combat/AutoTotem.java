@@ -104,7 +104,6 @@ public class AutoTotem extends Module {
 
     }
     private int swapBackSlot = -1;
-    private final ItemStack stack = new ItemStack(Items.TOTEM_OF_UNDYING);
 
     private boolean condition() {
         float health = mc.player.getHealth();

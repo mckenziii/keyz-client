@@ -155,25 +155,25 @@ public final class WorldUtils {
       int radius = Math.max(2, CrystalPvP.mc.options.getEffectiveRenderDistance()) + 3;
       int diameter = radius * 2 + 1;
       ChunkPos center = CrystalPvP.mc.player.chunkPosition();
-      ChunkPos min = new ChunkPos(center.x - radius, center.z - radius);
-      ChunkPos max = new ChunkPos(center.x + radius, center.z + radius);
+      ChunkPos min = new ChunkPos(free.minced.compat.Compat.chunkX(center) - radius, free.minced.compat.Compat.chunkZ(center) - radius);
+      ChunkPos max = new ChunkPos(free.minced.compat.Compat.chunkX(center) + radius, free.minced.compat.Compat.chunkZ(center) + radius);
       return Stream.<ChunkPos>iterate(min, pos -> {
-            int x = pos.x;
-            int z = pos.z;
-            if (++x > max.x) {
-               x = min.x;
+            int x = free.minced.compat.Compat.chunkX(pos);
+            int z = free.minced.compat.Compat.chunkZ(pos);
+            if (++x > free.minced.compat.Compat.chunkX(max)) {
+               x = free.minced.compat.Compat.chunkX(min);
                z++;
             }
 
-            if (z > max.z) {
+            if (z > free.minced.compat.Compat.chunkZ(max)) {
                throw new IllegalStateException("Stream limit didn't work.");
             } else {
                return new ChunkPos(x, z);
             }
          })
          .limit((long)diameter * diameter)
-         .filter(c -> CrystalPvP.mc.level.hasChunk(c.x, c.z))
-         .map(c -> CrystalPvP.mc.level.getChunk(c.x, c.z))
+         .filter(c -> CrystalPvP.mc.level.hasChunk(free.minced.compat.Compat.chunkX(c), free.minced.compat.Compat.chunkZ(c)))
+         .map(c -> CrystalPvP.mc.level.getChunk(free.minced.compat.Compat.chunkX(c), free.minced.compat.Compat.chunkZ(c)))
          .filter(Objects::nonNull);
    }
 

@@ -13,6 +13,9 @@ import free.minced.systems.draggable.Draggable;
 //? if >=1.21
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
+//? if >=26.2 {
+/*import net.minecraft.client.gui.Hud;
+*///?}
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.world.scores.Objective;
@@ -24,9 +27,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import static free.minced.primary.IHolder.fullNullCheck;
 import static free.minced.primary.IHolder.mc;
 
+//? if >=26.2 {
+/*@Mixin(Hud.class)
+*///?} else
 @Mixin(Gui.class)
 public abstract class MixinInGameHud {
 
+    //? if >=26.1 {
+    /*@Inject(at = @At(value = "HEAD"), method = "extractRenderState")
+    *///?} else
     @Inject(at = @At(value = "HEAD"), method = "render")
     // Gui.render takes a DeltaTracker from 1.21, the partial tick before
     //? if >=1.21 {
@@ -52,6 +61,9 @@ public abstract class MixinInGameHud {
         }
     }
     
+    //? if >=26.1 {
+    /*@Inject(method = "extractCrosshair", at = @At("HEAD"), cancellable = true)
+    *///?} else
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void onRenderCrosshair(CallbackInfo ci) {
         // Disable crosshair when InterfaceScreen is open

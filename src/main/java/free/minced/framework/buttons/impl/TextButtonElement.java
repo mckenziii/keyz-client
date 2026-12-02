@@ -61,6 +61,6 @@ public class TextButtonElement extends ButtonElement {
 
         context.fill(x1 - 1, y1 - 1, x2 + 1, y2 + 1, borderColor);
         context.fill(x1, y1, x2, y2, fillColor);
-        context.drawCenteredString(mc.font, displayName, Math.round(getX() + getWidth() / 2f), Math.round(getY() + getHeight() / 2f - 4), textColor);
+        free.minced.compat.GuiDraw.centeredText(context, mc.font, displayName, Math.round(getX() + getWidth() / 2f), Math.round(getY() + getHeight() / 2f - 4), textColor);
     }
 }

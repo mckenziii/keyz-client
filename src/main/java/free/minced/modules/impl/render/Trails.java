@@ -64,7 +64,7 @@ public class Trails extends Module {
             free.minced.framework.render.RenderSystemCompat.enableDepthTest();
             free.minced.framework.render.RenderSystemCompat.depthMask(false);
 free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
-            BufferBuilder BUILDER = Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            BufferBuilder BUILDER = Compat.beginQuads(DefaultVertexFormat.POSITION_TEX_COLOR);
             particles.forEach(p -> p.render(BUILDER));
             MeshData builtBuffer = Compat.build(BUILDER);
             if (builtBuffer != null) {

@@ -1,8 +1,8 @@
 package free.minced.framework.render2.glyph;
 
-//? if >=1.21.11 {
+//? if >=1.21.11 <26.1 {
 import com.mojang.blaze3d.textures.GpuSampler;
-//?} else if >=1.21.6 {
+//?} else if >=1.21.6 <26.1 {
 /*import com.mojang.blaze3d.textures.AddressMode;
 *///?}
 import java.nio.Buffer;
@@ -14,7 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.system.MemoryUtil;
-//? if >=1.21.6 {
+//? if >=1.21.6 <26.1 {
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -43,7 +43,7 @@ import org.joml.Vector4fc;
 *///?}
 
 public class TtfGlyphPipeline {
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     private static final Identifier PIPELINE_ID = Compat.id("minced", "pipeline/ttf_glyph");
     private static final Identifier VERTEX_SHADER = Compat.id("minced", "core/ttf_glyph");
     private static final Identifier FRAGMENT_SHADER = Compat.id("minced", "core/ttf_glyph");
@@ -68,7 +68,7 @@ public class TtfGlyphPipeline {
     private static final int FLOATS_PER_CHAR = 16;
     private static final int UNIFORM_HEADER = 16;
     private static final int BUFFER_SIZE = UNIFORM_HEADER * 4 + MAX_CHARS * FLOATS_PER_CHAR * 4;
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     private GpuBuffer uniformBuffer;
     private GpuBuffer dummyVertexBuffer;
     //?}
@@ -92,7 +92,7 @@ public class TtfGlyphPipeline {
     private void ensureInitialized() {
         if (this.initialized) return;
         this.dataBuffer = MemoryUtil.memAlloc(BUFFER_SIZE);
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         ByteBuffer dummyData = MemoryUtil.memAlloc(4);
         dummyData.putInt(0);
         dummyData.flip();
@@ -141,7 +141,7 @@ public class TtfGlyphPipeline {
             return;
         }
 
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         GpuTexture gpuTexture;
         try {
             gpuTexture = texture.getTexture();
@@ -240,7 +240,7 @@ public class TtfGlyphPipeline {
 
     public void close() {
         this.flush();
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         if (this.uniformBuffer != null) { this.uniformBuffer.close(); this.uniformBuffer = null; }
         if (this.dummyVertexBuffer != null) { this.dummyVertexBuffer.close(); this.dummyVertexBuffer = null; }
         //?}

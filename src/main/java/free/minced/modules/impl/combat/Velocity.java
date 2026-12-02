@@ -63,7 +63,7 @@ public class Velocity extends Module {
 
             // MAIN VELOCITY
             if (e.getPacket() instanceof ClientboundSetEntityMotionPacket pac) {
-                if (pac.getId() == mc.player.getId()) {
+                if (Compat.motionEntityId(pac) == mc.player.getId()) {
                     if (mode.is("Cancel")) {
                         e.setCancel(true);
                     } else if (mode.is("Grim")) {

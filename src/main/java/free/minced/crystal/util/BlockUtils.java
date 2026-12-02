@@ -20,7 +20,7 @@ public final class BlockUtils {
 
    public static void rotateToBlock(BlockPos pos) {
       assert CrystalPvP.mc.player != null;
-      Rotation rotation = RotationUtils.getDirection(CrystalPvP.mc.player, pos.getCenter());
+      Rotation rotation = RotationUtils.getDirection(CrystalPvP.mc.player, net.minecraft.world.phys.Vec3.atCenterOf(pos));
       CrystalPvP.mc.player.setXRot((float)rotation.pitch());
       CrystalPvP.mc.player.setYRot((float)rotation.yaw());
    }

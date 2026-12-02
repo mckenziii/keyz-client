@@ -84,8 +84,8 @@ public final class PlayerInfo implements IHolder {
         StringBuilder out = new StringBuilder();
         role.visit((style, text) -> {
             if (style.getColor() != null) {
-                ChatFormatting code = ChatFormatting.getByName(style.getColor().serialize());
-                if (code != null && code.isColor()) out.append(code);
+                ChatFormatting code = free.minced.compat.Compat.legacyColor(style.getColor());
+                if (code != null) out.append(code);
             }
             if (style.isBold()) out.append(ChatFormatting.BOLD);
             out.append(text);

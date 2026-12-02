@@ -9,7 +9,7 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.system.MemoryUtil;
-//? if >=1.21.6 {
+//? if >=1.21.6 <26.1 {
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -36,7 +36,7 @@ import org.lwjgl.opengl.GL13;
 *///?}
 
 public class TexturePipeline {
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     private static final Identifier PIPELINE_ID = Compat.id("minced", "pipeline/texture");
     private static final Identifier VERTEX_SHADER = Compat.id("minced", "core/texture");
     private static final Identifier FRAGMENT_SHADER = Compat.id("minced", "core/texture");
@@ -58,7 +58,7 @@ public class TexturePipeline {
     private static final Vector4f COLOR_MODULATOR = new Vector4f(1.0f, 1.0f, 1.0f, 1.0f);
     //?}
     private static final int BUFFER_SIZE = 256;
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     private GpuBuffer uniformBuffer;
     private GpuBuffer dummyVertexBuffer;
     //?}
@@ -68,7 +68,7 @@ public class TexturePipeline {
     private void ensureInitialized() {
         if (this.initialized) return;
         this.dataBuffer = MemoryUtil.memAlloc(256);
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         ByteBuffer dummyData = MemoryUtil.memAlloc(4);
         dummyData.putInt(0);
         dummyData.flip();
@@ -151,7 +151,7 @@ public class TexturePipeline {
     }
 
     private void uploadAndDraw(Minecraft client, int textureGlId) {
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         int size = this.dataBuffer.remaining();
         if (this.uniformBuffer == null || this.uniformBuffer.size() < (long) size) {
             if (this.uniformBuffer != null) this.uniformBuffer.close();
@@ -185,7 +185,7 @@ public class TexturePipeline {
     }
 
     public void close() {
-        //? if >=1.21.6 {
+        //? if >=1.21.6 <26.1 {
         if (this.uniformBuffer != null) { this.uniformBuffer.close(); this.uniformBuffer = null; }
         if (this.dummyVertexBuffer != null) { this.dummyVertexBuffer.close(); this.dummyVertexBuffer = null; }
         //?}

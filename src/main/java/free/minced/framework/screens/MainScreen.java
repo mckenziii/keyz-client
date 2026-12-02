@@ -73,7 +73,7 @@ public class MainScreen extends Screen implements IHolder {
 
         this.settingsButton = new TextButtonElement(buttonX, buttonY + buttonSpacing * 2 + buttonHeight * 2, buttonWidth, buttonHeight, () -> altManagerElement.setDisplayingElement(true), "AltManager");
 
-        this.exitButton = new TextButtonElement(buttonX, buttonY + buttonSpacing * 3 + buttonHeight * 3, buttonWidth, buttonHeight, () ->  mc.setScreen(new OptionsScreen(this, mc.options)), "Settings");
+        this.exitButton = new TextButtonElement(buttonX, buttonY + buttonSpacing * 3 + buttonHeight * 3, buttonWidth, buttonHeight, () ->  mc.setScreen(free.minced.compat.Compat.optionsScreen(this)), "Settings");
 
         // элементы
         float altManagerWidth = 200;
@@ -86,14 +86,23 @@ public class MainScreen extends Screen implements IHolder {
 
 
     @Override
+    //? if >=26.1 {
+    /*public void extractRenderState(GuiGraphics pPoseStack, int pMouseX, int pMouseY, float pPartialTick) {
+    *///?} else
     public void render(GuiGraphics pPoseStack, int pMouseX, int pMouseY, float pPartialTick) {
         // prevent rendering during splash overlay (GL context not ready)
         try {
             if (!free.minced.framework.render.RenderSystemCompat.isOnRenderThread()) {
+                //? if >=26.1 {
+                /*super.extractRenderState(pPoseStack, pMouseX, pMouseY, pPartialTick);
+                *///?} else
                 super.render(pPoseStack, pMouseX, pMouseY, pPartialTick);
                 return;
             }
         } catch (Throwable ignored) {
+            //? if >=26.1 {
+            /*super.extractRenderState(pPoseStack, pMouseX, pMouseY, pPartialTick);
+            *///?} else
             super.render(pPoseStack, pMouseX, pMouseY, pPartialTick);
             return;
         }
@@ -140,7 +149,7 @@ public class MainScreen extends Screen implements IHolder {
 
     @Override
     public boolean charTyped(CharacterEvent input) {
-        altManagerElement.charTyped((char) input.codepoint(), input.modifiers());
+        altManagerElement.charTyped((char) input.codepoint(), free.minced.compat.Compat.modifiers(input));
         return super.charTyped(input);
     }
     //?} else {

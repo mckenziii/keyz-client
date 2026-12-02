@@ -30,6 +30,9 @@ public abstract class MixinMinecraftClient {
             e.printStackTrace();
         }
     }
+    //? if >=26.1 {
+    /*@Inject(method = "resizeGui", at = @At("TAIL"))
+    *///?} else
     @Inject(method = "resizeDisplay", at = @At("TAIL"))
     private void captureResize(CallbackInfo ci) {
         WindowResizeCallback.EVENT.invoker().onResized((Minecraft) (Object) this, this.window);

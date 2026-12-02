@@ -53,6 +53,34 @@ public final class GlShaderDraw {
      * {@code block} filled from {@code data}, and {@code texture} (a GL texture id, 0 for none) as Sampler0.
      */
     public static void draw(String name, String block, ByteBuffer data, int vertices, int texture) {
+        if (GuiDrawQueue.recording()) {
+            ByteBuffer copy = GuiDrawQueue.copy(data);
+            GuiDrawQueue.submit(() -> drawNow(name, block, copy, vertices, texture));
+            return;
+        }
+        drawNow(name, block, data, vertices, texture);
+    }
+
+    /**
+     * Like {@link #draw} with a copy of what's been drawn so far ({@link #copyScreen}) as Sampler0, for the blur.
+     * The copy is taken when the draw actually runs.
+     */
+    public static void drawOverScreenCopy(String name, String block, ByteBuffer data, int vertices, int width, int height) {
+        if (GuiDrawQueue.recording()) {
+            ByteBuffer copy = GuiDrawQueue.copy(data);
+            GuiDrawQueue.submit(() -> drawOverScreenCopy(name, block, copy, vertices, width, height));
+            return;
+        }
+        int screenCopy = available() ? copyScreen(width, height) : 0;
+        if (screenCopy > 0) {
+            drawNow(name, block, data, vertices, screenCopy);
+        }
+    }
+
+    private static void drawNow(String name, String block, ByteBuffer data, int vertices, int texture) {
+        if (!available()) {
+            return;
+        }
         Program program = program(name, block);
         if (program == null || vertices <= 0) {
             return;
@@ -85,7 +113,7 @@ public final class GlShaderDraw {
         GL15.glBindBuffer(GL31.GL_UNIFORM_BUFFER, 0);
         GL30.glBindBufferBase(GL31.GL_UNIFORM_BUFFER, BLOCK_BINDING, program.buffer);
 
-        GlStateManager._enableBlend();
+        blend(true);
         GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GlStateManager._disableDepthTest();
         GlStateManager._depthMask(false);
@@ -106,12 +134,56 @@ public final class GlShaderDraw {
         GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, previousArrayBuffer);
         GlStateManager._glUseProgram(previousProgram);
         GlStateManager._blendFuncSeparate(srcRgb, dstRgb, srcAlpha, dstAlpha);
-        if (!blend) GlStateManager._disableBlend();
+        if (!blend) blend(false);
         if (depth) GlStateManager._enableDepthTest();
         GlStateManager._depthMask(depthMask);
         if (cull) GlStateManager._enableCull();
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, previousFramebuffer);
         GL11.glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
+    }
+
+    /** Blending on/off through Minecraft's state cache (per colour attachment from 26.2; KeYZ only uses the first). */
+    static void blend(boolean on) {
+        //? if >=26.2 {
+        /*if (on) GlStateManager._enableBlend(0); else GlStateManager._disableBlend(0);
+        *///?} else {
+        if (on) GlStateManager._enableBlend(); else GlStateManager._disableBlend();
+        //?}
+    }
+
+    private static Boolean available;
+
+    /**
+     * Whether Minecraft draws with OpenGL, so KeYZ's GL drawing can work. From 26.2 Minecraft can run on Vulkan
+     * instead (not the default); then there's no GL context and KeYZ's own shapes and text aren't drawn.
+     */
+    public static boolean available() {
+        if (available == null) {
+            try {
+                org.lwjgl.opengl.GL.getCapabilities();
+                available = true;
+            } catch (IllegalStateException noGlContext) {
+                available = false;
+                org.slf4j.LoggerFactory.getLogger("KeYZ render").error("Minecraft isn't drawing with OpenGL, so KeYZ can't draw its GUI and overlays (switch the graphics API to OpenGL)");
+            }
+        }
+        return available;
+    }
+
+    /** The GL id of a render target's colour texture (0 if there's none yet). */
+    public static int colorTexture(RenderTarget target) {
+        //? if >=1.21.5 {
+        return target.getColorTexture() instanceof com.mojang.blaze3d.opengl.GlTexture gl ? gl.glId() : 0;
+        //?} else
+        /*return target.getColorTextureId();*/
+    }
+
+    /** The GL id of a render target's depth texture (0 if it has none). */
+    public static int depthTexture(RenderTarget target) {
+        //? if >=1.21.5 {
+        return target.getDepthTexture() instanceof com.mojang.blaze3d.opengl.GlTexture gl ? gl.glId() : 0;
+        //?} else
+        /*return target.getDepthTextureId();*/
     }
 
     /** The GL framebuffer of the game's main render target, or -1 if there's none yet. */
@@ -120,7 +192,7 @@ public final class GlShaderDraw {
             return -1;
         }
         //? if >=1.21.5 {
-        int color = target.getColorTexture() instanceof com.mojang.blaze3d.opengl.GlTexture gl ? gl.glId() : 0;
+        int color = colorTexture(target);
         if (color == 0) {
             return -1;
         }

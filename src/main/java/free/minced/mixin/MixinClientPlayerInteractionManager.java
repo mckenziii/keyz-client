@@ -83,7 +83,10 @@ public class MixinClientPlayerInteractionManager {
 
     // From 1.21 the use-item packet carries the rotation itself (method_41929 is useItem's packet lambda); before,
     // useItem sends the rotation in a move packet just ahead of it
-    //? if >=1.21 {
+    // (26.x isn't obfuscated, so there the lambda has its plain compiled name)
+    //? if >=26.1 {
+    /*@ModifyArgs(method = "lambda$useItem$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/game/ServerboundUseItemPacket;<init>(Lnet/minecraft/world/InteractionHand;IFF)V"))
+    *///?} else if >=1.21 {
     @ModifyArgs(method = "method_41929", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/game/ServerboundUseItemPacket;<init>(Lnet/minecraft/world/InteractionHand;IFF)V"))
     //?} else
     /*@ModifyArgs(method = "useItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/game/ServerboundMovePlayerPacket$PosRot;<init>(DDDFFZ)V"))*/

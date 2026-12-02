@@ -46,7 +46,10 @@ public final class Vertex {
 
     /** A line vertex: position + colour (ARGB) + normal, and the line width (per vertex from 1.21.11). */
     public static void addLine(VertexConsumer c, PoseStack.Pose p, float x, float y, float z, int argb, PoseStack.Pose normalPose, float nx, float ny, float nz, float width) {
-        //? if >=1.21 {
+        // from 26.1 KeYZ draws lines itself (RendererCompat.beginLines): only position and colour, the width is fixed
+        //? if >=26.1 {
+        /*c.addVertex(p, x, y, z).setColor(argb);
+        *///?} else if >=1.21 {
         Compat.lineWidth(c.addVertex(p, x, y, z).setColor(argb).setNormal(normalPose, nx, ny, nz), width);
         //?} else if >=1.20.5 {
         /*c.vertex(p.pose(), x, y, z).color(argb).normal(normalPose, nx, ny, nz).endVertex();

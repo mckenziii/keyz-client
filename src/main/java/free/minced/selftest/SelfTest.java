@@ -29,6 +29,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+//? if >=26.2 {
+/*import net.minecraft.world.entity.EntityTypes;
+*///?}
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -108,8 +111,7 @@ public final class SelfTest implements IHolder {
         started = true; // ticked from MixinMinecraftClient (end of each client tick) on every loader
         free.minced.events.EventCollects.registerListener(event -> {
             if (event instanceof free.minced.events.impl.player.PacketEvent.Send send
-                    && send.getPacket() instanceof net.minecraft.network.protocol.game.ServerboundInteractPacket packet
-                    && free.minced.primary.game.PlayerHandler.getInteractType(packet) == free.minced.primary.game.PlayerHandler.InteractType.ATTACK) {
+                    && Compat.isAttackPacket(send.getPacket())) {
                 attackPackets++;
             }
             if (event instanceof free.minced.events.impl.player.PacketEvent.Send send

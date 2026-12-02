@@ -1,6 +1,7 @@
 package free.minced.primary.chat;
 
 
+import free.minced.compat.Compat;
 import free.minced.Minced;
 import free.minced.primary.IHolder;
 import free.minced.systems.theme.Theme;
@@ -64,10 +65,10 @@ public class ChatHandler implements IHolder {
     public static void show(Component text) {
         if (mc.player == null) return;
         if (mc.isSameThread()) {
-            mc.player.displayClientMessage(text, false);
+            Compat.showChat(mc.player, text);
         } else {
             mc.execute(() -> {
-                if (mc.player != null) mc.player.displayClientMessage(text, false);
+                if (mc.player != null) Compat.showChat(mc.player, text);
             });
         }
     }

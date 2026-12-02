@@ -131,6 +131,9 @@ public class InterfaceScreen extends Screen implements IHolder {
     }
 
     @Override
+    //? if >=26.1 {
+    /*public void extractRenderState(GuiGraphics ctx, int mouseX, int mouseY, float partialTick) {
+    *///?} else
     public void render(GuiGraphics ctx, int mouseX, int mouseY, float partialTick) {
         alpha.run(closing ? 0 : 1);
         float a = Math.max(0, Math.min(1, alpha.getValue()));
@@ -221,7 +224,7 @@ public class InterfaceScreen extends Screen implements IHolder {
 
     @Override
     public boolean charTyped(CharacterEvent input) {
-        typed((char) input.codepoint(), input.modifiers());
+        typed((char) input.codepoint(), free.minced.compat.Compat.modifiers(input));
         return super.charTyped(input);
     }
     //?} else {
@@ -327,11 +330,17 @@ public class InterfaceScreen extends Screen implements IHolder {
     // (before 1.20.2 screens drew their own background, so there's nothing to switch off)
     //? if >=1.20.2 {
     @Override
+    //? if >=26.1 {
+    /*public void extractBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
+    *///?} else
     public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
         // menu background blur disabled, a light dim is drawn in render()
     }
 
     @Override
+    //? if >=26.1 {
+    /*public void extractTransparentBackground(GuiGraphics context) {
+    *///?} else
     public void renderTransparentBackground(GuiGraphics context) {
         // in-game background disabled
     }

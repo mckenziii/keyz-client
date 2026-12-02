@@ -127,7 +127,7 @@ public class SwingAnimations extends Module {
                 EventHeldItemRenderer event = new EventHeldItemRenderer(hand, item, equipProgress, matrices);
                 EventCollects.call(event);
                 Object mode = free.minced.framework.render.CompatItemRenderer.getMode(bl3 ? "FIRST_PERSON_RIGHT_HAND" : "FIRST_PERSON_LEFT_HAND");
-                free.minced.framework.render.CompatItemRenderer.renderItem(mc.getItemRenderer(), player, item, mode, !bl3, matrices, vertexConsumers, light);
+                free.minced.framework.render.CompatItemRenderer.renderItem(player, item, mode, !bl3, matrices, vertexConsumers, light);
             } else {
                 boolean bl2 = arm == HumanoidArm.RIGHT;
 
@@ -235,7 +235,7 @@ public class SwingAnimations extends Module {
                 EventHeldItemRenderer event = new EventHeldItemRenderer(hand, item, equipProgress, matrices);
                 EventCollects.call(event);
                 Object mode2 = free.minced.framework.render.CompatItemRenderer.getMode(bl2 ? "FIRST_PERSON_RIGHT_HAND" : "FIRST_PERSON_LEFT_HAND");
-                free.minced.framework.render.CompatItemRenderer.renderItem(mc.getItemRenderer(), player, item, mode2, !bl2, matrices, vertexConsumers, light);
+                free.minced.framework.render.CompatItemRenderer.renderItem(player, item, mode2, !bl2, matrices, vertexConsumers, light);
             }
 
             matrices.popPose();
@@ -309,7 +309,7 @@ public class SwingAnimations extends Module {
             int light
     ) {
         if (!stack.isEmpty()) {
-            free.minced.framework.render.CompatItemRenderer.renderItem(mc.getItemRenderer(), entity, stack, renderMode, leftHanded, matrices, vertexConsumers, light);
+            free.minced.framework.render.CompatItemRenderer.renderItem(entity, stack, renderMode, leftHanded, matrices, vertexConsumers, light);
         }
     }
 }

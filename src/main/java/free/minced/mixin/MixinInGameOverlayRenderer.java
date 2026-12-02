@@ -14,6 +14,9 @@ public class MixinInGameOverlayRenderer {
 
     @Unique private static final NoRender NO_RENDER = Minced.getInstance().getModuleHandler().get(NoRender.class);
 
+    //? if >=26.2 {
+    /*@Inject(method = "submitFire", at = @At("HEAD"), cancellable = true)
+    *///?} else
     @Inject(method = "renderFire", at = @At("HEAD"), cancellable = true)
     private static void removeFireOverlay(CallbackInfo ci) { // no target parameters: renderFire gained a sprite in 1.21.9
         if (NO_RENDER.canRemoveFireOverlay()) {
@@ -21,6 +24,9 @@ public class MixinInGameOverlayRenderer {
         }
     }
 
+    //? if >=26.2 {
+    /*@Inject(method = "submitWater", at = @At("HEAD"), cancellable = true)
+    *///?} else
     @Inject(method = "renderWater", at = @At("HEAD"), cancellable = true)
     private static void removeUnderwaterOverlay(CallbackInfo ci) { // no target parameters: the buffer source was added in 1.21.4
         if (NO_RENDER.canRemoveWaterOverlay()) {
@@ -28,6 +34,9 @@ public class MixinInGameOverlayRenderer {
         }
     }
 
+    //? if >=26.2 {
+    /*@Inject(method = "submitBlockSprite", at = @At("HEAD"), cancellable = true)
+    *///?} else
     @Inject(method = "renderTex", at = @At("HEAD"), cancellable = true)
     private static void removeRenderInWallOverlay(CallbackInfo ci) {
         if (NO_RENDER.canRemoveBlockOverlay()) {

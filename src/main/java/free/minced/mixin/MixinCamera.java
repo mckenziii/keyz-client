@@ -24,6 +24,9 @@ public abstract class MixinCamera {
     @Shadow
     private boolean detached;
     
+    //? if >=26.1 {
+    /*@ModifyArgs(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V"))
+    *///?} else
     @ModifyArgs(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V"))
     private void setPosHook(Args args) {
         if (Minced.getInstance().getModuleHandler().get(FreeCam.class).isEnabled())
@@ -36,6 +39,9 @@ public abstract class MixinCamera {
             }
         }
     }
+    //? if >=26.1 {
+    /*@Inject(method = "alignWithEntity", at = @At("TAIL"))
+    *///?} else
     @Inject(method = "setup", at = @At("TAIL"))
     // no target parameters: setup's first one is a Level from 1.21.11, a BlockGetter before
     private void updateHook(CallbackInfo ci) {
@@ -44,6 +50,9 @@ public abstract class MixinCamera {
         }
     }
 
+    //? if >=26.1 {
+    /*@ModifyArgs(method = "alignWithEntity", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V"))
+    *///?} else
     @ModifyArgs(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setRotation(FF)V"))
     private void setRotationHook(Args args) {
         if (Minced.getInstance().getModuleHandler().get(FreeCam.class).isEnabled())

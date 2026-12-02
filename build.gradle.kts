@@ -48,7 +48,14 @@ dependencies {
 
 loom {
     // The access widener can hold //? version conditions too
-    accessWidenerPath = sc.process(rootProject.file("src/main/resources/minced.accesswidener"), "build/processed.accesswidener")
+    val processed = sc.process(rootProject.file("src/main/resources/minced.accesswidener"), "build/processed.accesswidener")
+    // 26.x isn't obfuscated: Loom reads the widener in the official (= Mojang) namespace there
+    accessWidenerPath = if (sc.current.parsed >= "26.1") {
+        val official = layout.buildDirectory.file("official.accesswidener").get().asFile
+        official.parentFile.mkdirs()
+        official.writeText(processed.readText().replaceFirst(Regex("""^accessWidener\s+v2\s+named"""), "accessWidener\tv2\tofficial"))
+        official
+    } else processed
 }
 
 java {
@@ -76,6 +83,14 @@ tasks {
         props.forEach { (k, v) -> inputs.property(k, v) }
         filesMatching("fabric.mod.json") { expand(props) }
         filesMatching("*.mixins.json") { expand("java" to "JAVA_${requiredJava.majorVersion}") }
+        // 26.x jars aren't remapped, so the packed widener must already be in the runtime (official) namespace
+        val officialWidener = sc.current.parsed >= "26.1"
+        inputs.property("officialWidener", officialWidener)
+        if (officialWidener) {
+            filesMatching("minced.accesswidener") {
+                filter { line -> line.replace(Regex("""^accessWidener\s+v2\s+named"""), "accessWidener\tv2\tofficial") }
+            }
+        }
     }
 
     // Release jar: KeYZClient<version>+<minecraft>.jar

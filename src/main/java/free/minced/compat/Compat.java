@@ -1,6 +1,6 @@
 package free.minced.compat;
 
-//? if >=1.21.6 {
+//? if >=1.21.6 <26.1 {
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 //?}
@@ -71,7 +71,7 @@ public final class Compat {
     }
 
     // GPU device helpers for the 1.21.6+ render pipelines (before 1.21.6 they draw through GlShaderDraw)
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     /** A GPU buffer (the size is a long from 1.21.11, an int before). */
     public static GpuBuffer createBuffer(Supplier<String> label, int usage, long size) {
         //? if >=1.21.11 {
@@ -95,7 +95,7 @@ public final class Compat {
         }
     }
 
-    //? if >=1.21.6 {
+    //? if >=1.21.6 <26.1 {
     /** The per-draw transform uniforms (before 1.21.11 they also carried a line width). */
     public static GpuBufferSlice writeTransform(Matrix4fc modelView, Vector4fc colorModulator, Vector3fc modelOffset, Matrix4fc textureMatrix) {
         //? if >=1.21.11 {
@@ -206,6 +206,34 @@ public final class Compat {
 
     // ---------------------------------------------------------------- window and keys
 
+    //? if >=1.21.9 {
+    /** The modifier keys held with a typed character (26.1 dropped them from the event; 0 then). */
+    public static int modifiers(net.minecraft.client.input.CharacterEvent event) {
+        //? if >=26.1 {
+        /*return 0;
+        *///?} else
+        return event.modifiers();
+    }
+    //?}
+
+    /** Minecraft's options screen opened from {@code parent} (from 26.1 it also asks whether it's opened in game). */
+    public static net.minecraft.client.gui.screens.Screen optionsScreen(net.minecraft.client.gui.screens.Screen parent) {
+        //? if >=26.1 {
+        /*return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, Minecraft.getInstance().options, false);
+        *///?} else if >=1.21 {
+        return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, Minecraft.getInstance().options);
+        //?} else
+        /*return new net.minecraft.client.gui.screens.OptionsScreen(parent, Minecraft.getInstance().options);*/
+    }
+
+    /** Shows a line in your chat (only you see it). */
+    public static void showChat(net.minecraft.world.entity.player.Player player, net.minecraft.network.chat.Component text) {
+        //? if >=26.1 {
+        /*player.sendSystemMessage(text);
+        *///?} else
+        player.displayClientMessage(text, false);
+    }
+
     /** The game window's GLFW handle. */
     public static long window() {
         //? if >=1.21.9 {
@@ -265,7 +293,68 @@ public final class Compat {
         /*return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(x, y, z, yaw, pitch, onGround);*/
     }
 
+    /** Whether a sent packet attacks an entity (its own packet from 26.1, an interact packet's "attack" action before). */
+    public static boolean isAttackPacket(net.minecraft.network.protocol.Packet<?> packet) {
+        //? if >=26.1 {
+        /*return packet instanceof net.minecraft.network.protocol.game.ServerboundAttackPacket;
+        *///?} else
+        return packet instanceof net.minecraft.network.protocol.game.ServerboundInteractPacket interact && free.minced.primary.game.PlayerHandler.getInteractType(interact) == free.minced.primary.game.PlayerHandler.InteractType.ATTACK;
+    }
+
+    /** The entity a "set motion" (knockback) packet is for (a record from 26.1). */
+    public static int motionEntityId(net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket packet) {
+        //? if >=26.1 {
+        /*return packet.id();
+        *///?} else
+        return packet.getId();
+    }
+
+    /** The legacy (§) colour code of a text colour, or null if it isn't one of the 16 (26.2 dropped ChatFormatting.getByName). */
+    public static net.minecraft.ChatFormatting legacyColor(net.minecraft.network.chat.TextColor color) {
+        //? if >=26.2 {
+        /*for (net.minecraft.ChatFormatting format : net.minecraft.ChatFormatting.values()) {
+            net.minecraft.network.chat.TextColor legacy;
+            try {
+                legacy = net.minecraft.network.chat.TextColor.fromLegacyFormat(format);
+            } catch (RuntimeException notAColor) {
+                continue;
+            }
+            if (legacy != null && legacy.getValue() == color.getValue()) return format;
+        }
+        return null;
+        *///?} else {
+        net.minecraft.ChatFormatting format = net.minecraft.ChatFormatting.getByName(color.serialize());
+        return format != null && format.isColor() ? format : null;
+        //?}
+    }
+
     // ---------------------------------------------------------------- items and world
+
+    /** A chunk position's x/z (a record from 26.1, public fields before). */
+    public static int chunkX(net.minecraft.world.level.ChunkPos pos) {
+        //? if >=26.1 {
+        /*return pos.x();
+        *///?} else
+        return pos.x;
+    }
+
+    public static int chunkZ(net.minecraft.world.level.ChunkPos pos) {
+        //? if >=26.1 {
+        /*return pos.z();
+        *///?} else
+        return pos.z;
+    }
+
+    /** Sets the time of day the client shows (CustomWorld). From 26.1 the time of day is a world clock. */
+    public static void setDayTime(net.minecraft.client.multiplayer.ClientLevel level, long dayTime) {
+        //? if >=26.1 {
+        /*level.dimensionType().defaultClock().ifPresent(clock -> level.clockManager().handleUpdates(level.getGameTime(),
+                java.util.Map.of(clock, new net.minecraft.world.clock.ClockNetworkState(dayTime, 0.0F, 0.0F))));
+        *///?} else if >=1.21.2 {
+        level.setTimeFromServer(level.getGameTime(), dayTime, false);
+        //?} else
+        /*level.setDayTime(dayTime);*/
+    }
 
     // item cooldowns are per stack (cooldown groups) from 1.21.2, per item before
 
@@ -330,13 +419,18 @@ public final class Compat {
         /*return Minecraft.getInstance().getFrameTime();*/
     }
 
-    /** A vertex buffer to draw into (the shared tesselator's). */
-    public static com.mojang.blaze3d.vertex.BufferBuilder begin(com.mojang.blaze3d.vertex.VertexFormat.Mode mode, com.mojang.blaze3d.vertex.VertexFormat format) {
-        //? if >=1.21 {
-        return com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(mode, format);
+    /**
+     * A vertex buffer of quads to draw into (POSITION_COLOR or POSITION_TEX_COLOR), finished with {@link #build} and
+     * drawn with RendererCompat.draw: the shared tesselator's before 26.1, KeYZ's own from 26.1.
+     */
+    public static com.mojang.blaze3d.vertex.BufferBuilder beginQuads(com.mojang.blaze3d.vertex.VertexFormat format) {
+        //? if >=26.1 {
+        /*return free.minced.framework.render.RendererCompat.beginQuads(format);
+        *///?} else if >=1.21 {
+        return com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, format);
         //?} else {
         /*com.mojang.blaze3d.vertex.BufferBuilder builder = com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder();
-        builder.begin(mode, format);
+        builder.begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS, format);
         return builder;
         *///?}
     }

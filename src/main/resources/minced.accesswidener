@@ -1,7 +1,10 @@
 accessWidener	v2	named
 
+# (26.1 split attacks into their own packet; the interact packet has no actions any more)
+#? if <26.1 {
 accessible	class	net/minecraft/network/protocol/game/ServerboundInteractPacket$Action
 accessible	class	net/minecraft/network/protocol/game/ServerboundInteractPacket$ActionType
+#?}
 accessible	class	net/minecraft/network/protocol/game/ServerboundInteractPacket
 accessible	field	net/minecraft/client/player/LocalPlayer	wasSprinting	Z
 accessible	field	net/minecraft/world/entity/projectile/FishingHook	DATA_BITING	Lnet/minecraft/network/syncher/EntityDataAccessor;
@@ -15,9 +18,14 @@ accessible	field	net/minecraft/client/MouseHandler	accumulatedDX	D
 accessible	field	net/minecraft/world/entity/Entity	hasVisualFire	Z
 accessible	field	net/minecraft/network/protocol/game/ClientboundSystemChatPacket	content	Lnet/minecraft/network/chat/Component;
 accessible	field	net/minecraft/world/level/BaseSpawner	spawnDelay	I
+# (the in-game HUD moved from Gui to Hud in 26.2)
+#? if >=26.2 {
+#accessible	class	net/minecraft/client/gui/Hud$HeartType
+#?} else {
 accessible	class	net/minecraft/client/gui/Gui$HeartType
-# Render pipelines (1.21.5+)
-#? if >=1.21.5 {
+#?}
+# Render pipelines (1.21.5-1.21.11; from 26.1 KeYZ draws with plain OpenGL)
+#? if >=1.21.5 <26.1 {
 accessible	method	net/minecraft/client/renderer/RenderPipelines	register	(Lcom/mojang/blaze3d/pipeline/RenderPipeline;)Lcom/mojang/blaze3d/pipeline/RenderPipeline;
 #?}
 

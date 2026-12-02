@@ -24,7 +24,6 @@ import net.minecraft.world.phys.Vec3;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.util.ArrayList;
 
@@ -74,7 +73,7 @@ public class BackTrack extends Module {
                         float width = entity.getBbWidth() / 2.0f;
                         float height = entity.getBbHeight();
 
-                        BufferBuilder BUILDER = Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                        BufferBuilder BUILDER = Compat.beginQuads(DefaultVertexFormat.POSITION_COLOR);
 
                         // Bottom
                         Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) y, (float) (z - width), 255, 255, 255, 100);

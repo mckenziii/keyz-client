@@ -47,5 +47,29 @@ stonecutter parameters {
             replace("entity.projectile.ThrownEnderpearl;", "entity.projectile.throwableitemprojectile.ThrownEnderpearl;")
             replace("entity.projectile.Arrow;", "entity.projectile.arrow.Arrow;")
         }
+        // 26.1: GUI drawing became render-state extraction, and inventory clicks are "container input"
+        string(current.parsed >= "26.1") {
+            replace("GuiGraphics", "GuiGraphicsExtractor")
+            replace("ClickType", "ContainerInput")
+            replace("handleInventoryMouseClick", "handleContainerInput")
+            replace("renderer.state.CameraRenderState", "renderer.state.level.CameraRenderState")
+            replace("renderer/state/CameraRenderState", "renderer/state/level/CameraRenderState")
+        }
+        // 26.2 moved the slimes (and magma cubes) into their own package, the screen and HUD into Minecraft.gui
+        // (Gui owns the screen, Gui.hud is the in-game HUD), the main render target and camera into GameRenderer,
+        // and the entity type constants into EntityTypes (files using them import it for 26.2+).
+        // Every Minecraft instance here is called mc (or Minecraft.getInstance()); keep it that way for these rules.
+        string(current.parsed >= "26.2") {
+            replace("entity.monster.Slime;", "entity.monster.cubemob.Slime;")
+            replace("mc.screen", "mc.gui.screen()")
+            replace(".setScreen(", ".gui.setScreen(")
+            replace("mc.getOverlay()", "mc.gui.overlay()")
+            replace("mc.gui.getChat()", "mc.gui.hud.getChat()")
+            replace("options.hideGui", "gui.hud.isHidden()")
+            replace("getMainRenderTarget()", "gameRenderer.mainRenderTarget()")
+            replace("gameRenderer.getMainCamera()", "gameRenderer.mainCamera()")
+            replace("gui.Gui.getMobEffectSprite", "gui.Hud.getMobEffectSprite")
+            replace("EntityType.", "EntityTypes.")
+        }
     }
 }

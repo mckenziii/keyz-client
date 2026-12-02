@@ -38,7 +38,6 @@ import free.minced.systems.setting.impl.MultiBoxSetting;
 import free.minced.systems.setting.impl.NumberSetting;
 import it.unimi.dsi.fastutil.Stack;
 import lombok.Getter;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
@@ -134,8 +133,7 @@ public class TPAura extends Module {
                 RenderSystemCompat.disableCull();
                 RenderSystemCompat.disableDepthTest();
 
-                MultiBufferSource.BufferSource immediate = mc.renderBuffers().bufferSource();
-                VertexConsumer buffer = immediate.getBuffer(DrawHandler.linesThroughWalls());
+                VertexConsumer buffer = free.minced.framework.render.RendererCompat.beginLines();
                 int color = ColorHandler.applyOpacity(ClientColors.getTheme().getAccentColor().darker(), 255).getRGB();
                 float radius = target.getBbWidth() * 0.8f;
                 int points = 30;
@@ -151,7 +149,7 @@ public class TPAura extends Module {
                     Vertex.addLine(buffer, stack.last(), x1, (float) y, z1, color, stack.last(), normal.x(), normal.y(), normal.z(), 2.0f);
                     Vertex.addLine(buffer, stack.last(), x2, (float) y, z2, color, stack.last(), normal.x(), normal.y(), normal.z(), 2.0f);
                 }
-                immediate.endBatch();
+                free.minced.framework.render.RendererCompat.endLines();
                 RenderSystemCompat.enableCull();
                 endRender();
                 RenderSystemCompat.enableDepthTest();

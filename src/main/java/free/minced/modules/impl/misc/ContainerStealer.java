@@ -57,9 +57,9 @@ public class ContainerStealer extends Module {
             if (autoMyst.isEnabled() && mc.screen == null && autoMystDelay.passedMs(3000)) {
                 for (BlockEntity be : getBlockEntities()) {
                     if (be instanceof EnderChestBlockEntity) {
-                        if (mc.player.distanceToSqr(be.getBlockPos().getCenter()) > 39)
+                        if (mc.player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos())) > 39)
                             continue;
-                        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(be.getBlockPos().getCenter().add(MathHandler.random(-0.4f, 0.4f), 0.375, MathHandler.random(-0.4f, 0.4f)), Direction.UP, be.getBlockPos(), false));
+                        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos()).add(MathHandler.random(-0.4f, 0.4f), 0.375, MathHandler.random(-0.4f, 0.4f)), Direction.UP, be.getBlockPos(), false));
                         mc.player.swing(InteractionHand.MAIN_HAND);
                         break;
                     }

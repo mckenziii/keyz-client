@@ -154,14 +154,14 @@ public class TargetHUD extends Module {
         // (no raw glEnable/glDisable(GL_DEPTH_TEST): DrawContext draws later, and raw GL state desyncs Minecraft's cache)
         GuiMatrix.of(poseStack).scale(0.5f, 0.5f);
        // mc.getItemRenderer().renderGuiItem(poseStack, stack, (int) x, (int) y);
-        poseStack.renderItem(stack, (int) x, (int) y);
+        free.minced.compat.GuiDraw.item(poseStack, stack, (int) x, (int) y);
 
 
         String count = "";
         if (stack.getCount() > 1) {
             count = stack.getCount() + "";
         }
-        poseStack.renderItemDecorations(mc.font, stack, (int) x, (int) y, count);
+        free.minced.compat.GuiDraw.itemDecorations(poseStack, mc.font, stack, (int) x, (int) y, count);
 
         //mc.getItemRenderer().renderGuiItemDecorations(poseStack,mc.font, stack, (int) x, (int) y, count);
 

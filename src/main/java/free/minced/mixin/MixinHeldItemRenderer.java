@@ -21,6 +21,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ItemInHandRenderer.class)
 public abstract class MixinHeldItemRenderer {
 
+    //? if >=26.2 {
+    /*@Inject(method = "submitArmWithItem", at = @At(value = "HEAD"), cancellable = true)
+    *///?} else
     @Inject(method = "renderArmWithItem", at = @At(value = "HEAD"), cancellable = true)
     private void onRenderItemHook(AbstractClientPlayer player, float tickDelta, float pitch, InteractionHand hand, float swingProgress, ItemStack item, float equipProgress, PoseStack matrices, /*? if >=1.21.9 {*/SubmitNodeCollector/*?} else {*//*MultiBufferSource*//*?}*/ orderedRenderCommandQueue, int light, CallbackInfo ci) {
         // SwingAnimations' renderer also applies ViewModel; with both off, vanilla draws the item

@@ -2,7 +2,12 @@ package free.minced.framework.render;
 
 import free.minced.compat.Compat;
 
-//? if >=1.21.5 {
+//? if >=26.1 {
+/*import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import free.minced.framework.render2.backend.GlWorldDraw;
+import net.minecraft.client.Minecraft;
+*///?} else if >=1.21.5 {
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
@@ -20,10 +25,10 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.BufferBuilder; // the finished-buffer type before 1.21
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
-//? if >=1.21.11 {
+//? if >=1.21.11 <26.1 {
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
-//?} else if >=1.21.5 {
+//?} else if >=1.21.5 <1.21.11 {
 /*import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 *///?}
@@ -34,9 +39,10 @@ import net.minecraft.resources.Identifier;
  * and the state last requested through {@link RenderSystemCompat}. Pipelines and layers are cached.
  * Supported formats: POSITION_COLOR and POSITION_TEXTURE_COLOR (with the shader texture).
  * Before 1.21.5 (no pipelines) it sets that state on RenderSystem, draws, and puts the defaults back.
+ * From 26.1 it draws with plain OpenGL (GlWorldDraw); the buffers come from {@link #beginQuads} and {@link #beginLines}.
  */
 public final class RendererCompat {
-    //? if >=1.21.5 {
+    //? if >=1.21.5 <26.1 {
     private static final Map<String, RenderPipeline> PIPELINES = new HashMap<>();
     private static final Map<String, RenderType> LAYERS = new HashMap<>();
     //?}
@@ -57,7 +63,12 @@ public final class RendererCompat {
             release(buffer);
             return;
         }
-        //? if >=1.21.5 {
+        //? if >=26.1 {
+        /*int textureId = textured ? Compat.glTextureId(Minecraft.getInstance().getTextureManager().getTexture(texture)) : 0;
+        GlWorldDraw.drawMesh(buffer.vertexBuffer(), params.vertexCount(), params.format().getVertexSize(), isQuads(params), textureId,
+                RenderSystemCompat.depthTest, RenderSystemCompat.depthWrite, RenderSystemCompat.cull, RenderSystemCompat.additive);
+        release(buffer);
+        *///?} else if >=1.21.5 {
         layer(textured, params.mode(), texture).draw(buffer);
         //?} else
         /*drawWithState(buffer, textured, texture);*/
@@ -105,7 +116,62 @@ public final class RendererCompat {
     }
     *///?}
 
-    //? if >=1.21.5 {
+    // draw modes: PrimitiveTopology from 26.2, VertexFormat.Mode before
+    //? if >=26.2 {
+    /*private static final com.mojang.blaze3d.PrimitiveTopology QUADS = com.mojang.blaze3d.PrimitiveTopology.QUADS;
+    private static final com.mojang.blaze3d.PrimitiveTopology DEBUG_LINES = com.mojang.blaze3d.PrimitiveTopology.DEBUG_LINES;
+
+    private static boolean isQuads(MeshData.DrawState params) {
+        return params.primitiveTopology() == QUADS;
+    }
+    *///?} else if >=26.1 {
+    /*private static final VertexFormat.Mode QUADS = VertexFormat.Mode.QUADS;
+    private static final VertexFormat.Mode DEBUG_LINES = VertexFormat.Mode.DEBUG_LINES;
+
+    private static boolean isQuads(MeshData.DrawState params) {
+        return params.mode() == QUADS;
+    }
+    *///?}
+
+    //? if >=26.1 {
+    /*// 26.1+: KeYZ builds its 3D vertex buffers itself (no Tesselator or buffer source to borrow)
+    private static final ByteBufferBuilder QUAD_BYTES = new ByteBufferBuilder(1 << 16);
+    private static final ByteBufferBuilder LINE_BYTES = new ByteBufferBuilder(1 << 14);
+    private static BufferBuilder lineBuilder;
+
+    // a buffer of quads in POSITION_COLOR or POSITION_TEX_COLOR, drawn with draw(Compat.build(...))
+    public static BufferBuilder beginQuads(VertexFormat format) {
+        return new BufferBuilder(QUAD_BYTES, QUADS, format);
+    }
+
+    // thick lines through walls (two vertices each, from DrawHandler.vertexLine); draw them with endLines()
+    public static VertexConsumer beginLines() {
+        if (lineBuilder == null) {
+            lineBuilder = new BufferBuilder(LINE_BYTES, DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+        }
+        return lineBuilder;
+    }
+
+    public static void endLines() {
+        if (lineBuilder == null) return;
+        MeshData lines = lineBuilder.build();
+        lineBuilder = null;
+        if (lines == null) return;
+        GlWorldDraw.drawLines(lines.vertexBuffer(), lines.drawState().vertexCount(), DrawHandler.LINE_WIDTH, false);
+        lines.close();
+    }
+    *///?} else {
+    /** A buffer for thick lines drawn through walls (DrawHandler.vertexLine); draw them with {@link #endLines}. */
+    public static com.mojang.blaze3d.vertex.VertexConsumer beginLines() {
+        return net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource().getBuffer(DrawHandler.linesThroughWalls());
+    }
+
+    public static void endLines() {
+        net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
+    }
+    //?}
+
+    //? if >=1.21.5 <26.1 {
 
     private static RenderType layer(boolean textured, VertexFormat.Mode mode, Identifier texture) {
         String pipelineKey = (textured ? "tex_" : "color_") + mode.name().toLowerCase(Locale.ROOT)

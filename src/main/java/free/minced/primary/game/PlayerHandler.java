@@ -39,6 +39,10 @@ import net.minecraft.world.phys.Vec3;
 public class PlayerHandler implements IHolder {
 
     public static PlayerHandler.InteractType getInteractType(@NotNull ServerboundInteractPacket packet) {
+        // from 26.1 attacks are their own packet (ServerboundAttackPacket, see Compat.isAttackPacket)
+        //? if >=26.1 {
+        /*return packet.location() != null ? InteractType.INTERACT_AT : InteractType.INTERACT;
+        *///?} else {
         final InteractType[] type = {InteractType.INTERACT};
         packet.dispatch(new ServerboundInteractPacket.Handler() {
             @Override
@@ -57,6 +61,7 @@ public class PlayerHandler implements IHolder {
             }
         });
         return type[0];
+        //?}
     }
     public enum InteractType {
         INTERACT, ATTACK, INTERACT_AT
