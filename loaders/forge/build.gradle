@@ -15,7 +15,7 @@ loom {
 dependencies {
     forge "net.minecraftforge:forge:${project.forge_version}"
     // BseFndr's Forge build, nested in the KeYZ jar: its Base Finding + Donut modules show in KeYZ's GUI
-    include "dev.bsefndr:bsefndr-forge:1.0"
+    include "dev.bsefndr:bsefndr-forge:1.0.1"
 }
 
 processResources {

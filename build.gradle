@@ -84,8 +84,8 @@ dependencies {
 	// BseFndr (the base finding client), bundled inside the Fabric jar: its Base Finding + Donut modules show up in
 	// KeYZ's GUI through free.minced.bsefndr. It lives in the repo-local Maven folder libs/maven (Loom can only nest
 	// Maven artifacts); to update, replace libs/maven/dev/bsefndr/bsefndr/<version>/bsefndr-<version>.jar.
-	modImplementation "dev.bsefndr:bsefndr:1.0"
-	include "dev.bsefndr:bsefndr:1.0"
+	modImplementation "dev.bsefndr:bsefndr:1.0.1"
+	include "dev.bsefndr:bsefndr:1.0.1"
 
 	configurations.libImpl.dependencies.each {
 		implementation(it)

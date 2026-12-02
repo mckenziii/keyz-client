@@ -4,6 +4,6 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>dev.bsefndr</groupId>
   <artifactId>bsefndr-forge</artifactId>
-  <version>1.0</version>
-  <name>BseFndr (bsefndr-forge)</name>
+  <version>1.0.1</version>
+  <name>BseFndr</name>
 </project>

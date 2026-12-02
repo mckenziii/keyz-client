@@ -90,6 +90,11 @@ public final class ChatCore {
    private int failures;
    private int generation; // bumps on stop(), so a late reconnect from an old session does nothing
    private boolean welcomed;
+   /** Background re-checks done after an unverified sign-in (in big modpacks the chat key can show up late). */
+   private int rechecks;
+   private static final long[] RECHECK_SECONDS = {15L, 60L, 180L};
+   /** A ",message" typed while unverified: sent if the re-check it starts verifies us. */
+   private volatile String pending;
 
    /** Messages received and the tag of the last one (read by the self-tests). */
    public volatile int received;
@@ -181,6 +186,18 @@ public final class ChatCore {
       }
    }
 
+   /** Signs in again on a new connection (the relay checks the account once per connection). */
+   private void recheck() {
+      WebSocket old = this.socket;
+      if (old == null || !this.wanted || this.verified) {
+         return;
+      }
+      int gen = this.generation;
+      this.socket = null;
+      old.sendClose(WebSocket.NORMAL_CLOSURE, "checking the account again");
+      this.connect(gen);
+   }
+
    /**
     * Live test: once connected and verified, sends ",text" through {@code sender} (the same path as typing it in chat)
     * so someone on another client can watch it arrive. The text comes from -Dglobalchat.say=text, or from a one-time
@@ -244,15 +261,24 @@ public final class ChatCore {
       } else if (s == null) {
          this.show(Segment.of("Not connected yet" + (this.lastError == null ? "" : " (" + this.lastError + ")") + ". ", RED),
             Segment.of("Retrying in the background.", GRAY));
+      } else if (!this.verified && this.pending == null) {
+         // check the account again first (its chat key may have shown up by now); sent if that verifies us
+         this.pending = text;
+         this.show(Segment.of("Verifying your account...", GRAY));
+         this.worker.execute(this::recheck);
       } else if (!this.verified) {
-         this.show(Segment.of("Only verified Minecraft accounts can send in global chat. Yours wasn't verified"
-            + (this.unverifiedReason == null ? "" : ": " + this.unverifiedReason) + ".", RED));
+         this.showUnverified();
       } else {
          JsonObject msg = new JsonObject();
          msg.addProperty("type", "chat");
          msg.addProperty("text", text.length() > MAX_LENGTH ? text.substring(0, MAX_LENGTH) : text);
          s.sendText(msg.toString(), true);
       }
+   }
+
+   private void showUnverified() {
+      this.show(Segment.of("Only verified Minecraft accounts can send in global chat. Yours wasn't verified"
+         + (this.unverifiedReason == null ? "" : ": " + this.unverifiedReason) + ".", RED));
    }
 
    public void status() {
@@ -299,6 +325,23 @@ public final class ChatCore {
             this.failures = 0;
             this.platform.log("connected as " + this.platform.clientName() + ", verified=" + this.verified + ", online=" + this.online
                + (this.unverifiedReason == null ? "" : ", reason: " + this.unverifiedReason));
+            String typed = this.pending;
+            this.pending = null;
+            if (typed != null && this.verified) {
+               this.send(typed);
+            } else if (typed != null) {
+               this.showUnverified();
+            }
+            if (this.verified) {
+               this.rechecks = 0;
+            } else if (this.rechecks < RECHECK_SECONDS.length) {
+               int gen = this.generation;
+               this.worker.schedule(() -> {
+                  if (gen == this.generation) {
+                     this.recheck();
+                  }
+               }, RECHECK_SECONDS[this.rechecks++], TimeUnit.SECONDS);
+            }
          }
          case "online" -> this.online = msg.get("online").getAsInt();
          case "chat" -> this.showChat(msg);

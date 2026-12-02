@@ -24,7 +24,7 @@ public final class Loader {
 
    public static String modVersion() {
       return FabricLoader.getInstance().getModContainer("keyz-global-chat")
-         .map((c) -> c.getMetadata().getVersion().getFriendlyString()).orElse("1.0");
+         .map((c) -> c.getMetadata().getVersion().getFriendlyString()).orElse("1.0.1");
    }
 
    /** End of the game's startup (ClientInitMixin). Fabric starts Global Chat from FabricEntry instead. */

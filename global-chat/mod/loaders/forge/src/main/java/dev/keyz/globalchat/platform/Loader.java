@@ -29,7 +29,7 @@ public final class Loader {
 
    public static String modVersion() {
       ModList list = ModList.get();
-      return list == null ? "1.0" : list.getModContainerById(MOD_ID).map((c) -> c.getModInfo().getVersion().toString()).orElse("1.0");
+      return list == null ? "1.0.1" : list.getModContainerById(MOD_ID).map((c) -> c.getModInfo().getVersion().toString()).orElse("1.0.1");
    }
 
    /** End of the game's startup (ClientInitMixin): Forge has no Fabric-style client entrypoint, so Global Chat starts here. */

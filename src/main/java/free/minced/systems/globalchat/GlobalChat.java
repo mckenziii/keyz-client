@@ -191,6 +191,53 @@ public final class GlobalChat implements IHolder {
     }
 
     /**
+     * The game's own chat-key manager. The game only makes it near the end of its startup (later than we connect,
+     * especially in bigger instances), so this waits for it, up to 2 minutes; before, it was null and looked like an
+     * offline account. Read from MinecraftClient's field (found by type, so any mappings) instead of getProfileKeys(),
+     * which No Chat Reports makes return an empty manager off servers that want signed chat. Only signs the relay's
+     * challenge, never server chat, so No Chat Reports keeps doing its job.
+     */
+    private static net.minecraft.client.session.ProfileKeys profileKeys() throws InterruptedException {
+        for (java.lang.reflect.Field field : net.minecraft.client.MinecraftClient.class.getDeclaredFields()) {
+            if (net.minecraft.client.session.ProfileKeys.class.isAssignableFrom(field.getType())
+                    && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                try {
+                    field.setAccessible(true);
+                    for (int i = 0; i < 480; i++) {
+                        if (field.get(mc) instanceof net.minecraft.client.session.ProfileKeys keys) return keys;
+                        Thread.sleep(250L);
+                    }
+                } catch (ReflectiveOperationException | RuntimeException e) {
+                    Minced.LOGGER.warn("[GlobalChat] couldn't read the chat key field: {}", e.toString());
+                }
+                break;
+            }
+        }
+        return mc.getProfileKeys();
+    }
+
+    /**
+     * Our Mojang chat key: from the game's own key manager, or, when that has none, straight from Mojang with this
+     * game's login. That's the same request the game makes at startup, and the login and key only ever go to Mojang.
+     * Needed because in big modpacks the game's own manager can be the empty one even on a real account.
+     */
+    private static net.minecraft.network.encryption.PlayerKeyPair chatKey(Session session, UUID id) throws Exception {
+        net.minecraft.client.session.ProfileKeys game = profileKeys();
+        if (game != null) {
+            var pair = game.fetchKeyPair().get(15, TimeUnit.SECONDS);
+            if (pair.isPresent()) return pair.get();
+        }
+        String token = session.getAccessToken();
+        if (token == null || token.isBlank()) throw new IllegalStateException("no Mojang chat key (offline account?)");
+        Minced.LOGGER.info("[GlobalChat] the game's chat key manager ({}) had no key, asking Mojang directly",
+                game == null ? "none" : game.getClass().getName());
+        var api = new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(mc.getNetworkProxy()).createUserApiService(token);
+        return new net.minecraft.client.session.ProfileKeysImpl(api, id, mc.runDirectory.toPath()).fetchKeyPair()
+                .get(15, TimeUnit.SECONDS)
+                .orElseThrow(() -> new IllegalStateException("no Mojang chat key (offline account?)"));
+    }
+
+    /**
      * Proves to the relay who we are without it asking Mojang (Mojang blocks Cloudflare): we sign its challenge
      * with our Mojang chat key and send the key's Mojang certificate plus our Mojang-signed profile (for the name).
      * The private key never leaves this PC.
@@ -204,10 +251,7 @@ public final class GlobalChat implements IHolder {
             try {
                 UUID id = session.getUuidOrNull();
                 if (id == null) throw new IllegalStateException("no account id");
-                var profileKeys = mc.getProfileKeys(); // null for offline accounts
-                if (profileKeys == null) throw new IllegalStateException("no Mojang chat key (offline account?)");
-                net.minecraft.network.encryption.PlayerKeyPair keys = profileKeys.fetchKeyPair().get(15, TimeUnit.SECONDS)
-                        .orElseThrow(() -> new IllegalStateException("no Mojang chat key (offline account?)"));
+                net.minecraft.network.encryption.PlayerKeyPair keys = chatKey(session, id);
                 var certificate = keys.publicKey().data();
                 java.security.Signature signer = java.security.Signature.getInstance("SHA256withRSA");
                 signer.initSign(keys.privateKey());

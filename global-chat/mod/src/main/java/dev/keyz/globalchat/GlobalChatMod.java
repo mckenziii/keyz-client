@@ -124,6 +124,70 @@ public final class GlobalChatMod {
       }
    }
 
+   /**
+    * The game's own chat-key manager, read from MinecraftClient's field instead of getProfileKeys(): No Chat Reports
+    * makes that getter return an empty manager whenever you're not on a server that wants signed chat, which looked
+    * like an offline account. Found by type, so it works with any mappings. Only signs the relay's challenge, never
+    * server chat, so No Chat Reports keeps doing its job.
+    */
+   static net.minecraft.client.session.ProfileKeys profileKeys(MinecraftClient mc) {
+      for (java.lang.reflect.Field field : MinecraftClient.class.getDeclaredFields()) {
+         if (net.minecraft.client.session.ProfileKeys.class.isAssignableFrom(field.getType())
+            && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+            try {
+               field.setAccessible(true);
+               if (field.get(mc) instanceof net.minecraft.client.session.ProfileKeys keys) {
+                  return keys;
+               }
+            } catch (ReflectiveOperationException | RuntimeException e) {
+               LOGGER.warn("couldn't read the chat key field: {}", e.toString());
+            }
+         }
+      }
+      return mc.getProfileKeys();
+   }
+
+   /**
+    * Our Mojang chat key: from the game's own key manager, or, when that has none, straight from Mojang with this
+    * game's login. That's the same request the game makes at startup, and the login and key only ever go to Mojang.
+    * Needed because in big modpacks the game's own manager can come back empty even on a real account.
+    */
+   static net.minecraft.network.encryption.PlayerKeyPair chatKey(MinecraftClient mc, Session session, UUID id) throws Exception {
+      net.minecraft.client.session.ProfileKeys game = profileKeys(mc);
+      if (game != null) {
+         var pair = game.fetchKeyPair().get(15L, TimeUnit.SECONDS);
+         if (pair.isPresent()) {
+            return pair.get();
+         }
+      }
+      String token = session.getAccessToken();
+      if (token == null || token.isBlank()) {
+         throw new IllegalStateException("no Mojang chat key (offline account?)");
+      }
+      LOGGER.info("the game's chat key manager ({}, account service {}) had no key, asking Mojang directly",
+         game == null ? "none" : game.getClass().getName(), userApiName(mc));
+      var api = new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(mc.getNetworkProxy()).createUserApiService(token);
+      return new net.minecraft.client.session.ProfileKeysImpl(api, id, mc.runDirectory.toPath()).fetchKeyPair()
+         .get(15L, TimeUnit.SECONDS)
+         .orElseThrow(() -> new IllegalStateException("no Mojang chat key (offline account?)"));
+   }
+
+   /** Which Mojang account service the game has (for the log: "OFFLINE" means a mod or the launcher turned it off). */
+   private static String userApiName(MinecraftClient mc) {
+      for (java.lang.reflect.Field field : MinecraftClient.class.getDeclaredFields()) {
+         if (field.getType() == com.mojang.authlib.minecraft.UserApiService.class && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+            try {
+               field.setAccessible(true);
+               Object api = field.get(mc);
+               return api == com.mojang.authlib.minecraft.UserApiService.OFFLINE ? "OFFLINE" : api == null ? "none" : api.getClass().getName();
+            } catch (ReflectiveOperationException | RuntimeException e) {
+               return e.getClass().getSimpleName();
+            }
+         }
+      }
+      return "not found";
+   }
+
    /** The game side of the chat, with Minecraft's (Yarn) names (remapped for Forge/NeoForge). */
    private static final class FabricPlatform implements ChatCore.Platform {
       private final MinecraftClient mc = MinecraftClient.getInstance();
@@ -156,12 +220,7 @@ public final class GlobalChatMod {
          if (id == null) {
             throw new IllegalStateException("no account id");
          }
-         var profileKeys = this.mc.getProfileKeys(); // null for offline accounts
-         if (profileKeys == null) {
-            throw new IllegalStateException("no Mojang chat key (offline account?)");
-         }
-         net.minecraft.network.encryption.PlayerKeyPair keys = profileKeys.fetchKeyPair().get(15L, TimeUnit.SECONDS)
-            .orElseThrow(() -> new IllegalStateException("no Mojang chat key (offline account?)"));
+         net.minecraft.network.encryption.PlayerKeyPair keys = GlobalChatMod.chatKey(this.mc, session, id);
          var certificate = keys.publicKey().data();
          java.security.Signature signer = java.security.Signature.getInstance("SHA256withRSA");
          signer.initSign(keys.privateKey());

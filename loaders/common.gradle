@@ -58,7 +58,7 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok:1.18.42'
 
     // the BseFndr bridge (free.minced.bsefndr) only uses BseFndrApi, which is plain Java: any BseFndr jar compiles it
-    compileOnly "dev.bsefndr:bsefndr:1.0"
+    compileOnly "dev.bsefndr:bsefndr:1.0.1"
 }
 
 loom {
