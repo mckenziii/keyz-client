@@ -1,5 +1,7 @@
 package free.minced.systems.command.impl;
 
+import free.minced.compat.Compat;
+
 
 
 import free.minced.primary.chat.ChatHandler;
@@ -108,10 +110,10 @@ public final class EClipCommand extends Command {
             mc.gameMode.handleInventoryMouseClick(0, 6, 1, ClickType.PICKUP, mc.player);
         }
 
-        free.minced.primary.IHolder.sendPacket(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false, false));
-        free.minced.primary.IHolder.sendPacket(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false, false));
+        free.minced.primary.IHolder.sendPacket(Compat.movePos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false, false));
+        free.minced.primary.IHolder.sendPacket(Compat.movePos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false, false));
         free.minced.primary.IHolder.sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
-        free.minced.primary.IHolder.sendPacket(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY() + (double) y, mc.player.getZ(), false, false));
+        free.minced.primary.IHolder.sendPacket(Compat.movePos(mc.player.getX(), mc.player.getY() + (double) y, mc.player.getZ(), false, false));
         free.minced.primary.IHolder.sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
 
         if (elytra != -2) {

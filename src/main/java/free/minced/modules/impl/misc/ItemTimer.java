@@ -1,5 +1,7 @@
 package free.minced.modules.impl.misc;
 
+import free.minced.compat.Compat;
+
 import free.minced.events.Event;
 import free.minced.events.impl.input.EventFinishEat;
 import free.minced.events.impl.player.PacketEvent;
@@ -24,13 +26,13 @@ public class ItemTimer extends Module {
             Item item = event.getItem();
 
             if (item == Items.GOLDEN_APPLE) {
-                mc.player.getCooldowns().addCooldown(new ItemStack(Items.GOLDEN_APPLE), (int) gappleCool.getValue().floatValue());
+                Compat.addCooldown(mc.player.getCooldowns(), new ItemStack(Items.GOLDEN_APPLE), (int) gappleCool.getValue().floatValue());
             }
         }
         if (e instanceof UpdatePlayerEvent event) {
             Item[] items = {Items.GOLDEN_APPLE};
             for (Item item : items) {
-                if (mc.player.getCooldowns().isOnCooldown(mc.player.getUseItem()) && mc.player.getUseItem().getItem() == item) {
+                if (Compat.onCooldown(mc.player.getCooldowns(), mc.player.getUseItem()) && mc.player.getUseItem().getItem() == item) {
                     mc.options.keyUse.setDown(false);
                 } else if (mc.options.keyUse.isDown() && !(mc.screen instanceof InventoryScreen)) {
                     mc.options.keyUse.setDown(true);
@@ -41,7 +43,7 @@ public class ItemTimer extends Module {
         if (e instanceof PacketEvent.Send event) {
             if (event.getPacket() instanceof ServerboundUseItemPacket packet) {
                 boolean isGappleInHands = mc.player.getMainHandItem().getItem() == Items.GOLDEN_APPLE || mc.player.getOffhandItem().getItem() == Items.GOLDEN_APPLE;
-                if (mc.options.keyUse.isDown() && isGappleInHands && (mc.player.getCooldowns().isOnCooldown(mc.player.getMainHandItem()) || mc.player.getCooldowns().isOnCooldown(mc.player.getOffhandItem())) && !(mc.screen instanceof InventoryScreen)) {
+                if (mc.options.keyUse.isDown() && isGappleInHands && (Compat.onCooldown(mc.player.getCooldowns(), mc.player.getMainHandItem()) || Compat.onCooldown(mc.player.getCooldowns(), mc.player.getOffhandItem())) && !(mc.screen instanceof InventoryScreen)) {
                     event.setCancel(true);
                 }
             }

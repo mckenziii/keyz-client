@@ -146,8 +146,8 @@ public class TPAura extends Module {
                     float z2 = (float) (z + Math.sin(nextAngle) * radius);
                     Vector3f normal = DrawHandler.getNormal(x1, (float) y, z1, x2, (float) y, z2);
 
-                    Compat.lineWidth(buffer.addVertex(stack.last(), x1, (float) y, z1).setColor(color).setNormal(stack.last(), normal), 2.0f);
-                    Compat.lineWidth(buffer.addVertex(stack.last(), x2, (float) y, z2).setColor(color).setNormal(stack.last(), normal), 2.0f);
+                    Compat.lineWidth(buffer.addVertex(stack.last(), x1, (float) y, z1).setColor(color).setNormal(stack.last(), normal.x(), normal.y(), normal.z()), 2.0f);
+                    Compat.lineWidth(buffer.addVertex(stack.last(), x2, (float) y, z2).setColor(color).setNormal(stack.last(), normal.x(), normal.y(), normal.z()), 2.0f);
                 }
                 immediate.endBatch();
                 RenderSystemCompat.enableCull();
@@ -334,18 +334,18 @@ public class TPAura extends Module {
 
         cpsLimit = 10;
 
-        IHolder.sendPacket(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY() + 0.01, mc.player.getZ(), false, false));
+        IHolder.sendPacket(Compat.movePos(mc.player.getX(), mc.player.getY() + 0.01, mc.player.getZ(), false, false));
 
 
         for (Vec3 vec : path.getPath()) {
-            IHolder.sendPacket(new ServerboundMovePlayerPacket.PosRot(vec.x, vec.y, vec.z, mc.player.getYRot(), mc.player.getXRot(), false, false));
+            IHolder.sendPacket(Compat.movePosRot(vec.x, vec.y, vec.z, mc.player.getYRot(), mc.player.getXRot(), false, false));
         }
         mc.gameMode.attack(mc.player, target);
         mc.player.swing(InteractionHand.MAIN_HAND);
 
         Collections.reverse(path.getPath());
         for (Vec3 vec : path.getPath()) {
-            IHolder.sendPacket(new ServerboundMovePlayerPacket.PosRot(vec.x, vec.y, vec.z, mc.player.getYRot(), mc.player.getXRot(), false, false));
+            IHolder.sendPacket(Compat.movePosRot(vec.x, vec.y, vec.z, mc.player.getYRot(), mc.player.getXRot(), false, false));
         }
 
 

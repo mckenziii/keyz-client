@@ -12,6 +12,14 @@ stonecutter parameters {
     constants["bsefndr"] = current.version == "1.21.11"
 
     replacements {
+        // 1.21.2 renamed the server's "carried item" packet
+        string(current.parsed >= "1.21.2") {
+            replace("ClientboundSetCarriedItemPacket", "ClientboundSetHeldSlotPacket")
+        }
+        // Minecraft.getTimer() became getDeltaTracker() in 1.21.2
+        string(current.parsed >= "1.21.2") {
+            replace(".getTimer()", ".getDeltaTracker()")
+        }
         // GlStateManager moved to blaze3d.opengl in 1.21.5
         string(current.parsed >= "1.21.5") {
             replace("blaze3d.platform.GlStateManager", "blaze3d.opengl.GlStateManager")

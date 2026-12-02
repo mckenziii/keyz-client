@@ -201,10 +201,11 @@ public class PlayerESP extends Module {
             //? if >=1.21.6 {
             context.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
                     net.minecraft.client.gui.Gui.getMobEffectSprite(effect.getEffect()), 0, 0, 18, 18);
-            //?} else {
+            //?} else if >=1.21.2 {
             /*context.blitSprite(net.minecraft.client.renderer.RenderType::guiTextured,
                     mc.getMobEffectTextures().get(effect.getEffect()), 0, 0, 18, 18);
-            *///?}
+            *///?} else
+            /*context.blit(0, 0, 0, 18, 18, mc.getMobEffectTextures().get(effect.getEffect()));*/
             Fonts.SEMI_12.drawCenteredString(GuiMatrix.of(context), PotionHUD.getDuration(effect), 9, -8, -1);
             Fonts.SEMI_12.drawCenteredString(GuiMatrix.of(context), power, 9, -16, -1);
             GuiMatrix.of(context).popMatrix();

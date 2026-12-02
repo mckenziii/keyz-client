@@ -1,5 +1,7 @@
 package free.minced.modules.impl.combat;
 
+import free.minced.compat.Compat;
+
 import free.minced.events.Event;
 import free.minced.events.impl.player.PacketEvent;
 import free.minced.events.impl.player.UpdatePlayerEvent;
@@ -74,7 +76,14 @@ public class Velocity extends Module {
             if (e.getPacket() instanceof ClientboundExplodePacket explosion /*&& explosions.getValue()*/) {
 
 
+                //? if >=1.21.2 {
                 ((IExplosionS2CPacket)(Object) explosion).setPlayerKnockback(Optional.of(Vec3.ZERO));
+                //?} else {
+                /*IExplosionS2CPacket knockback = (IExplosionS2CPacket) (Object) explosion;
+                knockback.setKnockbackX(0.0F);
+                knockback.setKnockbackY(0.0F);
+                knockback.setKnockbackZ(0.0F);
+                *///?}
                 if (mode.is("Grim")) {
                     flag = true;
                 }
@@ -92,7 +101,7 @@ public class Velocity extends Module {
             if (mode.is("Grim")) {
                 if (flag) {
                     if (ccCooldown <= 0) {
-                        IHolder.sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), false));
+                        IHolder.sendPacket(Compat.movePosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), false));
                         IHolder.sendPacket(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.STOP_DESTROY_BLOCK, BlockPos.containing(mc.player.getX(), mc.player.getY(), mc.player.getZ()), Direction.DOWN));
                     }
                     flag = false;

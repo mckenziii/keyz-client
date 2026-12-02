@@ -20,7 +20,10 @@ public class CustomWorld extends Module {
         if (e instanceof UpdatePlayerEvent event) {
             if (nightMode.isEnabled()) {
                 if (mc.level != null) {
+                    //? if >=1.21.2 {
                     mc.level.setTimeFromServer(mc.level.getGameTime(), time.getValue().intValue() * 1000L, false);
+                    //?} else
+                    /*mc.level.setDayTime(time.getValue().intValue() * 1000L);*/
                 }
             }
         }

@@ -195,6 +195,50 @@ public final class Compat {
         /*return packet.getSlot();*/
     }
 
+    // ---------------------------------------------------------------- packets
+
+    // movement packets carry a horizontal-collision flag from 1.21.2 (ignored before)
+
+    public static net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos movePos(double x, double y, double z, boolean onGround, boolean horizontalCollision) {
+        //? if >=1.21.2 {
+        return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(x, y, z, onGround, horizontalCollision);
+        //?} else
+        /*return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos(x, y, z, onGround);*/
+    }
+
+    public static net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot movePosRot(double x, double y, double z, float yaw, float pitch, boolean onGround, boolean horizontalCollision) {
+        //? if >=1.21.2 {
+        return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(x, y, z, yaw, pitch, onGround, horizontalCollision);
+        //?} else
+        /*return new net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot(x, y, z, yaw, pitch, onGround);*/
+    }
+
+    // ---------------------------------------------------------------- items and world
+
+    // item cooldowns are per stack (cooldown groups) from 1.21.2, per item before
+
+    public static boolean onCooldown(net.minecraft.world.item.ItemCooldowns cooldowns, net.minecraft.world.item.ItemStack stack) {
+        //? if >=1.21.2 {
+        return cooldowns.isOnCooldown(stack);
+        //?} else
+        /*return cooldowns.isOnCooldown(stack.getItem());*/
+    }
+
+    public static void addCooldown(net.minecraft.world.item.ItemCooldowns cooldowns, net.minecraft.world.item.ItemStack stack, int ticks) {
+        //? if >=1.21.2 {
+        cooldowns.addCooldown(stack, ticks);
+        //?} else
+        /*cooldowns.addCooldown(stack.getItem(), ticks);*/
+    }
+
+    /** The lowest block height of a world. */
+    public static int minY(net.minecraft.world.level.Level level) {
+        //? if >=1.21.2 {
+        return level.getMinY();
+        //?} else
+        /*return level.getMinBuildHeight();*/
+    }
+
     // ---------------------------------------------------------------- textures and text
 
     /** A texture made from an image (named for debugging from 1.21.5). */

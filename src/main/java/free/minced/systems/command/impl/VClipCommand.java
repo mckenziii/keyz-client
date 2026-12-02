@@ -1,5 +1,7 @@
 package free.minced.systems.command.impl;
 
+import free.minced.compat.Compat;
+
 
 import free.minced.systems.command.Command;
 import free.minced.systems.command.api.CommandInfo;
@@ -38,10 +40,10 @@ public final class VClipCommand extends Command {
     private void execute(float y, boolean extra) {
         if (extra) {
             for (int i = 0; i < 10; ++i)
-                free.minced.primary.IHolder.sendPacket(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false, false));
+                free.minced.primary.IHolder.sendPacket(Compat.movePos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), false, false));
 
             for (int i = 0; i < 10; ++i)
-                free.minced.primary.IHolder.sendPacket(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY() + y, mc.player.getZ(), false, false));
+                free.minced.primary.IHolder.sendPacket(Compat.movePos(mc.player.getX(), mc.player.getY() + y, mc.player.getZ(), false, false));
         }
 
         mc.player.setPos(mc.player.getX(), mc.player.getY() + (double) y, mc.player.getZ());

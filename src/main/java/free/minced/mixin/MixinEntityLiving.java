@@ -54,8 +54,11 @@ public class MixinEntityLiving implements IEntityLiving {
             info.setReturnValue(Minced.getInstance().getModuleHandler().get(SwingAnimations.class).slowAnimationSpeed.getValue().intValue());
     }
 
-    // Elytra flight math moved from travel() into calcGlidingVelocity() in 1.21.11
+    // Elytra flight math: updateFallFlyingMovement() from 1.21.2, travel() before
+    //? if >=1.21.2 {
     @Redirect(method = "updateFallFlyingMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getXRot()F"))
+    //?} else
+    /*@Redirect(method = "travel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getXRot()F"))*/
     private float hookModifyFallFlyingPitch(LivingEntity instance) {
         if ((Object) this != Minecraft.getInstance().player ||
                 !Minced.getInstance().getModuleHandler().get(AttackAura.class).isEnabled()) {
@@ -69,7 +72,10 @@ public class MixinEntityLiving implements IEntityLiving {
         return event.getPitch();
     }
 
+    //? if >=1.21.2 {
     @Redirect(method = "updateFallFlyingMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getLookAngle()Lnet/minecraft/world/phys/Vec3;"))
+    //?} else
+    /*@Redirect(method = "travel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getLookAngle()Lnet/minecraft/world/phys/Vec3;"))*/
     private Vec3 hookModifyFallFlyingRotationVector(LivingEntity original) {
         if ((Object) this != Minecraft.getInstance().player ||
                 !Minced.getInstance().getModuleHandler().get(AttackAura.class).isEnabled()) {

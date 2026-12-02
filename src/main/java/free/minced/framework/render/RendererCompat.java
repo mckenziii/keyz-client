@@ -12,7 +12,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 /*import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
-import net.minecraft.client.renderer.CoreShaders;
+import net.minecraft.client.renderer.GameRenderer; // shaders before 1.21.2
 *///?}
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -71,7 +71,7 @@ public final class RendererCompat {
         if (RenderSystemCompat.depthTest) RenderSystem.enableDepthTest(); else RenderSystem.disableDepthTest();
         RenderSystem.depthMask(RenderSystemCompat.depthWrite);
         if (RenderSystemCompat.cull) RenderSystem.enableCull(); else RenderSystem.disableCull();
-        RenderSystem.setShader(textured ? CoreShaders.POSITION_TEX_COLOR : CoreShaders.POSITION_COLOR);
+        useShader(textured);
         if (textured) RenderSystem.setShaderTexture(0, texture);
         BufferUploader.drawWithShader(buffer);
         RenderSystem.depthMask(true);
@@ -79,6 +79,19 @@ public final class RendererCompat {
         RenderSystem.enableCull();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
+    }
+    *///?}
+
+    // the position-colour(-texture) shader: CoreShaders keys from 1.21.2, GameRenderer suppliers before
+    //? if >=1.21.2 <1.21.5 {
+    /*private static void useShader(boolean textured) {
+        RenderSystem.setShader(textured ? net.minecraft.client.renderer.CoreShaders.POSITION_TEX_COLOR : net.minecraft.client.renderer.CoreShaders.POSITION_COLOR);
+    }
+    *///?}
+    //? if <1.21.2 {
+    /*private static void useShader(boolean textured) {
+        if (textured) RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        else RenderSystem.setShader(GameRenderer::getPositionColorShader);
     }
     *///?}
 

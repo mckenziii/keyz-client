@@ -116,7 +116,7 @@ public class Scaffold extends Module {
 
 
             float[] rotations = calculateAngle(bhr.getLocation());
-            IHolder.sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), rotations[0], rotations[1], mc.player.onGround(), false));
+            IHolder.sendPacket(Compat.movePosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), rotations[0], rotations[1], mc.player.onGround(), false));
 
 
             mc.gameMode.useItemOn(mc.player, prevItem == -2 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, bhr);
@@ -125,7 +125,7 @@ public class Scaffold extends Module {
 
             prevY = currentblock.position().getY();
 
-            IHolder.sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), false));
+            IHolder.sendPacket(Compat.movePosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), false));
 
 
 

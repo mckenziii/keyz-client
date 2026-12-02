@@ -129,7 +129,10 @@ public final class WorldUtils {
             if (distance > distance && g > Math.pow(distance, 2.0) || g < e || result == null) {
                result = (HitResult)(g > Math.pow(distance, 2.0)
                   ? BlockHitResult.miss(
+                     //? if >=1.21.2 {
                      vec3d4, Direction.getApproximateNearest(rotationVec.x, rotationVec.y, rotationVec.z), BlockPos.containing(vec3d4)
+                     //?} else
+                     /*vec3d4, Direction.getNearest(rotationVec.x, rotationVec.y, rotationVec.z), BlockPos.containing(vec3d4)*/
                   )
                   : entityHitResult);
             }

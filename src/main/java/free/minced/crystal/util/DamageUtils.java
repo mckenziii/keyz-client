@@ -222,7 +222,7 @@ public class DamageUtils {
             .clip(
                new ClipContext(
                   entity.position(),
-                  new Vec3(entity.getX(), CrystalPvP.mc.level.getMinY(), entity.getZ()),
+                  new Vec3(entity.getX(), free.minced.compat.Compat.minY(CrystalPvP.mc.level), entity.getZ()),
                   Block.COLLIDER,
                   Fluid.WATER,
                   entity

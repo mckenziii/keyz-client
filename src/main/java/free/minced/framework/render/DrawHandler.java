@@ -334,8 +334,8 @@ public class DrawHandler implements IHolder {
     public static void vertexLine(@NotNull PoseStack matrices, @NotNull VertexConsumer buffer, float x1, float y1, float z1, float x2, float y2, float z2, @NotNull Color lineColor) {
         PoseStack.Pose entry = matrices.last();
         Vector3f normalVec = getNormal(x1, y1, z1, x2, y2, z2);
-        Compat.lineWidth(buffer.addVertex(entry, x1, y1, z1).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec), LINE_WIDTH);
-        Compat.lineWidth(buffer.addVertex(entry, x2, y2, z2).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec), LINE_WIDTH);
+        Compat.lineWidth(buffer.addVertex(entry, x1, y1, z1).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec.x(), normalVec.y(), normalVec.z()), LINE_WIDTH);
+        Compat.lineWidth(buffer.addVertex(entry, x2, y2, z2).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec.x(), normalVec.y(), normalVec.z()), LINE_WIDTH);
     }
 
     public static @NotNull Vector3f getNormal(float x1, float y1, float z1, float x2, float y2, float z2) {
@@ -485,8 +485,8 @@ public class DrawHandler implements IHolder {
             float z2 = (float) (z + Math.sin(nextAngle) * radius);
             Vector3f normal = getNormal(x1, (float) ringY, z1, x2, (float) ringY, z2);
 
-            Compat.lineWidth(buffer.addVertex(entry, x1, (float) ringY, z1).setColor(ringColor.getRGB()).setNormal(entry, normal), 2.0f);
-            Compat.lineWidth(buffer.addVertex(entry, x2, (float) ringY, z2).setColor(ringColor.getRGB()).setNormal(entry, normal), 2.0f);
+            Compat.lineWidth(buffer.addVertex(entry, x1, (float) ringY, z1).setColor(ringColor.getRGB()).setNormal(entry, normal.x(), normal.y(), normal.z()), 2.0f);
+            Compat.lineWidth(buffer.addVertex(entry, x2, (float) ringY, z2).setColor(ringColor.getRGB()).setNormal(entry, normal.x(), normal.y(), normal.z()), 2.0f);
         }
 
         immediate.endBatch();

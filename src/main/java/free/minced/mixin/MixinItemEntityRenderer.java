@@ -6,7 +6,14 @@ import free.minced.Minced;
 import free.minced.modules.impl.misc.Optimization;
 import free.minced.modules.impl.render.ItemPhysic;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
+//? if >=1.21.2 {
 import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+//?} else {
+/*import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+*///?}
 //? if >=1.21.9 {
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.CameraRenderState;
@@ -39,7 +46,9 @@ public abstract class MixinItemEntityRenderer {
     private ItemRenderer itemRenderer;
     *///?}
 
-    // 1.21.9 replaced render(..., MultiBufferSource, light) with submit(..., SubmitNodeCollector, CameraRenderState)
+    // 1.21.9 replaced render(..., MultiBufferSource, light) with submit(..., SubmitNodeCollector, CameraRenderState);
+    // before 1.21.2 there's no render state and render takes the item entity itself (see the end of the class)
+    //? if >=1.21.2 {
     //? if >=1.21.9 {
     @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V", at = @At("HEAD"), cancellable = true)
     private void onRender(ItemEntityRenderState state, PoseStack matrices, SubmitNodeCollector queue, CameraRenderState cameraState, CallbackInfo ci) {
@@ -92,4 +101,37 @@ public abstract class MixinItemEntityRenderer {
         *///?}
         matrices.popPose();
     }
+    //?}
+
+    //? if <1.21.2 {
+    /*@Inject(method = "render(Lnet/minecraft/world/entity/item/ItemEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"), cancellable = true)
+    private void onRender(ItemEntity entity, float yaw, float partialTick, PoseStack matrices, MultiBufferSource buffers, int light, CallbackInfo ci) {
+        ItemStack stack = entity.getItem();
+        if (stack.isEmpty()) return;
+        Optimization optimization = Minced.getInstance().getModuleHandler().get(Optimization.class);
+        boolean single = optimization.isEnabled() && optimization.getLimits().get("Dropped Items").isEnabled() && stack.getCount() > 1;
+        boolean physic = Minced.getInstance().getModuleHandler().get(ItemPhysic.class).isEnabled();
+        if (!single && !physic) return;
+
+        // drawn here: as one item (Optimization), or lying flat at a fixed angle (ItemPhysic)
+        ci.cancel();
+        if (single) stack = stack.copyWithCount(1);
+        BakedModel model = this.itemRenderer.getModel(stack, entity.level(), null, entity.getId());
+        boolean blocky = model.isGui3d();
+        var ground = model.getTransforms().getTransform(ItemDisplayContext.GROUND);
+        this.random.setSeed(ItemEntityRenderer.getSeedForItemStack(stack));
+        matrices.pushPose();
+        if (physic) {
+            matrices.translate(0.0F, (blocky ? 0.5F : 0.0625F) * ground.scale.z() / 2.0F, 0.0F);
+            matrices.mulPose(Axis.YP.rotation(entity.bobOffs));
+            matrices.mulPose(Axis.XP.rotationDegrees(90.0F));
+        } else {
+            float bob = Mth.sin((entity.getAge() + partialTick) / 10.0F + entity.bobOffs) * 0.1F + 0.1F;
+            matrices.translate(0.0F, bob + 0.25F * ground.scale.y(), 0.0F);
+            matrices.mulPose(Axis.YP.rotation(entity.getSpin(partialTick)));
+        }
+        ItemEntityRenderer.renderMultipleFromCount(this.itemRenderer, matrices, buffers, light, stack, model, blocky, this.random);
+        matrices.popPose();
+    }
+    *///?}
 }
