@@ -18,8 +18,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.User;
 //? if >=1.21.9 {
 import net.minecraft.world.entity.player.PlayerSkin;
-//?} else
-/*import net.minecraft.client.resources.PlayerSkin;*/
+//?} else if >=1.20.2 {
+/*import net.minecraft.client.resources.PlayerSkin;
+*///?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -129,20 +130,71 @@ public final class Compat {
         /*return profile.getProperties();*/
     }
 
-    /** A player's skin texture. */
-    public static Identifier skinTexture(PlayerSkin skin) {
+    /** A player's skin texture (PlayerSkin from 1.20.2, a plain location before). */
+    public static Identifier skinTexture(net.minecraft.client.multiplayer.PlayerInfo info) {
+        //? if >=1.20.2 {
+        return skinTexture(info.getSkin());
+        //?} else
+        /*return info.getSkinLocation();*/
+    }
+
+    public static Identifier skinTexture(net.minecraft.client.player.AbstractClientPlayer player) {
+        //? if >=1.20.2 {
+        return skinTexture(player.getSkin());
+        //?} else
+        /*return player.getSkinTextureLocation();*/
+    }
+
+    //? if >=1.20.2 {
+    private static Identifier skinTexture(PlayerSkin skin) {
         //? if >=1.21.9 {
         return skin.body().texturePath();
         //?} else
         /*return skin.texture();*/
     }
+    //?}
 
     /** An offline account (the alt manager), "0" as its token. */
     public static User offlineUser(String name, UUID id) {
         //? if >=1.21.9 {
         return new User(name, id, "0", Optional.of(""), Optional.of(""));
+        //?} else if >=1.20.2 {
+        /*return new User(name, id, "0", Optional.of(""), Optional.of(""), User.Type.LEGACY);
+        *///?} else
+        /*return new User(name, id.toString().replace("-", ""), "0", Optional.of(""), Optional.of(""), User.Type.LEGACY);*/
+    }
+
+    /** Your account's skin "textures" property signed by Mojang, as {value, signature} (for global chat sign-in). */
+    public static String[] signedTextures(UUID id) {
+        //? if >=1.20.2 {
+        var result = sessionService().fetchProfile(id, true);
+        if (result == null) throw new IllegalStateException("couldn't fetch your signed profile");
+        GameProfile profile = result.profile();
         //?} else
-        /*return new User(name, id, "0", Optional.of(""), Optional.of(""), User.Type.LEGACY);*/
+        /*GameProfile profile = sessionService().fillProfileProperties(new GameProfile(id, null), true);*/
+        for (com.mojang.authlib.properties.Property property : profileProperties(profile).get("textures")) {
+            //? if >=1.20.2 {
+            if (property.signature() != null) return new String[]{property.value(), property.signature()};
+            //?} else
+            /*if (property.getSignature() != null) return new String[]{property.getValue(), property.getSignature()};*/
+        }
+        throw new IllegalStateException("profile has no Mojang signature");
+    }
+
+    /** Your own account's profile. */
+    public static GameProfile gameProfile() {
+        //? if >=1.20.2 {
+        return Minecraft.getInstance().getGameProfile();
+        //?} else
+        /*return Minecraft.getInstance().getUser().getGameProfile();*/
+    }
+
+    /** Whether the F3 debug screen is open. */
+    public static boolean debugScreenShown() {
+        //? if >=1.20.2 {
+        return Minecraft.getInstance().getDebugOverlay().showDebugScreen();
+        //?} else
+        /*return Minecraft.getInstance().options.renderDebug;*/
     }
 
     public static MinecraftSessionService sessionService() {
@@ -247,6 +299,25 @@ public final class Compat {
         return Identifier.fromNamespaceAndPath(namespace, path);
         //?} else
         /*return new Identifier(namespace, path);*/
+    }
+
+    // ---------------------------------------------------------------- scoreboard
+
+    /** The objective shown under player names (display slots are an enum from 1.20.2). */
+    public static net.minecraft.world.scores.Objective belowNameObjective(net.minecraft.world.scores.Scoreboard scoreboard) {
+        //? if >=1.20.2 {
+        return scoreboard.getDisplayObjective(net.minecraft.world.scores.DisplaySlot.BELOW_NAME);
+        //?} else
+        /*return scoreboard.getDisplayObjective(net.minecraft.world.scores.Scoreboard.DISPLAY_SLOT_BELOW_NAME);*/
+    }
+
+    /** An entity's score in an objective (0 if none). */
+    public static int score(net.minecraft.world.scores.Scoreboard scoreboard, net.minecraft.world.entity.Entity entity, net.minecraft.world.scores.Objective objective) {
+        //? if >=1.20.3 {
+        var info = scoreboard.getPlayerScoreInfo(entity, objective);
+        return info == null ? 0 : info.value();
+        //?} else
+        /*return scoreboard.getOrCreatePlayerScore(entity.getScoreboardName(), objective).getScore();*/
     }
 
     // ---------------------------------------------------------------- frames and buffers

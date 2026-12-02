@@ -532,7 +532,10 @@ public final class AnchorMacro extends CrystalModule implements TickListener, Ga
          BlockState blockState = this.mc.level.getBlockState(pos);
          return blockState.isAir()
             ? true
+            //? if >=1.20.3 {
             : blockState.is(Blocks.SHORT_GRASS)
+            //?} else
+            /*: blockState.is(Blocks.GRASS)*/
                || blockState.is(Blocks.TALL_GRASS)
                || blockState.is(Blocks.FERN)
                || blockState.is(Blocks.LARGE_FERN)

@@ -109,7 +109,7 @@ public class AccountElement extends CustomElement {
     public void setSession(User session) {
         IMinecraftClient mca = (IMinecraftClient) mc;
         mca.setSessionT(session);
-        Compat.profileProperties(mc.getGameProfile()).clear();
+        Compat.profileProperties(Compat.gameProfile()).clear();
         UserApiService apiService;
         apiService = UserApiService.OFFLINE;
         mca.setUserApiService(apiService);

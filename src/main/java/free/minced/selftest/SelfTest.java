@@ -1361,7 +1361,14 @@ public final class SelfTest implements IHolder {
             fake.setYBodyRot(180);
             if (world.getEntity(fake.getUUID()) == null) {
                 server.getPlayerList().broadcastAll(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(fake)));
+                //? if <1.20.2 {
+                /*// 1.20.1's add-player packet has no head rotation and the server only sends head turns: turn it once
+                fake.setYHeadRot(0);
+                *///?}
                 world.addFreshEntity(fake);
+                //? if <1.20.2 {
+                /*server.execute(() -> fake.setYHeadRot(180));
+                *///?}
             }
         });
     }

@@ -55,7 +55,10 @@ public class MobESP extends Module {
         GROUPS.put("Guardians", List.of(EntityType.GUARDIAN, EntityType.ELDER_GUARDIAN));
         GROUPS.put("Shulkers", List.of(EntityType.SHULKER));
         GROUPS.put("Silverfish", List.of(EntityType.SILVERFISH));
+        //? if >=1.20.3 {
         GROUPS.put("Breezes", List.of(EntityType.BREEZE));
+        //?} else
+        /*GROUPS.put("Breezes", List.of());*/
         GROUPS.put("Wardens", List.of(EntityType.WARDEN));
         GROUPS.put("Bosses", List.of(EntityType.WITHER, EntityType.ENDER_DRAGON));
         GROUPS.put(OTHER_HOSTILE, List.of());

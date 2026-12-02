@@ -37,7 +37,6 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.scores.DisplaySlot;
 
 /**
  * Outlines other players (through walls), with optional name tags showing health, armor and effects.
@@ -227,8 +226,8 @@ public class PlayerESP extends Module {
         if (mc.getConnection() != null && mc.getConnection().getServerData() != null && ServerHandler.isOnFT()) {
             try {
                 var sb = mc.level.getScoreboard();
-                var obj = sb.getDisplayObjective(DisplaySlot.BELOW_NAME);
-                if (obj != null) return sb.getPlayerScoreInfo(ent, obj).value();
+                var obj = Compat.belowNameObjective(sb);
+                if (obj != null) return Compat.score(sb, ent, obj);
             } catch (Throwable ignored) {
             }
             return 0;

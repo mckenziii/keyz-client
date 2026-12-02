@@ -176,7 +176,7 @@ public class SharedClass {
 
         for (PlayerInfo ple : mc.getConnection().getOnlinePlayers())
             if (n.contains(Compat.profileName(ple.getProfile()))) {
-                id = Compat.skinTexture(ple.getSkin());
+                id = Compat.skinTexture(ple);
                 if (!skinMap.containsKey(n))
                     skinMap.put(n, id);
                 break;

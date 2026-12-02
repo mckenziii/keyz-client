@@ -34,7 +34,7 @@ public abstract class MixinInGameHud {
         float tickDelta = tickCounter.getGameTimeDeltaPartialTick(false);
     //?} else
     /*public void renderHook(GuiGraphics context, float tickDelta, CallbackInfo ci) {*/
-        if (fullNullCheck() || (mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) || Minced.getInstance().getModuleHandler().get(UnHook.class).isEnabled()) return;
+        if (fullNullCheck() || (mc.options.hideGui || free.minced.compat.Compat.debugScreenShown()) || Minced.getInstance().getModuleHandler().get(UnHook.class).isEnabled()) return;
         EventCollects.call(new Render2DEvent(GuiMatrix.of(context), context, tickDelta));
         DrawHandler.drawGPS(context);
         if (mc.screen instanceof ChatScreen) {

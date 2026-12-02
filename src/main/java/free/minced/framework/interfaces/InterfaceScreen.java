@@ -276,7 +276,10 @@ public class InterfaceScreen extends Screen implements IHolder {
     }
 
     @Override
+    //? if >=1.20.2 {
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+    //?} else
+    /*public boolean mouseScrolled(double mouseX, double mouseY, double verticalAmount) {*/
         dWheel = (int) verticalAmount;
 
         for (int i = panels.size() - 1; i >= 0; i--) {
@@ -286,7 +289,10 @@ public class InterfaceScreen extends Screen implements IHolder {
                 break;
             }
         }
+        //? if >=1.20.2 {
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        //?} else
+        /*return super.mouseScrolled(mouseX, mouseY, verticalAmount);*/
     }
 
     private void release(double mx, double my, int button) {
@@ -318,6 +324,8 @@ public class InterfaceScreen extends Screen implements IHolder {
         return false;
     }
 
+    // (before 1.20.2 screens drew their own background, so there's nothing to switch off)
+    //? if >=1.20.2 {
     @Override
     public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
         // menu background blur disabled, a light dim is drawn in render()
@@ -327,6 +335,7 @@ public class InterfaceScreen extends Screen implements IHolder {
     public void renderTransparentBackground(GuiGraphics context) {
         // in-game background disabled
     }
+    //?}
 
     public void rebuildModules() {
         moduleList.clear();

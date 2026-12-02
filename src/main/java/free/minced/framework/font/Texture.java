@@ -17,12 +17,9 @@ public final class Texture {
     }
 
     static String validatePath(String path) {
-        if (Identifier.isValidPath(path)) {
-            return path;
-        }
         StringBuilder ret = new StringBuilder();
         for (char c : path.toLowerCase().toCharArray()) {
-            if (Identifier.validPathChar(c)) {
+            if (c == '_' || c == '-' || c == '/' || c == '.' || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) {
                 ret.append(c);
             }
         }

@@ -19,7 +19,7 @@ public class NameProtect extends Module {
     public static String getCustomName() {
         return Minced.getInstance().getModuleHandler().get(NameProtect.class).isEnabled() ?
                 Minced.getInstance().getModuleHandler().get(NameProtect.class).name.getText().replaceAll("&", "\u00a7")
-                : Compat.profileName(mc.getGameProfile());
+                : Compat.profileName(Compat.gameProfile());
     }
 
     public static String getCustomName(Player entity) {

@@ -39,7 +39,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.AirItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.scores.DisplaySlot;
 
 @ModuleDescriptor(name = "TargetHUD", category = ModuleCategory.DISPLAY)
 
@@ -176,7 +175,7 @@ public class TargetHUD extends Module {
 
          if (entity instanceof Player) {
                 if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
-                free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, Compat.skinTexture(clientPlayer.getSkin()));
+                free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, Compat.skinTexture(clientPlayer));
             } else {
                 return;
             }
@@ -195,10 +194,9 @@ public class TargetHUD extends Module {
             String resolvedHp = "";
             try {
                 var sb = mc.level.getScoreboard();
-                var obj = sb.getDisplayObjective(DisplaySlot.BELOW_NAME);
+                var obj = Compat.belowNameObjective(sb);
                 if (obj != null) {
-                    var score = sb.getPlayerScoreInfo(ent, obj);
-                    resolvedHp = String.valueOf(score.value());
+                    resolvedHp = String.valueOf(Compat.score(sb, ent, obj));
                 }
             } catch (Throwable ignored) {
             }

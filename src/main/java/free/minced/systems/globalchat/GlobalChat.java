@@ -257,11 +257,7 @@ public final class GlobalChat implements IHolder {
                 signer.initSign(keys.privateKey());
                 signer.update(serverId.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
-                var profile = Compat.sessionService().fetchProfile(id, true);
-                if (profile == null) throw new IllegalStateException("couldn't fetch your signed profile");
-                com.mojang.authlib.properties.Property textures = Compat.profileProperties(profile.profile()).get("textures").stream()
-                        .filter(p -> p.signature() != null).findFirst()
-                        .orElseThrow(() -> new IllegalStateException("profile has no Mojang signature"));
+                String[] textures = Compat.signedTextures(id);
 
                 java.util.Base64.Encoder b64 = java.util.Base64.getEncoder();
                 auth.addProperty("uuid", id.toString().replace("-", ""));
@@ -270,8 +266,8 @@ public final class GlobalChat implements IHolder {
                 auth.addProperty("keySignature", b64.encodeToString(certificate.keySignature()));
                 auth.addProperty("challengeSignature", b64.encodeToString(signer.sign()));
                 JsonObject tex = new JsonObject();
-                tex.addProperty("value", textures.value());
-                tex.addProperty("signature", textures.signature());
+                tex.addProperty("value", textures[0]);
+                tex.addProperty("signature", textures[1]);
                 auth.add("textures", tex);
             } catch (Exception e) {
                 // offline/cracked account or Mojang unreachable: the relay lets us read but not send

@@ -16,6 +16,10 @@ stonecutter parameters {
         string(current.parsed >= "1.21.2") {
             replace("ClientboundSetCarriedItemPacket", "ClientboundSetHeldSlotPacket")
         }
+        // 1.20.2 moved the packets shared with the configuration phase to protocol.common
+        string(current.parsed >= "1.20.2") {
+            replace("protocol.game.ServerboundKeepAlivePacket", "protocol.common.ServerboundKeepAlivePacket")
+        }
         // enchantments renamed in 1.20.5
         string(current.parsed >= "1.20.5") {
             replace("Enchantments.BLOCK_EFFICIENCY", "Enchantments.EFFICIENCY")
