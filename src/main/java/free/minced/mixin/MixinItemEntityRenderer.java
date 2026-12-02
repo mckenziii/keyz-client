@@ -20,6 +20,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//? if <1.21.4 {
+/*import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.world.item.ItemDisplayContext;
+*///?}
 
 @Mixin(ItemEntityRenderer.class)
 public abstract class MixinItemEntityRenderer {
@@ -27,6 +31,13 @@ public abstract class MixinItemEntityRenderer {
     @Shadow
     @Final
     private RandomSource random;
+
+    // before 1.21.4 the render state holds the stack and its baked model, and drawing needs the item renderer
+    //? if <1.21.4 {
+    /*@Shadow
+    @Final
+    private ItemRenderer itemRenderer;
+    *///?}
 
     // 1.21.9 replaced render(..., MultiBufferSource, light) with submit(..., SubmitNodeCollector, CameraRenderState)
     //? if >=1.21.9 {
@@ -38,7 +49,10 @@ public abstract class MixinItemEntityRenderer {
     *///?}
         Optimization optimization = Minced.getInstance().getModuleHandler().get(Optimization.class);
         if (optimization.isEnabled() && optimization.getLimits().get("Dropped Items").isEnabled()) {
+            //? if >=1.21.4 {
             state.count = 1;
+            //?} else
+            /*if (state.item.getCount() > 1) state.item = state.item.copyWithCount(1);*/
         }
 
         ItemPhysic itemPhysic = Minced.getInstance().getModuleHandler().get(ItemPhysic.class);
@@ -56,10 +70,13 @@ public abstract class MixinItemEntityRenderer {
         matrices.pushPose();
         //? if >=1.21.5 {
         matrices.translate(0.0F, (float) box.maxZ, 0.0F); // the model's z extent becomes height once laid flat
-        //?} else {
+        //?} else if >=1.21.4 {
         /*// no model bounds before 1.21.5: half a block model's depth, or an item sprite's 1/16, at the ground scale
         float depth = state.item.isGui3d() ? 0.5F : 0.0625F;
         matrices.translate(0.0F, depth * state.item.transform().scale.z() / 2.0F, 0.0F);
+        *///?} else {
+        /*float depth = state.itemModel.isGui3d() ? 0.5F : 0.0625F;
+        matrices.translate(0.0F, depth * state.itemModel.getTransforms().getTransform(ItemDisplayContext.GROUND).scale.z() / 2.0F, 0.0F);
         *///?}
         matrices.mulPose(Axis.YP.rotation(state.bobOffset));
         matrices.mulPose(Axis.XP.rotationDegrees(90.0F));
@@ -67,8 +84,12 @@ public abstract class MixinItemEntityRenderer {
         ItemEntityRenderer.submitMultipleFromCount(matrices, queue, state.lightCoords, state, this.random, box);
         //?} else if >=1.21.5 {
         /*ItemEntityRenderer.renderMultipleFromCount(matrices, queue, light, state, this.random, box);
-        *///?} else
-        /*ItemEntityRenderer.renderMultipleFromCount(matrices, queue, light, state, this.random);*/
+        *///?} else if >=1.21.4 {
+        /*ItemEntityRenderer.renderMultipleFromCount(matrices, queue, light, state, this.random);
+        *///?} else {
+        /*this.random.setSeed(ItemEntityRenderer.getSeedForItemStack(state.item));
+        ItemEntityRenderer.renderMultipleFromCount(this.itemRenderer, matrices, queue, light, state.item, state.itemModel, state.itemModel.isGui3d(), this.random);
+        *///?}
         matrices.popPose();
     }
 }

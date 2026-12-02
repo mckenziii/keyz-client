@@ -25,7 +25,7 @@ public class ItemsFix extends Module {
                 if (mc.player != null) {
                     // the server is on packet.slot() now; record that first, or the correction below is dropped as
                     // a duplicate and the server stays on a different slot than the one you see
-                    SharedClass.serverSideSlot = packet.slot();
+                    SharedClass.serverSideSlot = free.minced.compat.Compat.heldSlot(packet);
                     IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
                 }
             }

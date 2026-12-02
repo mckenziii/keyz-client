@@ -229,7 +229,7 @@ public class SharedClass {
 
     public static void onPacketReceive(PacketEvent.@NotNull Receive event) {
         if (event.getPacket() instanceof ClientboundSetHeldSlotPacket slot) {
-            serverSideSlot = slot.slot();
+            serverSideSlot = free.minced.compat.Compat.heldSlot(slot);
         }
     }
 

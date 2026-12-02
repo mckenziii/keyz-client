@@ -187,6 +187,14 @@ public final class Compat {
         /*inventory.selected = slot;*/
     }
 
+    /** The hotbar slot a server's "set held slot" packet selects (a record from 1.21.4). */
+    public static int heldSlot(net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket packet) {
+        //? if >=1.21.4 {
+        return packet.slot();
+        //?} else
+        /*return packet.getSlot();*/
+    }
+
     // ---------------------------------------------------------------- textures and text
 
     /** A texture made from an image (named for debugging from 1.21.5). */
