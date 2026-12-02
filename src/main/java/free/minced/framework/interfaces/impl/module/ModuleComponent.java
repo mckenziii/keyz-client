@@ -20,7 +20,7 @@ import free.minced.primary.other.KeyHandler;
 import free.minced.systems.setting.Setting;
 import free.minced.systems.setting.impl.*;
 import lombok.Getter;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 import org.lwjgl.glfw.GLFW;
 
 import java.awt.*;
@@ -116,7 +116,7 @@ public class ModuleComponent extends MenuComponent {
      * @param clipTop    top of the visible area of the panel body
      * @param clipBottom bottom of the visible area of the panel body
      */
-    public void render(DrawContext ctx, float x, float y, float width, float clipTop, float clipBottom, int mouseX, int mouseY) {
+    public void render(GuiGraphics ctx, float x, float y, float width, float clipTop, float clipBottom, int mouseX, int mouseY) {
         float guiAlpha = getClickGUI().getAlpha().getValue();
 
         this.x = x;
@@ -153,16 +153,16 @@ public class ModuleComponent extends MenuComponent {
 
         // enabled background (accent gradient)
         if (toggle > 0.01f) {
-            DrawHandler.drawRoundGradient(ctx.getMatrices(), rowX, rowY, rowW, rowH, 3,
+            DrawHandler.drawRoundGradient(ctx.pose(), rowX, rowY, rowW, rowH, 3,
                     alpha(first, 70 * toggle * alpha), alpha(first, 70 * toggle * alpha),
                     alpha(second, 25 * toggle * alpha), alpha(second, 25 * toggle * alpha));
             // accent bar on the left
-            DrawHandler.drawRound(ctx.getMatrices(), rowX, rowY + 3, 1.5f, (rowH - 6), 0.75f, alpha(first, 255 * toggle * alpha));
+            DrawHandler.drawRound(ctx.pose(), rowX, rowY + 3, 1.5f, (rowH - 6), 0.75f, alpha(first, 255 * toggle * alpha));
         }
 
         // hover highlight
         if (hover > 0.01f) {
-            DrawHandler.drawRound(ctx.getMatrices(), rowX, rowY, rowW, rowH, 3, alpha(font, 14 * hover * alpha));
+            DrawHandler.drawRound(ctx.pose(), rowX, rowY, rowW, rowH, 3, alpha(font, 14 * hover * alpha));
         }
 
         if (alpha > 0.05f) {
@@ -170,7 +170,7 @@ public class ModuleComponent extends MenuComponent {
             String text = binding ? "Press a key..." : module.getName();
             float textAlpha = (150 + 105 * Math.max(toggle, hover * 0.6f)) * alpha;
             float textX = rowX + 5 + 2 * toggle;
-            Fonts.SEMI_14.drawString(ctx.getMatrices(), text, textX, y + ROW_HEIGHT / 2f - 2.5f,
+            Fonts.SEMI_14.drawString(ctx.pose(), text, textX, y + ROW_HEIGHT / 2f - 2.5f,
                     (binding ? alpha(first, 255 * alpha) : alpha(font, textAlpha)).getRGB());
 
             float rightX = rowX + rowW - 5;
@@ -182,10 +182,10 @@ public class ModuleComponent extends MenuComponent {
                 float cx = rightX - size / 2f;
                 float cy = y + ROW_HEIGHT / 2f;
                 Color indicator = alpha(open > 0.5f ? first : font, (120 + 135 * Math.max(open, hover)) * alpha);
-                DrawHandler.drawRound(ctx.getMatrices(), cx - size / 2f, cy - 0.5f, size, 1, 0.5f, indicator);
+                DrawHandler.drawRound(ctx.pose(), cx - size / 2f, cy - 0.5f, size, 1, 0.5f, indicator);
                 float vertical = size * (1 - open);
                 if (vertical > 0.2f) {
-                    DrawHandler.drawRound(ctx.getMatrices(), cx - 0.5f, cy - vertical / 2f, 1, vertical, 0.5f, indicator);
+                    DrawHandler.drawRound(ctx.pose(), cx - 0.5f, cy - vertical / 2f, 1, vertical, 0.5f, indicator);
                 }
                 rightX -= size + 5;
             }
@@ -195,9 +195,9 @@ public class ModuleComponent extends MenuComponent {
                 String key = KeyHandler.getKeyboardKey(module.getKey());
                 if (key != null && !key.isEmpty()) {
                     float kw = Fonts.SEMI_12.getStringWidth(key) + 6;
-                    DrawHandler.drawRound(ctx.getMatrices(), rightX - kw, y + ROW_HEIGHT / 2f - 4.5f, kw, 9, 2,
+                    DrawHandler.drawRound(ctx.pose(), rightX - kw, y + ROW_HEIGHT / 2f - 4.5f, kw, 9, 2,
                             alpha(ClientColors.getSecondaryBackgroundColor(), 200 * alpha));
-                    Fonts.SEMI_12.drawString(ctx.getMatrices(), key, rightX - kw + 3, y + ROW_HEIGHT / 2f - 2f,
+                    Fonts.SEMI_12.drawString(ctx.pose(), key, rightX - kw + 3, y + ROW_HEIGHT / 2f - 2f,
                             alpha(font, 170 * alpha).getRGB());
                 }
             }
@@ -212,9 +212,9 @@ public class ModuleComponent extends MenuComponent {
 
             if (areaH > 0.5f) {
                 // background of the settings area
-                DrawHandler.drawRound(ctx.getMatrices(), rowX, areaY, rowW, areaH, 3,
+                DrawHandler.drawRound(ctx.pose(), rowX, areaY, rowW, areaH, 3,
                         alpha(ClientColors.getSecondaryBackgroundColor(), 110 * alpha * open));
-                DrawHandler.drawRound(ctx.getMatrices(), rowX, areaY + 2, 1, Math.max(0, areaH - 4), 0.5f,
+                DrawHandler.drawRound(ctx.pose(), rowX, areaY + 2, 1, Math.max(0, areaH - 4), 0.5f,
                         alpha(first, 140 * alpha * open));
             }
 

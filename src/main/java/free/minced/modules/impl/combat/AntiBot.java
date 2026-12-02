@@ -5,11 +5,6 @@ import com.mojang.authlib.GameProfile;
 import free.minced.Minced;
 import free.minced.events.impl.player.PacketEvent;
 import free.minced.events.impl.player.TickEvent;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
 import free.minced.events.Event;
 import free.minced.events.impl.player.EventSync;
 import free.minced.modules.Module;
@@ -17,14 +12,18 @@ import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import free.minced.primary.time.TimerHandler;
 import free.minced.systems.setting.impl.ModeSetting;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.s2c.play.PlayerListS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerRemoveS2CPacket;
-
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.stream.IntStream;
 import java.util.stream.StreamSupport;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 @ModuleDescriptor(name = "AntiBot", category = ModuleCategory.COMBAT)
 
@@ -35,7 +34,7 @@ public class AntiBot extends Module {
     final Set<UUID> suspectSet = new HashSet<>();
     static final Set<UUID> botSet = new HashSet<>();
 
-    public static final ArrayList<PlayerEntity> bots = new ArrayList<>();
+    public static final ArrayList<Player> bots = new ArrayList<>();
     private final TimerHandler timer = new TimerHandler();
     private int botsNumber = 0;
     private int ticks = 0;
@@ -44,12 +43,12 @@ public class AntiBot extends Module {
     public void onEvent(Event event) {
         if (event instanceof EventSync e) {
             if (mode.is("Motion") || mode.is("UUID")) {
-                mc.world.getPlayers().forEach(this::isABot);
-                if (AttackAura.target instanceof PlayerEntity ent) isABot(ent);
+                mc.level.players().forEach(this::isABot);
+                if (AttackAura.target instanceof Player ent) isABot(ent);
 
                 bots.forEach(b -> {
                     try {
-                        mc.world.removeEntity(b.getId(), Entity.RemovalReason.KILLED);
+                        mc.level.removeEntity(b.getId(), Entity.RemovalReason.KILLED);
                     } catch (Exception ignored) {
                     }
                 });
@@ -65,9 +64,9 @@ public class AntiBot extends Module {
 
         if (event instanceof PacketEvent packet) {
             if (mode.is("Beta")) {
-                if (packet.getPacket() instanceof PlayerListS2CPacket listPacket) {
+                if (packet.getPacket() instanceof ClientboundPlayerInfoUpdatePacket listPacket) {
                     checkPlayerAfterSpawn(listPacket);
-                } else if (packet.getPacket() instanceof PlayerRemoveS2CPacket removePacket) {
+                } else if (packet.getPacket() instanceof ClientboundPlayerInfoRemovePacket removePacket) {
                     removePlayerBecauseLeftServer(removePacket);
                 }
             }
@@ -75,8 +74,8 @@ public class AntiBot extends Module {
         if (event instanceof TickEvent tick) {
             if (mode.is("Beta")) {
                 if (!suspectSet.isEmpty()) {
-                    mc.world.getPlayers().stream()
-                            .filter(player -> suspectSet.contains(player.getUuid()))
+                    mc.level.players().stream()
+                            .filter(player -> suspectSet.contains(player.getUUID()))
                             .forEach(this::evaluateSuspectPlayer);
                 }
             }
@@ -93,21 +92,21 @@ public class AntiBot extends Module {
     }
 
 
-    private void isABot(PlayerEntity ent) {
+    private void isABot(Player ent) {
         // only other players: Motion mode could flag you (elytra, knockback) and remove your own player from the world
-        if (ent == mc.player || !(ent instanceof OtherClientPlayerEntity) || bots.contains(ent))
+        if (ent == mc.player || !(ent instanceof RemotePlayer) || bots.contains(ent))
             return;
 
         if (mode.is("UUID")) {
             if (!bots.contains(ent) &&
-                    !ent.getUuid().equals(UUID.nameUUIDFromBytes(("OfflinePlayer:" + ent.getName().getString()).getBytes(StandardCharsets.UTF_8))) && ent instanceof OtherClientPlayerEntity
+                    !ent.getUUID().equals(UUID.nameUUIDFromBytes(("OfflinePlayer:" + ent.getName().getString()).getBytes(StandardCharsets.UTF_8))) && ent instanceof RemotePlayer
                     && !ent.getName().getString().contains("-")) {
                 //ChatHandler.display(ent.getName().getString() + "  bot!");
                 ++botsNumber;
                 bots.add(ent);
             }
         } else if (mode.is("Motion")) {
-            double speed = ent.getVelocity().x * ent.getVelocity().x + ent.getVelocity().z * ent.getVelocity().z;
+            double speed = ent.getDeltaMovement().x * ent.getDeltaMovement().x + ent.getDeltaMovement().z * ent.getDeltaMovement().z;
             if (speed > 0.5 && !bots.contains(ent)) {
                 if (ticks >= 3) {
                     //ChatHandler.display(ent.getName().getString() + "  bot!");
@@ -122,8 +121,8 @@ public class AntiBot extends Module {
 
 
 
-    private void checkPlayerAfterSpawn(PlayerListS2CPacket listS2CPacket) {
-        listS2CPacket.getPlayerAdditionEntries().forEach(entry -> {
+    private void checkPlayerAfterSpawn(ClientboundPlayerInfoUpdatePacket listS2CPacket) {
+        listS2CPacket.newEntries().forEach(entry -> {
             GameProfile profile = entry.profile();
             if (profile == null || isRealPlayer(entry, profile)) {
                 return;
@@ -137,53 +136,53 @@ public class AntiBot extends Module {
         });
     }
 
-    private void removePlayerBecauseLeftServer(PlayerRemoveS2CPacket removeS2CPacket) {
+    private void removePlayerBecauseLeftServer(ClientboundPlayerInfoRemovePacket removeS2CPacket) {
         removeS2CPacket.profileIds().forEach(uuid -> {
             suspectSet.remove(uuid);
             botSet.remove(uuid);
         });
     }
 
-    private boolean isRealPlayer(PlayerListS2CPacket.Entry entry, GameProfile profile) {
+    private boolean isRealPlayer(ClientboundPlayerInfoUpdatePacket.Entry entry, GameProfile profile) {
         // real players have skin properties in their profile; NPC/bot profiles usually don't
         if (profile.properties() == null) return false;
         return entry.latency() < 2 || !profile.properties().isEmpty();
     }
 
 
-    private List<ItemStack> getArmorItems(PlayerEntity entity) {
+    private List<ItemStack> getArmorItems(Player entity) {
         return List.of(
-            entity.getEquippedStack(EquipmentSlot.HEAD),
-            entity.getEquippedStack(EquipmentSlot.CHEST),
-            entity.getEquippedStack(EquipmentSlot.LEGS),
-            entity.getEquippedStack(EquipmentSlot.FEET)
+            entity.getItemBySlot(EquipmentSlot.HEAD),
+            entity.getItemBySlot(EquipmentSlot.CHEST),
+            entity.getItemBySlot(EquipmentSlot.LEGS),
+            entity.getItemBySlot(EquipmentSlot.FEET)
         );
     }
 
-    private void evaluateSuspectPlayer(PlayerEntity player) {
+    private void evaluateSuspectPlayer(Player player) {
         Iterable<ItemStack> armor = null;
 
         if (!isFullyEquipped(player)) {
             armor = getArmorItems(player);
         }
         if ((isFullyEquipped(player) || hasArmorChanged(player, armor))) {
-            botSet.add(player.getUuid());
+            botSet.add(player.getUUID());
         }
-        suspectSet.remove(player.getUuid());
+        suspectSet.remove(player.getUUID());
     }
 
     public boolean isDuplicateProfile(GameProfile profile) {
-        return mc.getNetworkHandler().getPlayerList().stream()
+        return mc.getConnection().getOnlinePlayers().stream()
                 .filter(player -> player.getProfile().name().equals(profile.name()) && !player.getProfile().id().equals(profile.id()))
                 .count() == 1;
     }
 
-    public boolean isFullyEquipped(PlayerEntity entity) {
+    public boolean isFullyEquipped(Player entity) {
         return getArmorItems(entity).stream()
-                .allMatch(stack -> free.minced.primary.game.PlayerHandler.getArmorProtection(stack.getItem()) > 0 && !stack.hasEnchantments());
+                .allMatch(stack -> free.minced.primary.game.PlayerHandler.getArmorProtection(stack.getItem()) > 0 && !stack.isEnchanted());
     }
 
-    public boolean hasArmorChanged(PlayerEntity entity, Iterable<ItemStack> prevArmor) {
+    public boolean hasArmorChanged(Player entity, Iterable<ItemStack> prevArmor) {
         if (prevArmor == null) {
             return true;
         }
@@ -196,7 +195,7 @@ public class AntiBot extends Module {
     }
 
     public static boolean isBot(LivingEntity entity) {
-        return Minced.getInstance().getModuleHandler().get(AntiBot.class).mode.is("Beta") ? botSet.contains(entity.getUuid()) : AntiBot.bots.contains(entity);
+        return Minced.getInstance().getModuleHandler().get(AntiBot.class).mode.is("Beta") ? botSet.contains(entity.getUUID()) : AntiBot.bots.contains(entity);
 
     }
 

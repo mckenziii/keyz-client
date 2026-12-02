@@ -2,8 +2,6 @@ package free.minced.modules.impl.misc;
 
 import free.minced.events.impl.render.Render2DEvent;
 import free.minced.framework.font.Fonts;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
 import free.minced.events.Event;
 import free.minced.events.impl.mobility.EventMove;
 import free.minced.events.impl.player.EventSync;
@@ -19,6 +17,8 @@ import free.minced.systems.setting.impl.NumberSetting;
 import org.lwjgl.glfw.GLFW;
 
 import java.awt.*;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.world.entity.LivingEntity;
 
 import static free.minced.primary.other.KeyHandler.isKeyPressed;
 
@@ -42,8 +42,8 @@ public class FreeCam extends Module {
                 trackEntity = null;
 
             if (trackEntity != null) {
-                fakeYaw = trackEntity.getYaw();
-                fakePitch = trackEntity.getPitch();
+                fakeYaw = trackEntity.getYRot();
+                fakePitch = trackEntity.getXRot();
 
                 prevFakeX = fakeX;
                 prevFakeY = fakeY;
@@ -53,8 +53,8 @@ public class FreeCam extends Module {
                 fakeY = trackEntity.getY() + trackEntity.getEyeHeight(trackEntity.getPose());
                 fakeZ = trackEntity.getZ();
             } else {
-                fakeYaw = mc.player.getYaw();
-                fakePitch = mc.player.getPitch();
+                fakeYaw = mc.player.getYRot();
+                fakePitch = mc.player.getXRot();
             }
 
             if (trackEntity == null) {
@@ -67,18 +67,18 @@ public class FreeCam extends Module {
                 fakeX += motion[0];
                 fakeZ += motion[1];
 
-                if (mc.options.jumpKey.isPressed())
+                if (mc.options.keyJump.isDown())
                     fakeY += hspeed.getValue().floatValue();
 
-                if (mc.options.sneakKey.isPressed())
+                if (mc.options.keyShift.isDown())
                     fakeY -= hspeed.getValue().floatValue();
             }
 
         }
         if (e instanceof Render2DEvent event) {
             String y = String.valueOf((int) (fakeY - YFORVCLIP));
-            Fonts.SEMI_12.drawString(event.getStack(), y, mc.getWindow().getScaledWidth() / 2f + 10F,
-                    mc.getWindow().getScaledHeight() / 2f - 1.5f, Color.WHITE);
+            Fonts.SEMI_12.drawString(event.getStack(), y, mc.getWindow().getGuiScaledWidth() / 2f + 10F,
+                    mc.getWindow().getGuiScaledHeight() / 2f - 1.5f, Color.WHITE);
 
         }
         if (e instanceof EventMove eventMove) {
@@ -90,20 +90,20 @@ public class FreeCam extends Module {
             }
         }
         if (e instanceof PacketEvent.Send event) {
-            if (freeze.isEnabled() && event.getPacket() instanceof PlayerMoveC2SPacket)
+            if (freeze.isEnabled() && event.getPacket() instanceof ServerboundMovePlayerPacket)
                 e.setCancel(true);
         }
     }
 
     @Override
     public void onEnable() {
-        mc.chunkCullingEnabled = false;
+        mc.smartCull = false;
         trackEntity = null;
 
         YFORVCLIP = (float) mc.player.getY();
 
-        fakePitch = mc.player.getPitch();
-        fakeYaw = mc.player.getYaw();
+        fakePitch = mc.player.getXRot();
+        fakeYaw = mc.player.getYRot();
 
         prevFakePitch = fakePitch;
         prevFakeYaw = fakeYaw;
@@ -121,27 +121,27 @@ public class FreeCam extends Module {
     @Override
     public void onDisable() {
         if (IHolder.fullNullCheck()) return;
-        mc.chunkCullingEnabled = true;
+        mc.smartCull = true;
         super.onDisable();
     }
 
     public float getFakeYaw() {
-        return (float) DrawHandler.interpolate(prevFakeYaw, fakeYaw, mc.getRenderTickCounter().getTickProgress(false));
+        return (float) DrawHandler.interpolate(prevFakeYaw, fakeYaw, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     public float getFakePitch() {
-        return (float) DrawHandler.interpolate(prevFakePitch, fakePitch, mc.getRenderTickCounter().getTickProgress(false));
+        return (float) DrawHandler.interpolate(prevFakePitch, fakePitch, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     public double getFakeX() {
-        return DrawHandler.interpolate(prevFakeX, fakeX, mc.getRenderTickCounter().getTickProgress(false));
+        return DrawHandler.interpolate(prevFakeX, fakeX, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     public double getFakeY() {
-        return DrawHandler.interpolate(prevFakeY, fakeY, mc.getRenderTickCounter().getTickProgress(false));
+        return DrawHandler.interpolate(prevFakeY, fakeY, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     public double getFakeZ() {
-        return DrawHandler.interpolate(prevFakeZ, fakeZ, mc.getRenderTickCounter().getTickProgress(false));
+        return DrawHandler.interpolate(prevFakeZ, fakeZ, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 }

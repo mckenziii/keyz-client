@@ -2,17 +2,17 @@ package free.minced.framework.render2.shader;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.opengl.GL11;
 
 public class Scissor {
-    private static final MinecraftClient mc = MinecraftClient.getInstance();
+    private static final Minecraft mc = Minecraft.getInstance();
     private static final Deque<int[]> scissorStack = new ArrayDeque<>();
 
     public static void enable(float x, float y, float width, float height) {
-        int currentGuiScale = mc.getWindow().calculateScaleFactor(
-            (Integer) mc.options.getGuiScale().getValue(), mc.forcesUnicodeFont());
-        int windowHeight = mc.getWindow().getHeight();
+        int currentGuiScale = mc.getWindow().calculateScale(
+            (Integer) mc.options.guiScale().get(), mc.isEnforceUnicode());
+        int windowHeight = mc.getWindow().getScreenHeight();
         int scissorX = (int) (x * currentGuiScale);
         int scissorY = (int) ((float) windowHeight - (y + height) * currentGuiScale);
         int scissorWidth = (int) (width * currentGuiScale);

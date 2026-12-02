@@ -1,21 +1,21 @@
 package free.minced.primary;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.PendingUpdateManager;
-import net.minecraft.client.network.SequencedPacketCreator;
-import net.minecraft.network.packet.Packet;
 import free.minced.Minced;
 import free.minced.framework.interfaces.InterfaceScreen;
 import free.minced.mixin.accesors.IClientWorldMixin;
 import free.minced.systems.theme.Theme;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.prediction.BlockStatePredictionHandler;
+import net.minecraft.client.multiplayer.prediction.PredictiveAction;
+import net.minecraft.network.protocol.Packet;
 
 public interface IHolder {
 
-    MinecraftClient mc = MinecraftClient.getInstance();
+    Minecraft mc = Minecraft.getInstance();
     AdjustedDisplay sr = new AdjustedDisplay();
 
     static boolean fullNullCheck() {
-        return mc.player == null || mc.world == null;
+        return mc.player == null || mc.level == null;
     }
 
     default Theme getTheme() {
@@ -27,16 +27,16 @@ public interface IHolder {
     }
 
     static void sendPacket(Packet<?> packet) {
-        if (mc.getNetworkHandler() == null) return;
+        if (mc.getConnection() == null) return;
 
-        mc.getNetworkHandler().getConnection().send(packet); // = sendPacket, which NeoForge renames
+        mc.getConnection().getConnection().send(packet); // = sendPacket, which NeoForge renames
     }
 
-    static void sendSequencedPacket(SequencedPacketCreator packetCreator) {
-        if (mc.getNetworkHandler() == null || mc.world == null) return;
-        try (PendingUpdateManager pendingUpdateManager = ((IClientWorldMixin) mc.world).getPendingUpdateManager().incrementSequence()){
-            int i = pendingUpdateManager.getSequence();
-            mc.getNetworkHandler().getConnection().send(packetCreator.predict(i));
+    static void sendSequencedPacket(PredictiveAction packetCreator) {
+        if (mc.getConnection() == null || mc.level == null) return;
+        try (BlockStatePredictionHandler pendingUpdateManager = ((IClientWorldMixin) mc.level).getPendingUpdateManager().startPredicting()){
+            int i = pendingUpdateManager.currentSequence();
+            mc.getConnection().getConnection().send(packetCreator.predict(i));
         }
     }
     default InterfaceScreen getClickGUI() {

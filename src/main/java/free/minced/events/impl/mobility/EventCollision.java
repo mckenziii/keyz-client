@@ -1,8 +1,8 @@
 package free.minced.events.impl.mobility;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.BlockPos;
 import free.minced.events.Event;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class EventCollision extends Event {
     private BlockState bs;

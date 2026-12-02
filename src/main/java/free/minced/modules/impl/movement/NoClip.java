@@ -1,9 +1,5 @@
 package free.minced.modules.impl.movement;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
 import free.minced.events.Event;
 import free.minced.events.impl.mobility.EventBreakBlock;
 import free.minced.events.impl.mobility.EventCollision;
@@ -16,6 +12,10 @@ import free.minced.primary.game.InventoryHandler;
 import free.minced.primary.game.MobilityHandler;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.level.block.Blocks;
 
 import static free.minced.primary.game.InventoryHandler.getTool;
 
@@ -36,31 +36,31 @@ public class NoClip extends Module {
         }
 
         if (event instanceof EventCollision e) {
-            BlockPos playerPos = BlockPos.ofFloored(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+            BlockPos playerPos = BlockPos.containing(mc.player.getX(), mc.player.getY(), mc.player.getZ());
 
             if (canNoClip() && playerInsideBlock()) {
-                if (!e.getPos().equals(playerPos.down()) || mc.options.sneakKey.isPressed()) {
-                    e.setState(Blocks.AIR.getDefaultState());
+                if (!e.getPos().equals(playerPos.below()) || mc.options.keyShift.isDown()) {
+                    e.setState(Blocks.AIR.defaultBlockState());
                 }
             }
         }
         if (event instanceof EventSync e) {
             if (clipTimer > 0) clipTimer--;
             // "No Crawling" on = stand up (it was inverted, so NoClip stopped you crawling unless you ticked it)
-            if (mode.is("Matrix") && noCrawling.isEnabled() && mc.player.isCrawling()) {
-                mc.player.setPose(EntityPose.STANDING);
+            if (mode.is("Matrix") && noCrawling.isEnabled() && mc.player.isVisuallyCrawling()) {
+                mc.player.setPose(Pose.STANDING);
             }
-            if (mode.is("Matrix") && (mc.player.horizontalCollision || playerInsideBlock()) && !mc.player.isSubmergedInWater() && !mc.player.isInLava()) {
+            if (mode.is("Matrix") && (mc.player.horizontalCollision || playerInsideBlock()) && !mc.player.isUnderWater() && !mc.player.isInLava()) {
                 double[] dir = MobilityHandler.forward(0.5);
 
                 BlockPos blockToBreak = null;
 
-                if (mc.options.jumpKey.isPressed()) {
-                    blockToBreak = BlockPos.ofFloored(mc.player.getX() + dir[0], mc.player.getY() + 2, mc.player.getZ() + dir[1]);
-                } else if (mc.options.sneakKey.isPressed()) {
-                    blockToBreak = BlockPos.ofFloored(mc.player.getX() + dir[0], mc.player.getY() - 1, mc.player.getZ() + dir[1]);
+                if (mc.options.keyJump.isDown()) {
+                    blockToBreak = BlockPos.containing(mc.player.getX() + dir[0], mc.player.getY() + 2, mc.player.getZ() + dir[1]);
+                } else if (mc.options.keyShift.isDown()) {
+                    blockToBreak = BlockPos.containing(mc.player.getX() + dir[0], mc.player.getY() - 1, mc.player.getZ() + dir[1]);
                 } else if (MobilityHandler.isMoving()) {
-                    blockToBreak = BlockPos.ofFloored(mc.player.getX() + dir[0], mc.player.getY(), mc.player.getZ() + dir[1]);
+                    blockToBreak = BlockPos.containing(mc.player.getX() + dir[0], mc.player.getY(), mc.player.getZ() + dir[1]);
                 }
 
                 if (blockToBreak == null) return;
@@ -72,8 +72,8 @@ public class NoClip extends Module {
 
                 InventoryHandler.switchTo(best_tool);
 
-                mc.interactionManager.updateBlockBreakingProgress(blockToBreak, mc.player.getHorizontalFacing());
-                mc.player.swingHand(Hand.MAIN_HAND);
+                mc.gameMode.continueDestroyBlock(blockToBreak, mc.player.getDirection());
+                mc.player.swing(InteractionHand.MAIN_HAND);
 
                 if (silent.isEnabled()) {
                     InventoryHandler.switchTo(prevItem);
@@ -98,7 +98,7 @@ public class NoClip extends Module {
     }
 
     public boolean playerInsideBlock() {
-        return !mc.world.isAir(BlockPos.ofFloored(mc.player.getX(), mc.player.getY(), mc.player.getZ()));
+        return !mc.level.isEmptyBlock(BlockPos.containing(mc.player.getX(), mc.player.getY(), mc.player.getZ()));
     }
 
 }

@@ -5,7 +5,6 @@ import free.minced.modules.impl.misc.UnHook;
 import free.minced.primary.chat.ChatHandler;
 import free.minced.systems.command.Command;
 import free.minced.systems.globalchat.GlobalChat;
-import net.minecraft.util.Formatting;
 
 
 /**

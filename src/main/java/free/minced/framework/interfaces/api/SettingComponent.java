@@ -1,8 +1,8 @@
 package free.minced.framework.interfaces.api;
 
-import net.minecraft.client.gui.DrawContext;
 import lombok.Getter;
 import lombok.Setter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.framework.interfaces.impl.module.ModuleComponent;
 import free.minced.primary.IHolder;
 import free.minced.framework.animation.normal.Animation;
@@ -29,7 +29,7 @@ public class SettingComponent extends GuiHandler implements IHolder {
     public void init() {
     }
 
-    public void render(DrawContext pDrawContext, float x, float y, int mouseX, int mouseY) {
+    public void render(GuiGraphics pDrawContext, float x, float y, int mouseX, int mouseY) {
         this.x = x;
         this.y = y;
     }

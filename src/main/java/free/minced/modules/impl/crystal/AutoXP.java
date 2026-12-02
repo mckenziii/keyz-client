@@ -3,6 +3,9 @@ package free.minced.modules.impl.crystal;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Items;
 import free.minced.crystal.event.ItemUseListener;
 import free.minced.crystal.event.TickListener;
 import free.minced.crystal.Category;
@@ -11,9 +14,6 @@ import free.minced.crystal.setting.BooleanSetting;
 import free.minced.crystal.setting.NumberSetting;
 import free.minced.crystal.util.MathUtils;
 import free.minced.crystal.util.MouseSimulation;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult;
-import net.minecraft.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 @ModuleDescriptor(name = "AutoXP", category = ModuleCategory.CRYSTAL)
@@ -45,11 +45,11 @@ public final class AutoXP extends CrystalModule implements TickListener, ItemUse
 
    @Override
    public void onTick() {
-      if (this.mc.currentScreen == null) {
+      if (this.mc.screen == null) {
          boolean dontThrow = this.clock != 0;
          int randomInt = MathUtils.randomInt(1, 100);
-         if (this.mc.player.getMainHandStack().getItem() == Items.EXPERIENCE_BOTTLE) {
-            if (GLFW.glfwGetMouseButton(this.mc.getWindow().getHandle(), 1) == 1) {
+         if (this.mc.player.getMainHandItem().getItem() == Items.EXPERIENCE_BOTTLE) {
+            if (GLFW.glfwGetMouseButton(this.mc.getWindow().handle(), 1) == 1) {
                if (dontThrow) {
                   this.clock--;
                }
@@ -59,9 +59,9 @@ public final class AutoXP extends CrystalModule implements TickListener, ItemUse
                      MouseSimulation.mouseClick(1);
                   }
 
-                  ActionResult result = this.mc.interactionManager.interactItem(this.mc.player, Hand.MAIN_HAND);
-                  if (result.isAccepted()) {
-                     this.mc.player.swingHand(Hand.MAIN_HAND);
+                  InteractionResult result = this.mc.gameMode.useItem(this.mc.player, InteractionHand.MAIN_HAND);
+                  if (result.consumesAction()) {
+                     this.mc.player.swing(InteractionHand.MAIN_HAND);
                   }
 
                   this.clock = this.delay.getValueInt();
@@ -73,7 +73,7 @@ public final class AutoXP extends CrystalModule implements TickListener, ItemUse
 
    @Override
    public void onItemUse(ItemUseListener.ItemUseEvent event) {
-      if (this.mc.player.getMainHandStack().getItem() == Items.EXPERIENCE_BOTTLE) {
+      if (this.mc.player.getMainHandItem().getItem() == Items.EXPERIENCE_BOTTLE) {
          event.cancel();
       }
    }

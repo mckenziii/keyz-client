@@ -2,7 +2,7 @@ package free.minced.mixin;
 
 import free.minced.Minced;
 import free.minced.modules.impl.movement.TimerModule;
-import net.minecraft.client.render.RenderTickCounter;
+import net.minecraft.client.DeltaTracker;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -10,25 +10,25 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(RenderTickCounter.Dynamic.class)
+@Mixin(DeltaTracker.Timer.class)
 public class MixinRenderTickCounter {
 
     @Shadow
-    private float dynamicDeltaTicks;
+    private float deltaTicks;
 
-    @Shadow private long lastTimeMillis;
-
-    @Shadow @Final
-    private float tickTime;
-
-    @Shadow private float tickProgress;
+    @Shadow private long lastMs;
 
     @Shadow @Final
-    private it.unimi.dsi.fastutil.floats.FloatUnaryOperator targetMillisPerTick;
+    private float msPerTick;
+
+    @Shadow private float deltaTickResidual;
+
+    @Shadow @Final
+    private it.unimi.dsi.fastutil.floats.FloatUnaryOperator targetMsptProvider;
 
     // Only takes over while Timer is on (it used to replace the vanilla timer always), and keeps the
     // world's tick rate (/tick rate, servers that slow ticks) like vanilla's beginRenderTick does.
-    @Inject(method = "beginRenderTick(J)I", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "advanceGameTime(J)I", at = @At("HEAD"), cancellable = true)
     public void modifyTimerSpeed(long timeMillis, CallbackInfoReturnable<Integer> cir) {
 
         TimerModule timerModule = Minced.getInstance().getModuleHandler().get(TimerModule.class);
@@ -36,11 +36,11 @@ public class MixinRenderTickCounter {
 
         float speed = timerModule.speed.getValue().floatValue();
 
-        this.dynamicDeltaTicks = ((float)(timeMillis - this.lastTimeMillis) / this.targetMillisPerTick.apply(this.tickTime)) * speed;
-        this.lastTimeMillis = timeMillis;
-        this.tickProgress += this.dynamicDeltaTicks;
-        int i = (int)this.tickProgress;
-        this.tickProgress -= (float)i;
+        this.deltaTicks = ((float)(timeMillis - this.lastMs) / this.targetMsptProvider.apply(this.msPerTick)) * speed;
+        this.lastMs = timeMillis;
+        this.deltaTickResidual += this.deltaTicks;
+        int i = (int)this.deltaTickResidual;
+        this.deltaTickResidual -= (float)i;
         cir.setReturnValue(i);
     }
 

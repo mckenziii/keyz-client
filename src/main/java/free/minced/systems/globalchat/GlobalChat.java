@@ -6,11 +6,10 @@ import free.minced.Minced;
 import free.minced.platform.Platform;
 import free.minced.primary.IHolder;
 import free.minced.primary.chat.ChatHandler;
+import net.minecraft.ChatFormatting;
 import net.minecraft.SharedConstants;
-import net.minecraft.client.session.Session;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-
+import net.minecraft.client.User;
+import net.minecraft.network.chat.Component;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
@@ -105,7 +104,7 @@ public final class GlobalChat implements IHolder {
         if (!wanted || gen != generation || socket != null) return;
         // self-test games only use a test relay (keyz.globalchat.url), never the real chat
         if (free.minced.selftest.SelfTest.ACTIVE && System.getProperty("keyz.globalchat.url") == null) return;
-        Session session = mc.getSession();
+        User session = mc.getUser();
         if (session == null) {
             retry(gen);
             return;
@@ -155,8 +154,8 @@ public final class GlobalChat implements IHolder {
 
     public void status() {
         String state = !wanted ? "off" : socket == null ? "connecting..." : verified ? "connected (verified)" : "connected (read-only, not verified)";
-        Formatting stateColor = !wanted ? Formatting.RED : socket == null ? Formatting.YELLOW : verified ? Formatting.GREEN : Formatting.GOLD;
-        net.minecraft.text.MutableText line = ChatHandler.line(ChatHandler.ACCENT, "Global chat", ChatHandler.NOTE, ": ", stateColor, state);
+        ChatFormatting stateColor = !wanted ? ChatFormatting.RED : socket == null ? ChatFormatting.YELLOW : verified ? ChatFormatting.GREEN : ChatFormatting.GOLD;
+        net.minecraft.network.chat.MutableComponent line = ChatHandler.line(ChatHandler.ACCENT, "Global chat", ChatHandler.NOTE, ": ", stateColor, state);
         if (socket != null) line.append(ChatHandler.line(ChatHandler.NOTE, ", ", ChatHandler.VALUE, online + " online"));
         ChatHandler.display(line.append(ChatHandler.line(ChatHandler.NOTE, ". Type ", ChatHandler.CMD, ",message", ChatHandler.NOTE, " to talk.")));
     }
@@ -183,7 +182,7 @@ public final class GlobalChat implements IHolder {
             case "chat" -> showChat(msg);
             case "system", "error" -> {
                 String text = clean(msg.has("text") ? msg.get("text").getAsString() : "");
-                ChatHandler.show(prefix().append(Text.literal(text).formatted("error".equals(type) ? Formatting.RED : Formatting.GRAY)));
+                ChatHandler.show(prefix().append(Component.literal(text).withStyle("error".equals(type) ? ChatFormatting.RED : ChatFormatting.GRAY)));
             }
             default -> {
             }
@@ -197,14 +196,14 @@ public final class GlobalChat implements IHolder {
      * which No Chat Reports makes return an empty manager off servers that want signed chat. Only signs the relay's
      * challenge, never server chat, so No Chat Reports keeps doing its job.
      */
-    private static net.minecraft.client.session.ProfileKeys profileKeys() throws InterruptedException {
-        for (java.lang.reflect.Field field : net.minecraft.client.MinecraftClient.class.getDeclaredFields()) {
-            if (net.minecraft.client.session.ProfileKeys.class.isAssignableFrom(field.getType())
+    private static net.minecraft.client.multiplayer.ProfileKeyPairManager profileKeys() throws InterruptedException {
+        for (java.lang.reflect.Field field : net.minecraft.client.Minecraft.class.getDeclaredFields()) {
+            if (net.minecraft.client.multiplayer.ProfileKeyPairManager.class.isAssignableFrom(field.getType())
                     && !java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
                 try {
                     field.setAccessible(true);
                     for (int i = 0; i < 480; i++) {
-                        if (field.get(mc) instanceof net.minecraft.client.session.ProfileKeys keys) return keys;
+                        if (field.get(mc) instanceof net.minecraft.client.multiplayer.ProfileKeyPairManager keys) return keys;
                         Thread.sleep(250L);
                     }
                 } catch (ReflectiveOperationException | RuntimeException e) {
@@ -213,7 +212,7 @@ public final class GlobalChat implements IHolder {
                 break;
             }
         }
-        return mc.getProfileKeys();
+        return mc.getProfileKeyPairManager();
     }
 
     /**
@@ -221,18 +220,18 @@ public final class GlobalChat implements IHolder {
      * game's login. That's the same request the game makes at startup, and the login and key only ever go to Mojang.
      * Needed because in big modpacks the game's own manager can be the empty one even on a real account.
      */
-    private static net.minecraft.network.encryption.PlayerKeyPair chatKey(Session session, UUID id) throws Exception {
-        net.minecraft.client.session.ProfileKeys game = profileKeys();
+    private static net.minecraft.world.entity.player.ProfileKeyPair chatKey(User session, UUID id) throws Exception {
+        net.minecraft.client.multiplayer.ProfileKeyPairManager game = profileKeys();
         if (game != null) {
-            var pair = game.fetchKeyPair().get(15, TimeUnit.SECONDS);
+            var pair = game.prepareKeyPair().get(15, TimeUnit.SECONDS);
             if (pair.isPresent()) return pair.get();
         }
         String token = session.getAccessToken();
         if (token == null || token.isBlank()) throw new IllegalStateException("no Mojang chat key (offline account?)");
         Minced.LOGGER.info("[GlobalChat] the game's chat key manager ({}) had no key, asking Mojang directly",
                 game == null ? "none" : game.getClass().getName());
-        var api = new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(mc.getNetworkProxy()).createUserApiService(token);
-        return new net.minecraft.client.session.ProfileKeysImpl(api, id, mc.runDirectory.toPath()).fetchKeyPair()
+        var api = new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(mc.getProxy()).createUserApiService(token);
+        return new net.minecraft.client.multiplayer.AccountProfileKeyPairManager(api, id, mc.gameDirectory.toPath()).prepareKeyPair()
                 .get(15, TimeUnit.SECONDS)
                 .orElseThrow(() -> new IllegalStateException("no Mojang chat key (offline account?)"));
     }
@@ -244,20 +243,20 @@ public final class GlobalChat implements IHolder {
      */
     private void authenticate(WebSocket s, String serverId) {
         worker.execute(() -> {
-            Session session = mc.getSession();
+            User session = mc.getUser();
             JsonObject auth = new JsonObject();
             auth.addProperty("type", "auth");
-            auth.addProperty("name", session.getUsername());
+            auth.addProperty("name", session.getName());
             try {
-                UUID id = session.getUuidOrNull();
+                UUID id = session.getProfileId();
                 if (id == null) throw new IllegalStateException("no account id");
-                net.minecraft.network.encryption.PlayerKeyPair keys = chatKey(session, id);
+                net.minecraft.world.entity.player.ProfileKeyPair keys = chatKey(session, id);
                 var certificate = keys.publicKey().data();
                 java.security.Signature signer = java.security.Signature.getInstance("SHA256withRSA");
                 signer.initSign(keys.privateKey());
                 signer.update(serverId.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
-                var profile = mc.getApiServices().sessionService().fetchProfile(id, true);
+                var profile = mc.services().sessionService().fetchProfile(id, true);
                 if (profile == null) throw new IllegalStateException("couldn't fetch your signed profile");
                 com.mojang.authlib.properties.Property textures = profile.profile().properties().get("textures").stream()
                         .filter(p -> p.signature() != null).findFirst()
@@ -294,37 +293,37 @@ public final class GlobalChat implements IHolder {
         lastText = text;
         lastTag = tag;
 
-        Text line = prefix(tag);
+        Component line = prefix(tag);
         if (!title.isEmpty()) {
-            line = line.copy().append(Text.literal("[" + title + "] ").formatted(titleColor(title), Formatting.BOLD));
+            line = line.copy().append(Component.literal("[" + title + "] ").withStyle(titleColor(title), ChatFormatting.BOLD));
         }
         String from = msg.has("mc") ? msg.get("mc").getAsString() + (msg.has("loader") ? " " + msg.get("loader").getAsString() : "") : "";
-        Text nameText = Text.literal(name).formatted(nameColor(name));
+        Component nameText = Component.literal(name).withStyle(nameColor(name));
         if (!from.isEmpty()) {
             String hover = client + " on " + from;
-            nameText = nameText.copy().styled(style -> style.withHoverEvent(new net.minecraft.text.HoverEvent.ShowText(Text.literal(hover))));
+            nameText = nameText.copy().withStyle(style -> style.withHoverEvent(new net.minecraft.network.chat.HoverEvent.ShowText(Component.literal(hover))));
         }
-        ChatHandler.show(line.copy().append(nameText).append(Text.literal(" » ").formatted(Formatting.DARK_GRAY)).append(Text.literal(text).formatted(Formatting.WHITE)));
+        ChatHandler.show(line.copy().append(nameText).append(Component.literal(" » ").withStyle(ChatFormatting.DARK_GRAY)).append(Component.literal(text).withStyle(ChatFormatting.WHITE)));
     }
 
-    private static final Formatting[] NAME_COLORS = {Formatting.AQUA, Formatting.GREEN, Formatting.YELLOW, Formatting.LIGHT_PURPLE,
-            Formatting.GOLD, Formatting.BLUE, Formatting.DARK_AQUA, Formatting.DARK_GREEN};
+    private static final ChatFormatting[] NAME_COLORS = {ChatFormatting.AQUA, ChatFormatting.GREEN, ChatFormatting.YELLOW, ChatFormatting.LIGHT_PURPLE,
+            ChatFormatting.GOLD, ChatFormatting.BLUE, ChatFormatting.DARK_AQUA, ChatFormatting.DARK_GREEN};
 
     /** Each player's name always gets the same color, picked from their name. */
-    private static Formatting nameColor(String name) {
+    private static ChatFormatting nameColor(String name) {
         return NAME_COLORS[Math.floorMod(name.toLowerCase().hashCode(), NAME_COLORS.length)];
     }
 
-    private static Formatting titleColor(String title) {
+    private static ChatFormatting titleColor(String title) {
         return switch (title.toUpperCase()) {
-            case "DEV" -> Formatting.RED;
-            case "MOD", "STAFF" -> Formatting.GOLD;
-            default -> Formatting.LIGHT_PURPLE;
+            case "DEV" -> ChatFormatting.RED;
+            case "MOD", "STAFF" -> ChatFormatting.GOLD;
+            default -> ChatFormatting.LIGHT_PURPLE;
         };
     }
 
     /** "[KeYZ] " for global chat lines, KeYZ in the theme gradient. */
-    private static net.minecraft.text.MutableText prefix() {
+    private static net.minecraft.network.chat.MutableComponent prefix() {
         return prefix("KeYZ");
     }
 
@@ -337,7 +336,7 @@ public final class GlobalChat implements IHolder {
     /** The stand-alone Global Chat mod. */
     public static final int GLOBAL_CHAT_COLOR = 0xF2C94C;
 
-    private static net.minecraft.text.MutableText prefix(String tag) {
+    private static net.minecraft.network.chat.MutableComponent prefix(String tag) {
         int color = switch (tag.toUpperCase()) {
             case "BFNDR" -> BFNDR_COLOR;
             case "METEOR" -> METEOR_COLOR;
@@ -345,12 +344,12 @@ public final class GlobalChat implements IHolder {
             case "GLOBAL CHAT" -> GLOBAL_CHAT_COLOR;
             default -> CPVP_COLOR;
         };
-        Text name = "KeYZ".equalsIgnoreCase(tag)
+        Component name = "KeYZ".equalsIgnoreCase(tag)
                 ? ChatHandler.themeGradient("KeYZ")
-                : Text.literal(tag).styled(style -> style.withColor(color));
-        return Text.literal("[").formatted(Formatting.DARK_GRAY)
+                : Component.literal(tag).withStyle(style -> style.withColor(color));
+        return Component.literal("[").withStyle(ChatFormatting.DARK_GRAY)
                 .append(name)
-                .append(Text.literal("] ").formatted(Formatting.DARK_GRAY));
+                .append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     /** No color codes or control characters from other people. */
@@ -363,7 +362,7 @@ public final class GlobalChat implements IHolder {
         hello.addProperty("type", "hello");
         hello.addProperty("client", "KeYZ Client");
         hello.addProperty("version", Platform.modVersion());
-        hello.addProperty("mc", SharedConstants.getGameVersion().name());
+        hello.addProperty("mc", SharedConstants.getCurrentVersion().name());
         hello.addProperty("loader", Platform.LOADER);
         return hello;
     }

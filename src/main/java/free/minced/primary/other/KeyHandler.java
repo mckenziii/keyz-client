@@ -1,7 +1,7 @@
 package free.minced.primary.other;
 
 
-import net.minecraft.client.util.InputUtil;
+import com.mojang.blaze3d.platform.InputConstants;
 import free.minced.primary.IHolder;
 import org.lwjgl.glfw.GLFW;
 
@@ -20,13 +20,13 @@ public class KeyHandler implements IHolder {
     public static boolean isKeyDown(int key) {
         if (key == -1)
             return false;
-        return InputUtil.isKeyPressed(mc.getWindow(), key);
+        return InputConstants.isKeyDown(mc.getWindow(), key);
     }
     public static boolean isMouseButtonPressed(int button) {
-        return GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), button) == GLFW.GLFW_PRESS;
+        return GLFW.glfwGetMouseButton(mc.getWindow().handle(), button) == GLFW.GLFW_PRESS;
     }
     public static boolean isKeyPressed(int key) {
-        return GLFW.glfwGetKey(mc.getWindow().getHandle(), key) == GLFW.GLFW_PRESS;
+        return GLFW.glfwGetKey(mc.getWindow().handle(), key) == GLFW.GLFW_PRESS;
     }
 
     public static String getKeyboardKey(int key) {

@@ -18,12 +18,12 @@ import free.minced.modules.impl.display.ClickGUI;
 import free.minced.primary.IHolder;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.input.CharInput;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 import java.awt.*;
@@ -60,7 +60,7 @@ public class InterfaceScreen extends Screen implements IHolder {
     private final Animation titleHover = new Animation(Easing.EASE_OUT_CUBIC, 150);
 
     public InterfaceScreen() {
-        super(Text.of("ClickScreen"));
+        super(Component.nullToEmpty("ClickScreen"));
     }
 
     @Override
@@ -127,14 +127,14 @@ public class InterfaceScreen extends Screen implements IHolder {
     }
 
     @Override
-    public void render(DrawContext ctx, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float partialTick) {
         alpha.run(closing ? 0 : 1);
         float a = Math.max(0, Math.min(1, alpha.getValue()));
 
-        ctx.getMatrices().pushMatrix();
+        ctx.pose().pushMatrix();
 
         // slight dim behind the gui
-        DrawHandler.drawRect(ctx.getMatrices(), 0, 0, sr.getScaledWidth().floatValue(), sr.getScaledHeight().floatValue(),
+        DrawHandler.drawRect(ctx.pose(), 0, 0, sr.getScaledWidth().floatValue(), sr.getScaledHeight().floatValue(),
                 new Color(0, 0, 0, (int) (90 * a)));
 
         renderTitle(ctx, mouseX, mouseY, a);
@@ -147,14 +147,14 @@ public class InterfaceScreen extends Screen implements IHolder {
 
         aboutWindow.render(ctx, mouseX, mouseY);
 
-        ctx.getMatrices().popMatrix();
+        ctx.pose().popMatrix();
 
         if (closing && alpha.getValue() < 0.05) {
             mc.setScreen(null);
         }
     }
 
-    private void renderTitle(DrawContext ctx, int mouseX, int mouseY, float a) {
+    private void renderTitle(GuiGraphics ctx, int mouseX, int mouseY, float a) {
         String name = Minced.NAME;
         String hint = "LMB toggle  •  RMB settings  •  MMB bind";
 
@@ -171,12 +171,12 @@ public class InterfaceScreen extends Screen implements IHolder {
         Color bg = ClientColors.getBackgroundColor();
         Color font = ClientColors.getFontColor();
 
-        DrawHandler.drawRound(ctx.getMatrices(), titleX - 0.75f, titleY - 0.75f, titleWidth + 1.5f, titleHeight + 1.5f, 5.5f,
+        DrawHandler.drawRound(ctx.pose(), titleX - 0.75f, titleY - 0.75f, titleWidth + 1.5f, titleHeight + 1.5f, 5.5f,
                 withAlpha(ClientColors.getSecondaryBackgroundColor(), 200 * a));
-        DrawHandler.drawRound(ctx.getMatrices(), titleX, titleY, titleWidth, titleHeight, 5,
+        DrawHandler.drawRound(ctx.pose(), titleX, titleY, titleWidth, titleHeight, 5,
                 withAlpha(bg, 240 * a));
         if (hover > 0.01f) {
-            DrawHandler.drawRound(ctx.getMatrices(), titleX, titleY, titleWidth, titleHeight, 5, withAlpha(font, 10 * hover * a));
+            DrawHandler.drawRound(ctx.pose(), titleX, titleY, titleWidth, titleHeight, 5, withAlpha(font, 10 * hover * a));
         }
 
         if (a > 0.05f) {
@@ -188,15 +188,15 @@ public class InterfaceScreen extends Screen implements IHolder {
                 // logo is purely decorative
             }
             float textX = titleX + 6 + logoSize + 5;
-            Fonts.SEMI_15.drawGradientString(ctx.getMatrices(), name, textX, titleY + 5.5f, 10);
+            Fonts.SEMI_15.drawGradientString(ctx.pose(), name, textX, titleY + 5.5f, 10);
             float sepX = textX + nameWidth + 8;
-            DrawHandler.drawRect(ctx.getMatrices(), sepX, titleY + 4, 1, titleHeight - 8, withAlpha(font, 40 * a));
-            Fonts.SEMI_12.drawString(ctx.getMatrices(), hint, sepX + 9, titleY + 6.5f, withAlpha(font, 120 * a).getRGB());
+            DrawHandler.drawRect(ctx.pose(), sepX, titleY + 4, 1, titleHeight - 8, withAlpha(font, 40 * a));
+            Fonts.SEMI_12.drawString(ctx.pose(), hint, sepX + 9, titleY + 6.5f, withAlpha(font, 120 * a).getRGB());
         }
     }
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         double mx = click.x(), my = click.y();
         int button = click.button();
 
@@ -240,7 +240,7 @@ public class InterfaceScreen extends Screen implements IHolder {
     }
 
     @Override
-    public boolean mouseReleased(Click click) {
+    public boolean mouseReleased(MouseButtonEvent click) {
         for (CategoryPanel panel : panels) {
             panel.mouseReleased(click.x(), click.y(), click.button());
         }
@@ -248,7 +248,7 @@ public class InterfaceScreen extends Screen implements IHolder {
     }
 
     @Override
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         boolean binding = panels.stream().anyMatch(CategoryPanel::isBinding);
 
         if (input.key() == GLFW.GLFW_KEY_ESCAPE && !binding) {
@@ -262,7 +262,7 @@ public class InterfaceScreen extends Screen implements IHolder {
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         for (CategoryPanel panel : panels) {
             panel.charTyped((char) input.codepoint(), input.modifiers());
         }
@@ -270,17 +270,17 @@ public class InterfaceScreen extends Screen implements IHolder {
     }
 
     @Override
-    public boolean shouldPause() {
+    public boolean isPauseScreen() {
         return false;
     }
 
     @Override
-    public void renderBackground(DrawContext context, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics context, int mouseX, int mouseY, float delta) {
         // menu background blur disabled, a light dim is drawn in render()
     }
 
     @Override
-    public void renderInGameBackground(DrawContext context) {
+    public void renderTransparentBackground(GuiGraphics context) {
         // in-game background disabled
     }
 

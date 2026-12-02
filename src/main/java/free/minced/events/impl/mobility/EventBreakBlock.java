@@ -1,7 +1,7 @@
 package free.minced.events.impl.mobility;
 
-import net.minecraft.util.math.BlockPos;
 import free.minced.events.Event;
+import net.minecraft.core.BlockPos;
 
 public class EventBreakBlock extends Event {
     private final BlockPos bp;

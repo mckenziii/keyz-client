@@ -2,15 +2,15 @@ package free.minced.primary.game;
 
 
 import lombok.experimental.UtilityClass;
-import net.minecraft.block.AirBlock;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.item.ItemStack;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.AirBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
 import free.minced.mixin.accesors.IInteractionManager;
 import free.minced.primary.IHolder;
 import free.minced.systems.SharedClass;
@@ -37,7 +37,7 @@ public class InventoryHandler implements IHolder {
         int startSlot = hotBar ? 0 : 9;
         int endSlot = hotBar ? 9 : 36;
         for (int i = startSlot; i < endSlot; ++i) {
-            ItemStack itemStack = mc.player.getInventory().getStack(i);
+            ItemStack itemStack = mc.player.getInventory().getItem(i);
             if (item != itemStack.getItem()) continue;
             return i;
         }
@@ -55,7 +55,7 @@ public class InventoryHandler implements IHolder {
         int startSlot = hotBar ? 0 : 9;
         int endSlot = hotBar ? 9 : 36;
         for (int i = startSlot; i < endSlot; ++i) {
-            if (!mc.player.getInventory().getStack(i).isEmpty() || mc.player.getInventory().getSelectedSlot() == i) continue;
+            if (!mc.player.getInventory().getItem(i).isEmpty() || mc.player.getInventory().getSelectedSlot() == i) continue;
             return i;
         }
         return -1;
@@ -65,7 +65,7 @@ public class InventoryHandler implements IHolder {
         int startSlot = hotBar ? 0 : 9;
         int endSlot = hotBar ? 9 : 36;
         for (int i = startSlot; i < endSlot; ++i) {
-            if (mc.player.getInventory().getStack(i).isOf(Items.ELYTRA) || mc.player.getInventory().getSelectedSlot() == i) continue;
+            if (mc.player.getInventory().getItem(i).is(Items.ELYTRA) || mc.player.getInventory().getSelectedSlot() == i) continue;
             return i;
         }
         return -1;
@@ -75,14 +75,14 @@ public class InventoryHandler implements IHolder {
         int index = -1;
         float CurrentFastest = 1.0f;
         for (int i = 0; i < 9; ++i) {
-            final ItemStack stack = mc.player.getInventory().getStack(i);
+            final ItemStack stack = mc.player.getInventory().getItem(i);
             if (stack != ItemStack.EMPTY) {
 
                 final float digSpeed = EnchantmentHandler.getLevel(Enchantments.EFFICIENCY, stack);
-                final float destroySpeed = stack.getMiningSpeedMultiplier(mc.world.getBlockState(pos));
+                final float destroySpeed = stack.getDestroySpeed(mc.level.getBlockState(pos));
 
-                if (mc.world.getBlockState(pos).getBlock() instanceof AirBlock) return -1;
-                if (mc.world.getBlockState(pos).getBlock() instanceof EnderChestBlock) {
+                if (mc.level.getBlockState(pos).getBlock() instanceof AirBlock) return -1;
+                if (mc.level.getBlockState(pos).getBlock() instanceof EnderChestBlock) {
                     if (EnchantmentHandler.getLevel(Enchantments.SILK_TOUCH, stack) > 0 && digSpeed + destroySpeed > CurrentFastest) {
                         CurrentFastest = digSpeed + destroySpeed;
                         index = i;
@@ -97,25 +97,25 @@ public class InventoryHandler implements IHolder {
     }
     public static int getChestplate() {
         for (int i = 0; i < 45; ++i) {
-            ItemStack itemStack = mc.player.getInventory().getStack(i);
+            ItemStack itemStack = mc.player.getInventory().getItem(i);
             if (free.minced.primary.game.PlayerHandler.getArmorProtection(itemStack.getItem()) > 0)
-                if (mc.player.getPreferredEquipmentSlot(itemStack) == EquipmentSlot.CHEST)
+                if (mc.player.getEquipmentSlotForItem(itemStack) == EquipmentSlot.CHEST)
                     return i == 40 ? 45 : i < 9 ? 36 + i : i;
         }
         return -1;
     }
     @Deprecated
     public static int getElytra() {
-        for (ItemStack stack : List.of(mc.player.getEquippedStack(EquipmentSlot.HEAD), mc.player.getEquippedStack(EquipmentSlot.CHEST), mc.player.getEquippedStack(EquipmentSlot.LEGS), mc.player.getEquippedStack(EquipmentSlot.FEET))) {
-            if (stack.getItem() == Items.ELYTRA && stack.getDamage() < 430) {
+        for (ItemStack stack : List.of(mc.player.getItemBySlot(EquipmentSlot.HEAD), mc.player.getItemBySlot(EquipmentSlot.CHEST), mc.player.getItemBySlot(EquipmentSlot.LEGS), mc.player.getItemBySlot(EquipmentSlot.FEET))) {
+            if (stack.getItem() == Items.ELYTRA && stack.getDamageValue() < 430) {
                 return -2;
             }
         }
 
         int slot = -1;
         for (int i = 0; i < 36; i++) {
-            ItemStack s = mc.player.getInventory().getStack(i);
-            if (s.getItem() == Items.ELYTRA && s.getDamage() < 430) {
+            ItemStack s = mc.player.getInventory().getItem(i);
+            if (s.getItem() == Items.ELYTRA && s.getDamageValue() < 430) {
                 slot = i;
                 break;
             }
@@ -128,7 +128,7 @@ public class InventoryHandler implements IHolder {
         return slot;
     }
     public static void switchTo(int slot) {
-        if (mc.player == null || mc.getNetworkHandler() == null) return;
+        if (mc.player == null || mc.getConnection() == null) return;
         if (mc.player.getInventory().getSelectedSlot() == slot && SharedClass.serverSideSlot == slot)
             return;
         mc.player.getInventory().setSelectedSlot(slot);
@@ -138,7 +138,7 @@ public class InventoryHandler implements IHolder {
     public static SearchInvResult findInHotBar(Searcher searcher) {
         if (mc.player != null) {
             for (int i = 0; i < 9; ++i) {
-                ItemStack stack = mc.player.getInventory().getStack(i);
+                ItemStack stack = mc.player.getInventory().getItem(i);
                 if (searcher.isValid(stack)) {
                     return new SearchInvResult(i, true, stack);
                 }
@@ -159,7 +159,7 @@ public class InventoryHandler implements IHolder {
     public static SearchInvResult findInInventory(Searcher searcher) {
         if (mc.player != null) {
             for (int i = 36; i >= 0; i--) {
-                ItemStack stack = mc.player.getInventory().getStack(i);
+                ItemStack stack = mc.player.getInventory().getItem(i);
                 if (searcher.isValid(stack)) {
                     if (i < 9) i += 36;
                     return new SearchInvResult(i, true, stack);
@@ -179,10 +179,10 @@ public class InventoryHandler implements IHolder {
     }
 
     public static void moveItem(int one, int two, boolean swap) {
-        mc.interactionManager.clickSlot(0, one, 0, SlotActionType.PICKUP, mc.player);
-        mc.interactionManager.clickSlot(0, two, 0, SlotActionType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(0, one, 0, ClickType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(0, two, 0, ClickType.PICKUP, mc.player);
         if (swap) {
-            mc.interactionManager.clickSlot(0, one, 0, SlotActionType.PICKUP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(0, one, 0, ClickType.PICKUP, mc.player);
         }
     }
 

@@ -49,7 +49,7 @@ public class HUD extends Module {
     @Override
     public void onEvent(Event event) {
         if (event instanceof Render2DEvent e) {
-            if (mc.player == null || mc.world == null) return;
+            if (mc.player == null || mc.level == null) return;
 
             if (elements.get("Watermark").isEnabled()) {
                 drawStringWatermark(e.getStack(), reversedElements.get("Watermark").isEnabled());

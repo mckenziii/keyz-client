@@ -12,20 +12,20 @@ import free.minced.modules.impl.combat.AutoTotem;
 import free.minced.modules.impl.misc.MiddleClick;
 import free.minced.primary.IHolder;
 import free.minced.systems.setting.impl.MultiBoxSetting;
-import net.minecraft.client.gui.screen.world.CreateWorldScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.text.TranslatableTextContent;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.glfw.GLFW;
@@ -75,7 +75,7 @@ public final class SelfTest implements IHolder {
     private static int ticks;
     private static boolean worldRequested;
     private static boolean planned;
-    private static Vec3d home;
+    private static Vec3 home;
 
     private interface Step {
         /** @return true when the step is finished, false to run it again next tick */
@@ -101,12 +101,12 @@ public final class SelfTest implements IHolder {
         started = true; // ticked from MixinMinecraftClient (end of each client tick) on every loader
         free.minced.events.EventCollects.registerListener(event -> {
             if (event instanceof free.minced.events.impl.player.PacketEvent.Send send
-                    && send.getPacket() instanceof net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket packet
+                    && send.getPacket() instanceof net.minecraft.network.protocol.game.ServerboundInteractPacket packet
                     && free.minced.primary.game.PlayerHandler.getInteractType(packet) == free.minced.primary.game.PlayerHandler.InteractType.ATTACK) {
                 attackPackets++;
             }
             if (event instanceof free.minced.events.impl.player.PacketEvent.Send send
-                    && send.getPacket() instanceof net.minecraft.network.packet.c2s.play.ChatMessageC2SPacket) {
+                    && send.getPacket() instanceof net.minecraft.network.protocol.game.ServerboundChatPacket) {
                 chatPackets++;
             }
         });
@@ -141,7 +141,7 @@ public final class SelfTest implements IHolder {
                 wait--;
                 return;
             }
-            if (mc.world == null || mc.player == null) {
+            if (mc.level == null || mc.player == null) {
                 createWorld();
                 return;
             }
@@ -163,18 +163,18 @@ public final class SelfTest implements IHolder {
 
     private static void createWorld() {
         if (mc.getOverlay() != null) return;
-        if (!worldRequested && ticks > 100 && !(mc.currentScreen instanceof CreateWorldScreen)) {
+        if (!worldRequested && ticks > 100 && !(mc.screen instanceof CreateWorldScreen)) {
             worldRequested = true;
-            CreateWorldScreen.show(mc, () -> {
+            CreateWorldScreen.openFresh(mc, () -> {
             });
             wait = 40;
             return;
         }
-        if (mc.currentScreen instanceof CreateWorldScreen screen) {
+        if (mc.screen instanceof CreateWorldScreen screen) {
             for (var child : screen.children()) {
-                if (child instanceof ButtonWidget button && button.getMessage().getContent() instanceof TranslatableTextContent t
+                if (child instanceof Button button && button.getMessage().getContents() instanceof TranslatableContents t
                         && t.getKey().equals("selectWorld.create")) {
-                    button.onPress(new KeyInput(GLFW.GLFW_KEY_ENTER, 0, 0));
+                    button.onPress(new KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0));
                     wait = 60;
                     return;
                 }
@@ -185,7 +185,7 @@ public final class SelfTest implements IHolder {
     // ---------------------------------------------------------------- plan
 
     private static void plan() {
-        home = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+        home = new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ());
         // flat stone platform with open air above, so terrain (trees, slopes, grass) can't get between you and a target
         command("fill " + atBlock(-6, -1, -6) + " " + atBlock(6, -1, 6) + " minecraft:stone");
         command("fill " + atBlock(-6, 0, -6) + " " + atBlock(6, 4, 6) + " minecraft:air");
@@ -292,7 +292,7 @@ public final class SelfTest implements IHolder {
                 } catch (Throwable e) {
                     reportError(module, "disable", e);
                 }
-                if (mc.currentScreen != null) mc.setScreen(null);
+                if (mc.screen != null) mc.setScreen(null);
                 String error = errors.get(module.getName());
                 report.add(String.format("%-18s %s", module.getName(), error == null ? "ok" : "ERROR " + error));
                 if (errors.size() == errorsBefore) resetPlayer();
@@ -310,7 +310,7 @@ public final class SelfTest implements IHolder {
         steps.add(waitTicks(5));
         steps.add(once(module::enable));
         steps.add(expect("AutoTotem: low health -> totem to offhand via hotbar key + F", 60,
-                () -> mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING) && mc.player.getInventory().getSelectedSlot() == 0));
+                () -> mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING) && mc.player.getInventory().getSelectedSlot() == 0));
         steps.add(once(() -> {
             module.disable();
             command("effect give @p instant_health 1 10");
@@ -322,7 +322,7 @@ public final class SelfTest implements IHolder {
         prepare("item replace entity @p hotbar.6 with shield");
         steps.add(once(() -> module.swapItem(36 + 6)));
         steps.add(expect("AutoSwap (Keys): shield to offhand via hotbar key + F", 60,
-                () -> mc.player.getOffHandStack().isOf(Items.SHIELD) && mc.player.getInventory().getSelectedSlot() == 0));
+                () -> mc.player.getOffhandItem().is(Items.SHIELD) && mc.player.getInventory().getSelectedSlot() == 0));
     }
 
     private static void autoPotionTest() {
@@ -330,9 +330,9 @@ public final class SelfTest implements IHolder {
         prepare("item replace entity @p hotbar.4 with splash_potion[potion_contents={potion:\"minecraft:strength\"}]");
         steps.add(once(module::enable));
         steps.add(expect("AutoPotion: strength potion thrown via hotbar key + use", 100,
-                () -> mc.player.hasStatusEffect(StatusEffects.STRENGTH) && mc.player.getInventory().getSelectedSlot() == 0,
+                () -> mc.player.hasEffect(MobEffects.STRENGTH) && mc.player.getInventory().getSelectedSlot() == 0,
                 () -> "enabled=" + module.isEnabled() + " shouldThrow=" + callPrivate(module, "shouldThrow")
-                        + " onGround=" + mc.player.isOnGround() + " slot4=" + mc.player.getInventory().getStack(4).getItem()));
+                        + " onGround=" + mc.player.onGround() + " slot4=" + mc.player.getInventory().getItem(4).getItem()));
         steps.add(once(() -> {
             if (module.isEnabled()) module.disable();
         }));
@@ -342,16 +342,16 @@ public final class SelfTest implements IHolder {
         MiddleClick module = Minced.getInstance().getModuleHandler().get(MiddleClick.class);
         prepare("item replace entity @p hotbar.5 with ender_pearl 16");
         steps.add(once(() -> {
-            mc.player.setPitch(90); // throw at your feet so it lands (and teleports) right away
+            mc.player.setXRot(90); // throw at your feet so it lands (and teleports) right away
             module.enable();
-            mc.options.pickItemKey.setPressed(true);
+            mc.options.keyPickItem.setDown(true);
         }));
         steps.add(expect("MiddleClick: pearl thrown via hotbar key + use", 60,
-                () -> mc.player.getInventory().getStack(5).getCount() < 16 && mc.player.getInventory().getSelectedSlot() == 0));
+                () -> mc.player.getInventory().getItem(5).getCount() < 16 && mc.player.getInventory().getSelectedSlot() == 0));
         steps.add(once(() -> {
-            mc.options.pickItemKey.setPressed(false);
+            mc.options.keyPickItem.setDown(false);
             module.disable();
-            mc.player.setPitch(0);
+            mc.player.setXRot(0);
         }));
         steps.add(waitTicks(40)); // let the pearl land
     }
@@ -400,22 +400,22 @@ public final class SelfTest implements IHolder {
         steps.add(waitTicks(30)); // longer than the sword's attack cooldown
         steps.add(once(() -> {
             lookAtHusk();
-            if (jump) mc.options.jumpKey.setPressed(true);
+            if (jump) mc.options.keyJump.setDown(true);
             module.enable();
         }));
         steps.add(expect(name, 100, () -> {
             lookAtHusk();
             if (jump) {
                 LOG.info(String.format(java.util.Locale.ROOT, "[SelfTest] trace onGround=%s fall=%.3f vy=%.3f jumpHeld=%s autoCrit=%s target=%s cooldown=%.2f",
-                        mc.player.isOnGround(), mc.player.fallDistance, mc.player.getVelocity().y, mc.options.jumpKey.isPressed(),
-                        callPrivate(module, "autoCrit"), mc.targetedEntity != null, mc.player.getAttackCooldownProgress(0.5f)));
+                        mc.player.onGround(), mc.player.fallDistance, mc.player.getDeltaMovement().y, mc.options.keyJump.isDown(),
+                        callPrivate(module, "autoCrit"), mc.crosshairPickEntity != null, mc.player.getAttackStrengthScale(0.5f)));
             }
             return husksHurt();
-        }, () -> "targetedEntity=" + mc.targetedEntity + " autoCrit=" + callPrivate(module, "autoCrit")
+        }, () -> "targetedEntity=" + mc.crosshairPickEntity + " autoCrit=" + callPrivate(module, "autoCrit")
                 + " fallDistance=" + mc.player.fallDistance + " " + crosshairDetails() + " " + combatDetails()));
         steps.add(once(() -> {
             module.disable();
-            mc.options.jumpKey.setPressed(false);
+            mc.options.keyJump.setDown(false);
             module.onlyCriticals.enable();
             module.keyPresses.enable();
             command("kill @e[type=husk]");
@@ -431,14 +431,14 @@ public final class SelfTest implements IHolder {
         }));
         steps.add(waitTicks(30));
         steps.add(once(() -> {
-            mc.player.setYaw(0); // facing +z; the husk is 40 degrees to the left
-            mc.player.setPitch(0);
+            mc.player.setYRot(0); // facing +z; the husk is 40 degrees to the left
+            mc.player.setXRot(0);
             module.autoLock.enable();
             module.enable();
         }));
         steps.add(expect("AutoAttack Auto Lock: turns onto a mob 40 degrees off and hits it", 120, SelfTest::husksHurt,
-                () -> String.format(java.util.Locale.ROOT, "yaw=%.1f pitch=%.1f targetedEntity=%s", mc.player.getYaw(), mc.player.getPitch(),
-                        mc.targetedEntity == null ? null : mc.targetedEntity.getType().getUntranslatedName()) + " " + combatDetails()));
+                () -> String.format(java.util.Locale.ROOT, "yaw=%.1f pitch=%.1f targetedEntity=%s", mc.player.getYRot(), mc.player.getXRot(),
+                        mc.crosshairPickEntity == null ? null : mc.crosshairPickEntity.getType().toShortString()) + " " + combatDetails()));
         steps.add(once(() -> {
             module.disable();
             module.autoLock.disable();
@@ -537,11 +537,11 @@ public final class SelfTest implements IHolder {
         report.add("could not find setting " + module.getName() + "." + name);
     }
 
-    private static int countItem(net.minecraft.item.Item item) {
+    private static int countItem(net.minecraft.world.item.Item item) {
         int count = 0;
-        for (int i = 0; i < mc.player.getInventory().size(); i++) {
-            var stack = mc.player.getInventory().getStack(i);
-            if (stack.isOf(item)) count += stack.getCount();
+        for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
+            var stack = mc.player.getInventory().getItem(i);
+            if (stack.is(item)) count += stack.getCount();
         }
         return count;
     }
@@ -556,7 +556,7 @@ public final class SelfTest implements IHolder {
         steps.add(waitTicks(10));
         steps.add(new Step() {
             int t, errorsBefore;
-            net.minecraft.entity.decoration.EndCrystalEntity crystal;
+            net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal;
 
             @Override
             public boolean run() {
@@ -565,11 +565,11 @@ public final class SelfTest implements IHolder {
                     module.enable();
                 }
                 if (t == 2) {
-                    for (var c : mc.world.getEntitiesByClass(net.minecraft.entity.decoration.EndCrystalEntity.class, mc.player.getBoundingBox().expand(6), e -> true)) crystal = c;
+                    for (var c : mc.level.getEntitiesOfClass(net.minecraft.world.entity.boss.enderdragon.EndCrystal.class, mc.player.getBoundingBox().inflate(6), e -> true)) crystal = c;
                     if (crystal != null) {
                         var target = crystal;
                         free.minced.primary.game.KeyPresser.sequence(
-                                () -> free.minced.primary.game.KeyPresser.pressAttackOn(new net.minecraft.util.hit.EntityHitResult(target)),
+                                () -> free.minced.primary.game.KeyPresser.pressAttackOn(new net.minecraft.world.phys.EntityHitResult(target)),
                                 // right after the attack is handled, before the server could have answered
                                 () -> removedSameTick[0] = target.isRemoved());
                     }
@@ -601,20 +601,20 @@ public final class SelfTest implements IHolder {
 
             @Override
             public boolean run() {
-                BlockPos stone = BlockPos.ofFloored(home.x, home.y, home.z + 2);
+                BlockPos stone = BlockPos.containing(home.x, home.y, home.z + 2);
                 if (t == 0) {
                     errorsBefore = errors.size();
-                    crystalsBefore = countItem(net.minecraft.item.Items.END_CRYSTAL);
+                    crystalsBefore = countItem(net.minecraft.world.item.Items.END_CRYSTAL);
                     module.enable();
-                    lookAtPoint(new Vec3d(stone.getX() + 0.5, stone.getY() + 1.0, stone.getZ() + 0.5)); // top of the stone
+                    lookAtPoint(new Vec3(stone.getX() + 0.5, stone.getY() + 1.0, stone.getZ() + 0.5)); // top of the stone
                     free.minced.crystal.util.KeyUtils.SIMULATED.add(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
                 }
                 if (t == 12) screenshot("selftest-autohitcrystal.png");
                 if (++t < 30) return false;
                 free.minced.crystal.util.KeyUtils.SIMULATED.remove(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
                 module.disable();
-                boolean obsidian = mc.world.getBlockState(stone.up()).isOf(net.minecraft.block.Blocks.OBSIDIAN);
-                int used = crystalsBefore - countItem(net.minecraft.item.Items.END_CRYSTAL);
+                boolean obsidian = mc.level.getBlockState(stone.above()).is(net.minecraft.world.level.block.Blocks.OBSIDIAN);
+                int used = crystalsBefore - countItem(net.minecraft.world.item.Items.END_CRYSTAL);
                 String error = errors.get(module.getName());
                 boolean pass = errors.size() == errorsBefore && obsidian && used > 0;
                 report.add((pass ? "PASS  " : "FAIL  ") + "AutoHitCrystal: holding right click with a sword on stone -> obsidian placed=" + obsidian
@@ -643,12 +643,12 @@ public final class SelfTest implements IHolder {
 
             @Override
             public boolean run() {
-                BlockPos floor = BlockPos.ofFloored(home.x, home.y - 1, home.z + 2);
+                BlockPos floor = BlockPos.containing(home.x, home.y - 1, home.z + 2);
                 if (t == 0) {
                     errorsBefore = errors.size();
                     mc.player.getInventory().setSelectedSlot(2); // end crystals
-                    crystalsBefore = countItem(net.minecraft.item.Items.END_CRYSTAL);
-                    lookAtPoint(new Vec3d(floor.getX() + 0.5, floor.getY() + 1.0, floor.getZ() + 0.5));
+                    crystalsBefore = countItem(net.minecraft.world.item.Items.END_CRYSTAL);
+                    lookAtPoint(new Vec3(floor.getX() + 0.5, floor.getY() + 1.0, floor.getZ() + 0.5));
                     module.enable();
                     free.minced.crystal.util.KeyUtils.SIMULATED.add(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
                 }
@@ -657,7 +657,7 @@ public final class SelfTest implements IHolder {
                 free.minced.crystal.util.KeyUtils.SIMULATED.remove(GLFW.GLFW_MOUSE_BUTTON_RIGHT);
                 module.disable();
                 boolean killed = !huskAlive();
-                int used = crystalsBefore - countItem(net.minecraft.item.Items.END_CRYSTAL);
+                int used = crystalsBefore - countItem(net.minecraft.world.item.Items.END_CRYSTAL);
                 String error = errors.get(module.getName());
                 boolean pass = errors.size() == errorsBefore && killed && used > 0;
                 report.add((pass ? "PASS  " : "FAIL  ") + "AutoCrystal (hold right click) on a husk: killed=" + killed + " in " + t + " ticks, crystals used="
@@ -687,9 +687,9 @@ public final class SelfTest implements IHolder {
                     errorsBefore = errors.size();
                     module.enable();
                 }
-                if (++t < 30 && !mc.player.getOffHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)) return false;
+                if (++t < 30 && !mc.player.getOffhandItem().is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) return false;
                 module.disable();
-                boolean offhand = mc.player.getOffHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING);
+                boolean offhand = mc.player.getOffhandItem().is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING);
                 String error = errors.get(module.getName());
                 boolean pass = errors.size() == errorsBefore && offhand;
                 report.add((pass ? "PASS  " : "FAIL  ") + "TotemOffhand: totem in offhand=" + offhand + " after " + t + " ticks"
@@ -720,11 +720,11 @@ public final class SelfTest implements IHolder {
                     setCrystalBool(module, "Auto Open", true);
                     module.enable();
                 }
-                if (++t < 40 && !mc.player.getOffHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)) return false;
+                if (++t < 40 && !mc.player.getOffhandItem().is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) return false;
                 module.disable();
                 setCrystalBool(module, "Auto Open", false);
-                boolean offhand = mc.player.getOffHandStack().isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING);
-                if (mc.currentScreen != null) mc.setScreen(null);
+                boolean offhand = mc.player.getOffhandItem().is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING);
+                if (mc.screen != null) mc.setScreen(null);
                 String error = errors.get(module.getName());
                 boolean pass = errors.size() == errorsBefore && offhand;
                 report.add((pass ? "PASS  " : "FAIL  ") + "AutoInventoryTotem (Auto Open): totem in offhand=" + offhand + " after " + t + " ticks"
@@ -762,9 +762,9 @@ public final class SelfTest implements IHolder {
             @Override
             public boolean run() {
                 if (t == 0) {
-                    net.minecraft.entity.decoration.EndCrystalEntity crystal = null;
-                    for (Entity e : mc.world.getEntities()) {
-                        if (e instanceof net.minecraft.entity.decoration.EndCrystalEntity c) crystal = c;
+                    net.minecraft.world.entity.boss.enderdragon.EndCrystal crystal = null;
+                    for (Entity e : mc.level.entitiesForRendering()) {
+                        if (e instanceof net.minecraft.world.entity.boss.enderdragon.EndCrystal c) crystal = c;
                         if (e.getType() == EntityType.HUSK && e instanceof LivingEntity living) {
                             if (e.getX() > home.x) bare = living;
                             else armored = living;
@@ -774,7 +774,7 @@ public final class SelfTest implements IHolder {
                         report.add("FAIL  Damage prediction: setup failed (crystal=" + (crystal != null) + " husks=" + (bare != null) + "/" + (armored != null) + ")");
                         return true;
                     }
-                    Vec3d pos = new Vec3d(crystal.getX(), crystal.getY(), crystal.getZ());
+                    Vec3 pos = new Vec3(crystal.getX(), crystal.getY(), crystal.getZ());
                     bareBefore = bare.getHealth();
                     armoredBefore = armored.getHealth();
                     barePredicted = free.minced.primary.game.CrystalUtil.explosionDamage(bare, pos, free.minced.primary.game.CrystalUtil.CRYSTAL_POWER, null);
@@ -785,7 +785,7 @@ public final class SelfTest implements IHolder {
                 float bareTaken = bareBefore - bare.getHealth(), armoredTaken = armoredBefore - armored.getHealth();
                 boolean bareOk = Math.abs(bareTaken - barePredicted) <= Math.max(0.75f, barePredicted * 0.08f);
                 boolean armoredOk = Math.abs(armoredTaken - armoredPredicted) <= Math.max(0.75f, armoredPredicted * 0.08f);
-                int armorPoints = armored.getArmor();
+                int armorPoints = armored.getArmorValue();
                 report.add((bareOk && armoredOk && bareTaken > 0 ? "PASS  " : "FAIL  ") + String.format(java.util.Locale.ROOT,
                         "Damage prediction 9.4 blocks from a crystal: bare husk predicted %.1f took %.1f; diamond + Blast Prot IV husk (armor %d) predicted %.1f took %.1f",
                         barePredicted, bareTaken, armorPoints, armoredPredicted, armoredTaken));
@@ -795,22 +795,22 @@ public final class SelfTest implements IHolder {
     }
 
     private static void screenshot(String name) {
-        net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, name, mc.getFramebuffer(), 1, text -> {
+        net.minecraft.client.Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), 1, text -> {
         });
     }
 
     private static boolean huskAlive() {
-        for (Entity entity : mc.world.getEntities()) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity.getType() == EntityType.HUSK && entity instanceof LivingEntity living && living.isAlive()) return true;
         }
         return false;
     }
 
-    private static void lookAtPoint(Vec3d target) {
-        Vec3d eye = mc.player.getEyePos();
+    private static void lookAtPoint(Vec3 target) {
+        Vec3 eye = mc.player.getEyePosition();
         double dx = target.x - eye.x, dy = target.y - eye.y, dz = target.z - eye.z;
-        mc.player.setYaw((float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0f);
-        mc.player.setPitch((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+        mc.player.setYRot((float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0f);
+        mc.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
     }
 
     /**
@@ -837,30 +837,30 @@ public final class SelfTest implements IHolder {
                         oldKey = module.toggleKey.getKey();
                         module.toggleKey.setKey(GLFW.GLFW_KEY_H);
                         module.enable();
-                        mc.player.setYaw(30); // 30 degrees off the dummy, inside the 90 degree aim FOV
-                        mc.player.setPitch(0);
+                        mc.player.setYRot(30); // 30 degrees off the dummy, inside the 90 degree aim FOV
+                        mc.player.setXRot(0);
                     }
                     case 40 -> {
                         if (dummy != null) {
-                            aimError = angleTo(dummy.getEyePos());
-                            watched = module.isWatching((net.minecraft.entity.player.PlayerEntity) dummy);
+                            aimError = angleTo(dummy.getEyePosition());
+                            watched = module.isWatching((net.minecraft.world.entity.player.Player) dummy);
                             dummyRotation = String.format(java.util.Locale.ROOT, "dummy yaw=%.0f headYaw=%.0f pitch=%.0f",
-                                    dummy.getYaw(), ((LivingEntity) dummy).getHeadYaw(), dummy.getPitch());
+                                    dummy.getYRot(), ((LivingEntity) dummy).getYHeadRot(), dummy.getXRot());
                         }
                     }
                     case 45 -> {
                         free.minced.systems.SharedClass.keyPress(GLFW.GLFW_KEY_H); // Toggle Key: Head Aim off
                         aimOffAfterKey = !module.features.get("Head Aim").isEnabled();
                         moduleStillOn = module.isEnabled();
-                        mc.player.setYaw(30);
+                        mc.player.setYRot(30);
                     }
                     case 65 -> {
-                        driftWhileOff = Math.abs(MathHelper.wrapDegrees(mc.player.getYaw() - 30));
+                        driftWhileOff = Math.abs(Mth.wrapDegrees(mc.player.getYRot() - 30));
                         spawnDummy(2.5, 6); // off to the side, so its look line is visible in the screenshot
-                        mc.player.setYaw(0);
-                        mc.player.setPitch(5);
+                        mc.player.setYRot(0);
+                        mc.player.setXRot(5);
                     }
-                    case 95 -> net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, "selftest-headtracking.png", mc.getFramebuffer(), 1, text -> {
+                    case 95 -> net.minecraft.client.Screenshot.grab(mc.gameDirectory, "selftest-headtracking.png", mc.getMainRenderTarget(), 1, text -> {
                     });
                     case 100 -> {
                         free.minced.systems.SharedClass.keyPress(GLFW.GLFW_KEY_H); // and back on
@@ -900,11 +900,11 @@ public final class SelfTest implements IHolder {
             return true;
         });
         steps.add(once(() -> {
-            mc.inGameHud.getChatHud().clear(false);
+            mc.gui.getChat().clearMessages(false);
             free.minced.modules.impl.display.JoinMessage.onJoin(); // show it again on a clean chat for the screenshot
         }));
         steps.add(waitTicks(70));
-        steps.add(once(() -> mc.setScreen(new net.minecraft.client.gui.screen.ChatScreen("", false))));
+        steps.add(once(() -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false))));
         steps.add(waitTicks(10));
         steps.add(once(() -> screenshot("selftest-joinmessage.png")));
         steps.add(waitTicks(5));
@@ -919,12 +919,12 @@ public final class SelfTest implements IHolder {
                 if (t == 0) {
                     errorsBefore = errors.size();
                     before = chatPackets;
-                    mc.player.networkHandler.sendChatMessage(".help");
-                    mc.player.networkHandler.sendChatMessage(".nosuchcommand");
-                    mc.player.networkHandler.sendChatMessage(".");
-                    mc.player.networkHandler.sendChatMessage(",offline global message");
+                    mc.player.connection.sendChat(".help");
+                    mc.player.connection.sendChat(".nosuchcommand");
+                    mc.player.connection.sendChat(".");
+                    mc.player.connection.sendChat(",offline global message");
                 }
-                if (t == 2) mc.player.networkHandler.sendChatMessage("...hey");
+                if (t == 2) mc.player.connection.sendChat("...hey");
                 if (++t < 20) return false;
                 int sent = chatPackets - before;
                 boolean pass = sent == 1 && errors.size() == errorsBefore;
@@ -940,11 +940,11 @@ public final class SelfTest implements IHolder {
             command("team add keyzadmins");
             command("team modify keyzadmins prefix {\"text\":\"[Admin] \",\"color\":\"red\"}");
             command("team join keyzadmins " + DUMMY_NAME);
-            MinecraftServer server = mc.getServer();
+            MinecraftServer server = mc.getSingleplayerServer();
             if (server != null) server.execute(() -> {
-                var fake = free.minced.platform.Platform.fakePlayer(server.getOverworld(),
+                var fake = free.minced.platform.Platform.fakePlayer(server.overworld(),
                         new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(DUMMY_NAME.getBytes(StandardCharsets.UTF_8)), DUMMY_NAME));
-                fake.changeGameMode(net.minecraft.world.GameMode.CREATIVE);
+                fake.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
             });
         }));
         steps.add(waitTicks(30));
@@ -960,8 +960,8 @@ public final class SelfTest implements IHolder {
                     esp.enable();
                     Entity dummy = dummy();
                     if (dummy != null) lookAt(dummy);
-                    mc.player.setPitch(mc.player.getPitch() - 10);
-                    mc.player.networkHandler.sendChatMessage(".info " + DUMMY_NAME);
+                    mc.player.setXRot(mc.player.getXRot() - 10);
+                    mc.player.connection.sendChat(".info " + DUMMY_NAME);
                 }
                 if (++t == 20) screenshot("selftest-playerinfo.png");
                 if (t < 25) return false;
@@ -991,7 +991,7 @@ public final class SelfTest implements IHolder {
                 if (text == null) {
                     if (chat.isConnected() && chat.isVerified()) {
                         text = "selftest hello from " + free.minced.platform.Platform.LOADER + " " + System.currentTimeMillis() % 100000;
-                        mc.player.networkHandler.sendChatMessage("," + text);
+                        mc.player.connection.sendChat("," + text);
                     } else if (++t > 300) {
                         report.add("FAIL  Global chat: never connected/verified to " + System.getProperty("keyz.globalchat.url")
                                 + " (connected=" + chat.isConnected() + ", verified=" + chat.isVerified() + ")");
@@ -1010,10 +1010,10 @@ public final class SelfTest implements IHolder {
     }
 
     /** Degrees between where you're looking and {@code point}. */
-    private static double angleTo(Vec3d point) {
-        Vec3d look = mc.player.getRotationVec(1.0f);
-        Vec3d to = point.subtract(mc.player.getEyePos()).normalize();
-        return Math.toDegrees(Math.acos(MathHelper.clamp(look.dotProduct(to), -1.0, 1.0)));
+    private static double angleTo(Vec3 point) {
+        Vec3 look = mc.player.getViewVector(1.0f);
+        Vec3 to = point.subtract(mc.player.getEyePosition()).normalize();
+        return Math.toDegrees(Math.acos(Mth.clamp(look.dot(to), -1.0, 1.0)));
     }
 
     /**
@@ -1053,23 +1053,23 @@ public final class SelfTest implements IHolder {
                     arrayListWasOn = arrayList.isEnabled();
                     if (!arrayListWasOn) arrayList.enable();
                     for (Module m : esp) if (!m.isEnabled()) m.enable();
-                    mc.player.setYaw(0);
-                    mc.player.setPitch(10);
+                    mc.player.setYRot(0);
+                    mc.player.setXRot(10);
                 }
                 if (++t == 40) {
-                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, "selftest-esp.png", mc.getFramebuffer(), 1, text -> {
+                    net.minecraft.client.Screenshot.grab(mc.gameDirectory, "selftest-esp.png", mc.getMainRenderTarget(), 1, text -> {
                     });
                 }
                 if (t < 50) return false;
 
                 Entity dummy = dummy(), husk = null, cow = null;
-                for (Entity e : mc.world.getEntities()) {
+                for (Entity e : mc.level.entitiesForRendering()) {
                     if (e.getType() == EntityType.HUSK) husk = e;
                     if (e.getType() == EntityType.COW) cow = e;
                 }
-                boolean playerGlow = dummy != null && mc.hasOutline(dummy);
-                boolean mobGlow = husk != null && mc.hasOutline(husk) && cow != null && mc.hasOutline(cow);
-                boolean selfGlow = mc.hasOutline(mc.player);
+                boolean playerGlow = dummy != null && mc.shouldEntityAppearGlowing(dummy);
+                boolean mobGlow = husk != null && mc.shouldEntityAppearGlowing(husk) && cow != null && mc.shouldEntityAppearGlowing(cow);
+                boolean selfGlow = mc.shouldEntityAppearGlowing(mc.player);
 
                 for (Module m : esp) m.disable();
                 if (!arrayListWasOn) arrayList.disable();
@@ -1100,7 +1100,7 @@ public final class SelfTest implements IHolder {
             int t;
             int errorsBefore;
             boolean allowed, flying;
-            Vec3d start, stop;
+            Vec3 start, stop;
             double hoverDrop;
 
             @Override
@@ -1112,20 +1112,20 @@ public final class SelfTest implements IHolder {
                         flight.enable();
                     }
                     case 3 -> {
-                        allowed = mc.player.getAbilities().allowFlying;
-                        mc.options.jumpKey.setPressed(true); // double-tap jump
+                        allowed = mc.player.getAbilities().mayfly;
+                        mc.options.keyJump.setDown(true); // double-tap jump
                     }
-                    case 5 -> mc.options.jumpKey.setPressed(false);
-                    case 7 -> mc.options.jumpKey.setPressed(true);
-                    case 9 -> mc.options.jumpKey.setPressed(false);
+                    case 5 -> mc.options.keyJump.setDown(false);
+                    case 7 -> mc.options.keyJump.setDown(true);
+                    case 9 -> mc.options.keyJump.setDown(false);
                     case 12 -> {
                         flying = mc.player.getAbilities().flying;
-                        start = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
-                        mc.options.forwardKey.setPressed(true);
+                        start = new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+                        mc.options.keyUp.setDown(true);
                     }
                     case 22 -> {
-                        mc.options.forwardKey.setPressed(false);
-                        stop = new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ());
+                        mc.options.keyUp.setDown(false);
+                        stop = new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ());
                     }
                     case 30 -> hoverDrop = stop.y - mc.player.getY();
                     default -> {
@@ -1134,7 +1134,7 @@ public final class SelfTest implements IHolder {
                 if (++t <= 30) return false;
 
                 flight.disable();
-                boolean givenBack = !mc.player.getAbilities().allowFlying && !mc.player.getAbilities().flying;
+                boolean givenBack = !mc.player.getAbilities().mayfly && !mc.player.getAbilities().flying;
                 double distance = Math.hypot(stop.x - start.x, stop.z - start.z);
                 resetPlayer();
                 String error = errors.get(flight.getName());
@@ -1162,19 +1162,19 @@ public final class SelfTest implements IHolder {
             public boolean run() {
                 if (t == 0) {
                     errorsBefore = errors.size();
-                    mc.player.setYaw(0);
-                    mc.player.setPitch(-15); // a bit upwards, so the arc is long and lands on the ground ahead
+                    mc.player.setYRot(0);
+                    mc.player.setXRot(-15); // a bit upwards, so the arc is long and lands on the ground ahead
                     trajectories.enable();
-                    mc.options.useKey.setPressed(true);
+                    mc.options.keyUse.setDown(true);
                 }
                 if (++t == 25) {
-                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, "selftest-trajectories.png", mc.getFramebuffer(), 1, text -> {
+                    net.minecraft.client.Screenshot.grab(mc.gameDirectory, "selftest-trajectories.png", mc.getMainRenderTarget(), 1, text -> {
                     });
                     report.add(String.format(java.util.Locale.ROOT, "INFO  Trajectories: bow drawn=%s for %d ticks when the screenshot was taken",
-                            mc.player.isUsingItem(), mc.player.getItemUseTime()));
+                            mc.player.isUsingItem(), mc.player.getTicksUsingItem()));
                 }
                 if (t < 30) return false;
-                mc.options.useKey.setPressed(false);
+                mc.options.keyUse.setDown(false);
                 trajectories.disable();
                 String error = errors.get(trajectories.getName());
                 report.add((errors.size() == errorsBefore ? "PASS  " : "FAIL  ") + "Trajectories with a drawn bow: "
@@ -1192,7 +1192,7 @@ public final class SelfTest implements IHolder {
             configure.run();
             Entity dummy = dummy();
             if (dummy != null) lookAt(dummy);
-            if (jump) mc.options.jumpKey.setPressed(true);
+            if (jump) mc.options.keyJump.setDown(true);
             attackPackets = 0;
             module.enable();
         }));
@@ -1203,14 +1203,14 @@ public final class SelfTest implements IHolder {
         }, () -> {
             Entity dummy = dummy();
             return "dummyOnClient=" + (dummy != null)
-                    + (dummy == null ? "" : String.format(java.util.Locale.ROOT, " dist=%.2f canHit=%s spectator=%s", mc.player.distanceTo(dummy), dummy.canHit(), dummy.isSpectator()))
-                    + " targetedEntity=" + (mc.targetedEntity == null ? null : mc.targetedEntity.getType().getUntranslatedName())
+                    + (dummy == null ? "" : String.format(java.util.Locale.ROOT, " dist=%.2f canHit=%s spectator=%s", mc.player.distanceTo(dummy), dummy.isPickable(), dummy.isSpectator()))
+                    + " targetedEntity=" + (mc.crosshairPickEntity == null ? null : mc.crosshairPickEntity.getType().toShortString())
                     + " " + crosshairDetails() + (module instanceof AutoAttack ? " autoCrit=" + callPrivate(module, "autoCrit") : "")
                     + " auraTarget=" + AttackAura.target;
         }));
         steps.add(once(() -> {
             module.disable();
-            mc.options.jumpKey.setPressed(false);
+            mc.options.keyJump.setDown(false);
             restore.run();
         }));
     }
@@ -1242,10 +1242,10 @@ public final class SelfTest implements IHolder {
                     for (Module m : visuals) if (!m.isEnabled()) m.enable();
                     Entity dummy = dummy();
                     if (dummy != null) lookAt(dummy);
-                    mc.player.setPitch(mc.player.getPitch() + 15); // dummy a bit above the crosshair so its ESP isn't hidden behind TargetHUD
+                    mc.player.setXRot(mc.player.getXRot() + 15); // dummy a bit above the crosshair so its ESP isn't hidden behind TargetHUD
                 }
                 if (++t == 50) {
-                    net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory, "selftest-players.png", mc.getFramebuffer(), 1, text -> {
+                    net.minecraft.client.Screenshot.grab(mc.gameDirectory, "selftest-players.png", mc.getMainRenderTarget(), 1, text -> {
                     });
                 }
                 if (t < 70) return false;
@@ -1286,7 +1286,7 @@ public final class SelfTest implements IHolder {
                     dummy = dummy();
                     if (dummy != null) {
                         lookAt(dummy);
-                        free.minced.primary.game.KeyPresser.pressAttackOn(new net.minecraft.util.hit.EntityHitResult(dummy));
+                        free.minced.primary.game.KeyPresser.pressAttackOn(new net.minecraft.world.phys.EntityHitResult(dummy));
                     }
                 }
                 if (t == 10) {
@@ -1306,36 +1306,36 @@ public final class SelfTest implements IHolder {
 
     /** Spawns (or moves) a server-side fake player; the client gets it like any other player on a server. */
     private static void spawnDummy(double dx, double dz) {
-        MinecraftServer server = mc.getServer();
+        MinecraftServer server = mc.getSingleplayerServer();
         if (server == null || home == null) return;
         double x = home.x + dx, y = home.y, z = home.z + dz;
         server.execute(() -> {
-            net.minecraft.server.world.ServerWorld world = server.getOverworld();
-            net.minecraft.server.network.ServerPlayerEntity fake = free.minced.platform.Platform.fakePlayer(world,
+            net.minecraft.server.level.ServerLevel world = server.overworld();
+            net.minecraft.server.level.ServerPlayer fake = free.minced.platform.Platform.fakePlayer(world,
                     new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(DUMMY_NAME.getBytes(StandardCharsets.UTF_8)), DUMMY_NAME));
-            fake.refreshPositionAndAngles(x, y, z, 180, 0);
-            fake.setHeadYaw(180); // head faces the same way (north, toward home), like a real player looking there
-            fake.setBodyYaw(180);
-            if (world.getEntity(fake.getUuid()) == null) {
-                server.getPlayerManager().sendToAll(net.minecraft.network.packet.s2c.play.PlayerListS2CPacket.entryFromPlayer(List.of(fake)));
-                world.spawnEntity(fake);
+            fake.snapTo(x, y, z, 180, 0);
+            fake.setYHeadRot(180); // head faces the same way (north, toward home), like a real player looking there
+            fake.setYBodyRot(180);
+            if (world.getEntity(fake.getUUID()) == null) {
+                server.getPlayerList().broadcastAll(net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(fake)));
+                world.addFreshEntity(fake);
             }
         });
     }
 
     private static Entity dummy() {
-        for (net.minecraft.entity.player.PlayerEntity player : mc.world.getPlayers()) {
+        for (net.minecraft.world.entity.player.Player player : mc.level.players()) {
             if (player != mc.player && DUMMY_NAME.equals(player.getGameProfile().name())) return player;
         }
         return null;
     }
 
     private static void lookAt(Entity entity) {
-        Vec3d eye = mc.player.getEyePos();
-        Vec3d target = entity.getBoundingBox().getCenter();
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 target = entity.getBoundingBox().getCenter();
         double dx = target.x - eye.x, dy = target.y - eye.y, dz = target.z - eye.z;
-        mc.player.setYaw((float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0f);
-        mc.player.setPitch((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+        mc.player.setYRot((float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0f);
+        mc.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
     }
 
     /** Ticks or unticks one option of a multi-choice setting on one of our modules (by field name). */
@@ -1370,7 +1370,7 @@ public final class SelfTest implements IHolder {
     private static void resetPlayer() {
         if (home == null) return;
         command(String.format(java.util.Locale.ROOT, "tp @p %.2f %.2f %.2f 0 0", home.x, home.y, home.z));
-        mc.player.setVelocity(Vec3d.ZERO);
+        mc.player.setDeltaMovement(Vec3.ZERO);
     }
 
     private static String atBlock(int dx, int dy, int dz) {
@@ -1382,7 +1382,7 @@ public final class SelfTest implements IHolder {
     }
 
     private static boolean husksHurt() {
-        for (Entity entity : mc.world.getEntities()) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
             // alive only: a husk killed by the test's own cleanup stays visible for a moment while dying
             if (entity.getType() == EntityType.HUSK && entity instanceof LivingEntity living && living.isAlive()
                     && (living.hurtTime > 0 || living.getHealth() < living.getMaxHealth())) {
@@ -1394,42 +1394,42 @@ public final class SelfTest implements IHolder {
 
     private static String combatDetails() {
         StringBuilder husks = new StringBuilder();
-        for (Entity entity : mc.world.getEntities()) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity.getType() != EntityType.HUSK || !(entity instanceof LivingEntity living)) continue;
             husks.append(String.format(java.util.Locale.ROOT, "[alive=%s hp=%.1f dist=%.2f]", living.isAlive(), living.getHealth(), mc.player.distanceTo(living)));
         }
         return String.format(java.util.Locale.ROOT, "cooldown=%.2f auraTarget=%s husks=%s player=(%.2f, %.2f, %.2f) onGround=%s",
-                mc.player.getAttackCooldownProgress(0.5f), AttackAura.target, husks, mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.isOnGround());
+                mc.player.getAttackStrengthScale(0.5f), AttackAura.target, husks, mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.onGround());
     }
 
     /** What the game's crosshair says vs. a plain ray-vs-hitbox test against the husk. */
     private static String crosshairDetails() {
-        Vec3d eye = mc.player.getCameraPosVec(1.0f);
-        Vec3d look = mc.player.getRotationVec(1.0f);
-        Vec3d end = eye.add(look.multiply(3.0));
+        Vec3 eye = mc.player.getEyePosition(1.0f);
+        Vec3 look = mc.player.getViewVector(1.0f);
+        Vec3 end = eye.add(look.scale(3.0));
         String boxHit = "no husk";
-        for (Entity entity : mc.world.getEntities()) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity.getType() == EntityType.HUSK && entity.isAlive()) {
-                boxHit = String.valueOf(entity.getBoundingBox().raycast(eye, end).isPresent());
+                boxHit = String.valueOf(entity.getBoundingBox().clip(eye, end).isPresent());
             }
         }
-        net.minecraft.util.hit.EntityHitResult viaProjectileUtil = net.minecraft.entity.projectile.ProjectileUtil.raycast(
-                mc.player, eye, end, mc.player.getBoundingBox().stretch(look.multiply(3.0)).expand(1.0), e -> !e.isSpectator() && e.canHit(), 9.0);
-        return "crosshair=" + (mc.crosshairTarget == null ? null : mc.crosshairTarget.getType())
+        net.minecraft.world.phys.EntityHitResult viaProjectileUtil = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(
+                mc.player, eye, end, mc.player.getBoundingBox().expandTowards(look.scale(3.0)).inflate(1.0), e -> !e.isSpectator() && e.isPickable(), 9.0);
+        return "crosshair=" + (mc.hitResult == null ? null : mc.hitResult.getType())
                 + " rayHitsHuskBox=" + boxHit
                 + " projectileUtil=" + (viaProjectileUtil == null ? null : viaProjectileUtil.getEntity().getType())
                 + " cameraIsPlayer=" + (mc.getCameraEntity() == mc.player)
-                + String.format(java.util.Locale.ROOT, " yaw=%.1f pitch=%.1f", mc.player.getYaw(), mc.player.getPitch());
+                + String.format(java.util.Locale.ROOT, " yaw=%.1f pitch=%.1f", mc.player.getYRot(), mc.player.getXRot());
     }
 
     private static void lookAtHusk() {
-        for (Entity entity : mc.world.getEntities()) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity.getType() != EntityType.HUSK || !entity.isAlive()) continue;
-            Vec3d eye = mc.player.getEyePos();
-            Vec3d target = entity.getBoundingBox().getCenter();
+            Vec3 eye = mc.player.getEyePosition();
+            Vec3 target = entity.getBoundingBox().getCenter();
             double dx = target.x - eye.x, dy = target.y - eye.y, dz = target.z - eye.z;
-            mc.player.setYaw((float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0f);
-            mc.player.setPitch((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
+            mc.player.setYRot((float) Math.toDegrees(Math.atan2(dz, dx)) - 90.0f);
+            mc.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz))));
             return;
         }
     }
@@ -1445,9 +1445,9 @@ public final class SelfTest implements IHolder {
     }
 
     private static void command(String command) {
-        MinecraftServer server = mc.getServer();
+        MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) return;
-        server.execute(() -> server.getCommandManager().parseAndExecute(server.getCommandSource(), command));
+        server.execute(() -> server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command));
     }
 
     private static Step once(Runnable action) {
@@ -1479,9 +1479,9 @@ public final class SelfTest implements IHolder {
                     return true;
                 }
                 if (++t < timeoutTicks) return false;
-                Item offhand = mc.player.getOffHandStack().getItem();
+                Item offhand = mc.player.getOffhandItem().getItem();
                 report.add("FAIL  " + name + "  (offhand=" + offhand + ", selected slot=" + mc.player.getInventory().getSelectedSlot()
-                        + ", screen=" + (mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getSimpleName())
+                        + ", screen=" + (mc.screen == null ? "none" : mc.screen.getClass().getSimpleName())
                         + ", keyPresserBusy=" + free.minced.primary.game.KeyPresser.isBusy() + " " + details.get() + ")");
                 return true;
             }
@@ -1508,13 +1508,13 @@ public final class SelfTest implements IHolder {
         out.add("Module errors: " + (errors.isEmpty() ? "none" : errors.size()));
         errors.forEach((name, error) -> out.add("  " + name + ": " + error));
         try {
-            Path file = mc.runDirectory.toPath().resolve("selftest-report.txt");
+            Path file = mc.gameDirectory.toPath().resolve("selftest-report.txt");
             Files.write(file, out, StandardCharsets.UTF_8);
             LOG.info("[SelfTest] report written to {}", file.toAbsolutePath());
         } catch (Exception e) {
             LOG.error("[SelfTest] could not write report", e);
         }
         out.forEach(line -> LOG.info("[SelfTest] {}", line));
-        mc.scheduleStop();
+        mc.stop();
     }
 }

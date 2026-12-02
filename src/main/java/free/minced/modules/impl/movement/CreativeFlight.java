@@ -10,7 +10,7 @@ import free.minced.modules.api.ModuleDescriptor;
 import free.minced.primary.game.MobilityHandler;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.entity.player.PlayerAbilities;
+import net.minecraft.world.entity.player.Abilities;
 
 /**
  * Creative-style flying: double-tap jump to fly (also in survival, with "Survival Flying"),
@@ -30,17 +30,17 @@ public class CreativeFlight extends Module {
     @Override
     public void onEvent(Event event) {
         if (mc.player == null) return;
-        PlayerAbilities abilities = mc.player.getAbilities();
+        Abilities abilities = mc.player.getAbilities();
 
         if (event instanceof UpdatePlayerEvent) {
             // re-applied every tick: the server resends abilities on respawn, world change and game mode change
-            if (survivalFlying.isEnabled() && !abilities.allowFlying) {
-                abilities.allowFlying = true;
+            if (survivalFlying.isEnabled() && !abilities.mayfly) {
+                abilities.mayfly = true;
                 grantedFlight = true;
             }
         }
 
-        if (event instanceof EventMove move && abilities.flying && !mc.player.hasVehicle()) {
+        if (event instanceof EventMove move && abilities.flying && !mc.player.isPassenger()) {
             double perTick = speed.getValue().doubleValue() / 20.0;
             double x = 0, z = 0;
             if (MobilityHandler.isMoving()) {
@@ -50,29 +50,29 @@ public class CreativeFlight extends Module {
             }
             double y = 0;
             double vertical = verticalSpeed.getValue().doubleValue() / 20.0;
-            if (mc.options.jumpKey.isPressed()) y += vertical;
-            if (mc.options.sneakKey.isPressed()) y -= vertical;
+            if (mc.options.keyJump.isDown()) y += vertical;
+            if (mc.options.keyShift.isDown()) y -= vertical;
 
             move.setX(x);
             move.setY(y);
             move.setZ(z);
             move.setCancel(true);
             // keep the real velocity in step, so there's no drift from vanilla momentum when you stop flying
-            mc.player.setVelocity(x, y, z);
+            mc.player.setDeltaMovement(x, y, z);
         }
     }
 
     @Override
     public void onDisable() {
         super.onDisable();
-        if (mc.player == null || mc.interactionManager == null) return;
+        if (mc.player == null || mc.gameMode == null) return;
         if (grantedFlight) {
-            PlayerAbilities abilities = mc.player.getAbilities();
-            boolean canFly = mc.interactionManager.getCurrentGameMode().isCreative() || mc.player.isSpectator();
-            abilities.allowFlying = canFly;
+            Abilities abilities = mc.player.getAbilities();
+            boolean canFly = mc.gameMode.getPlayerMode().isCreative() || mc.player.isSpectator();
+            abilities.mayfly = canFly;
             if (!canFly && abilities.flying) {
                 abilities.flying = false;
-                mc.player.sendAbilitiesUpdate();
+                mc.player.onUpdateAbilities();
             }
             grantedFlight = false;
         }

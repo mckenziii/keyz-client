@@ -6,21 +6,21 @@ import free.minced.framework.screens.elements.AltManagerElement;
 
 import free.minced.framework.buttons.impl.TextButtonElement;
 import free.minced.primary.IHolder;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
 import free.minced.framework.animation.normal.Animation;
 import free.minced.framework.animation.normal.Easing;
 import free.minced.framework.render.DrawHandler;
 import free.minced.framework.color.ClientColors;
 import free.minced.framework.font.Fonts;
 import free.minced.Minced;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.option.OptionsScreen;
-import net.minecraft.client.gui.screen.world.SelectWorldScreen;
-import net.minecraft.text.Text;
-import net.minecraft.client.gui.Click;
-import net.minecraft.client.input.KeyInput;
-import net.minecraft.client.input.CharInput;
 
 
 /**
@@ -30,7 +30,7 @@ import net.minecraft.client.input.CharInput;
 public class MainScreen extends Screen implements IHolder {
 
     public MainScreen() {
-        super(Text.of("MainScreen"));
+        super(Component.nullToEmpty("MainScreen"));
     }
 
     // анимации
@@ -65,7 +65,7 @@ public class MainScreen extends Screen implements IHolder {
 
         this.singlePlayerButton = new TextButtonElement(buttonX, buttonY, buttonWidth, buttonHeight, () -> mc.setScreen(new SelectWorldScreen(this)), "Singleplayer");
 
-        this.multiPlayerButton = new TextButtonElement(buttonX, buttonY + buttonHeight + buttonSpacing, buttonWidth, buttonHeight, () -> mc.setScreen(new MultiplayerScreen(this)), "Multiplayer");
+        this.multiPlayerButton = new TextButtonElement(buttonX, buttonY + buttonHeight + buttonSpacing, buttonWidth, buttonHeight, () -> mc.setScreen(new JoinMultiplayerScreen(this)), "Multiplayer");
 
         this.settingsButton = new TextButtonElement(buttonX, buttonY + buttonSpacing * 2 + buttonHeight * 2, buttonWidth, buttonHeight, () -> altManagerElement.setDisplayingElement(true), "AltManager");
 
@@ -82,7 +82,7 @@ public class MainScreen extends Screen implements IHolder {
 
 
     @Override
-    public void render(DrawContext pPoseStack, int pMouseX, int pMouseY, float pPartialTick) {
+    public void render(GuiGraphics pPoseStack, int pMouseX, int pMouseY, float pPartialTick) {
         // prevent rendering during splash overlay (GL context not ready)
         try {
             if (!free.minced.framework.render.RenderSystemCompat.isOnRenderThread()) {
@@ -106,7 +106,7 @@ public class MainScreen extends Screen implements IHolder {
         // затемняем бэкграунд
         pPoseStack.fill(0, 0, width, height, ClientColors.BLACK.withAlpha(75).getRGB());
 
-        Fonts.UNBOUNDED_BOLD.drawCenteredString(pPoseStack.getMatrices(), Minced.NAME, width / 2f, height / 2f - 30 - 15 / 2f, ClientColors.getFontColor().getRGB());
+        Fonts.UNBOUNDED_BOLD.drawCenteredString(pPoseStack.pose(), Minced.NAME, width / 2f, height / 2f - 30 - 15 / 2f, ClientColors.getFontColor().getRGB());
 
         // кнопки
         singlePlayerButton.draw(pPoseStack, pMouseX, pMouseY);
@@ -121,7 +121,7 @@ public class MainScreen extends Screen implements IHolder {
 
 
     @Override
-    public boolean mouseClicked(Click click, boolean doubled) {
+    public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
         double mouseX = click.x();
         double mouseY = click.y();
         int button = click.button();
@@ -139,7 +139,7 @@ public class MainScreen extends Screen implements IHolder {
     }
 
     @Override // шорткаты
-    public boolean keyPressed(KeyInput input) {
+    public boolean keyPressed(KeyEvent input) {
         int keyCode = input.key();
         int scanCode = input.scancode();
         int modifiers = input.modifiers();
@@ -155,7 +155,7 @@ public class MainScreen extends Screen implements IHolder {
     }
 
     @Override
-    public boolean charTyped(CharInput input) {
+    public boolean charTyped(CharacterEvent input) {
         char codePoint = (char) input.codepoint();
         int modifiers = input.modifiers();
         altManagerElement.charTyped(codePoint, modifiers);

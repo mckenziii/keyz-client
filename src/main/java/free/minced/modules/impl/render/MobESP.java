@@ -13,17 +13,16 @@ import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
 import free.minced.systems.setting.impl.MultiBoxSetting;
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.Monster;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-
 import java.awt.*;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Outlines mobs through walls. Blacklist mode shows every mob except the ticked ones;
@@ -85,20 +84,20 @@ public class MobESP extends Module {
         for (Map.Entry<String, List<EntityType<?>>> group : GROUPS.entrySet()) {
             if (group.getValue().contains(e.getType())) return group.getKey();
         }
-        return e instanceof Monster ? OTHER_HOSTILE : OTHER_PASSIVE;
+        return e instanceof Enemy ? OTHER_HOSTILE : OTHER_PASSIVE;
     }
 
     private boolean shows(Entity e) {
-        if (!(e instanceof MobEntity) || mc.player == null) return false;
+        if (!(e instanceof Mob) || mc.player == null) return false;
         double r = range.getValue().doubleValue();
-        if (mc.player.squaredDistanceTo(e) > r * r) return false;
+        if (mc.player.distanceToSqr(e) > r * r) return false;
         boolean ticked = mobs.get(groupOf(e)).isEnabled();
         return mode.is("Whitelist") == ticked;
     }
 
     private Color colorOf(Entity e) {
         if (colorMode.is("Menu")) return getTheme().getAccentColor();
-        return e instanceof Monster ? new Color(255, 60, 60) : new Color(80, 255, 120);
+        return e instanceof Enemy ? new Color(255, 60, 60) : new Color(80, 255, 120);
     }
 
     /** RGB for the glow outline, or -1 if this mob shouldn't glow. Used by the outline mixins. */
@@ -109,22 +108,22 @@ public class MobESP extends Module {
 
     @Override
     public void onEvent(Event event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         if (event instanceof Render3DEvent && (outline.is("Box") || outline.is("Both"))) {
-            for (Entity e : mc.world.getEntities()) {
+            for (Entity e : mc.level.entitiesForRendering()) {
                 if (!shows(e)) continue;
-                DrawHandler.OUTLINE_QUEUE.add(new DrawHandler.OutlineAction(DrawHandler.interpolatedBox(e).expand(0.05), colorOf(e), 2f));
+                DrawHandler.OUTLINE_QUEUE.add(new DrawHandler.OutlineAction(DrawHandler.interpolatedBox(e).inflate(0.05), colorOf(e), 2f));
             }
         }
 
         if (event instanceof Render2DEvent ev && names.isEnabled()) {
-            for (Entity e : mc.world.getEntities()) {
+            for (Entity e : mc.level.entitiesForRendering()) {
                 if (!shows(e)) continue;
-                Box box = DrawHandler.interpolatedBox(e);
-                Vec3d screen = DrawHandler.projectCoordinates(new Vec3d((box.minX + box.maxX) / 2, box.maxY + 0.35, (box.minZ + box.maxZ) / 2));
+                AABB box = DrawHandler.interpolatedBox(e);
+                Vec3 screen = DrawHandler.projectCoordinates(new Vec3((box.minX + box.maxX) / 2, box.maxY + 0.35, (box.minZ + box.maxZ) / 2));
                 if (screen.z <= 0 || screen.z >= 1) continue;
-                MobEntity mob = (MobEntity) e;
+                Mob mob = (Mob) e;
                 String text = mob.getDisplayName().getString() + " " + Math.round(mob.getHealth());
                 float width = Fonts.SEMI_14.getStringWidth(text) + 4;
                 float x = (float) screen.x - width / 2, y = (float) screen.y - 9;

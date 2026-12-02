@@ -3,11 +3,11 @@ package free.minced.modules.impl.misc;
 
 
 import lombok.Getter;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.Hand;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Items;
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.player.EventSync;
@@ -41,7 +41,7 @@ public class MiddleClick extends Module {
             KeyPresser.sequence(
                     () -> {
                         KeyPresser.selectHotbar(hotbarPearl);
-                        KeyPresser.press(mc.options.useKey);
+                        KeyPresser.press(mc.options.keyUse);
                     },
                     () -> KeyPresser.selectHotbar(prevSlot));
             return;
@@ -50,17 +50,17 @@ public class MiddleClick extends Module {
         int inventoryPearl = InventoryHandler.findItemInInventory(Items.ENDER_PEARL).slot();
         int emptyHotbar = InventoryHandler.findBestEmpySlot(true);
         if (inventoryPearl == -1 || emptyHotbar == -1) return;
-        mc.interactionManager.clickSlot(0, inventoryPearl, 0, SlotActionType.PICKUP, mc.player);
-        mc.interactionManager.clickSlot(0, emptyHotbar + 36, 0, SlotActionType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(0, inventoryPearl, 0, ClickType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(0, emptyHotbar + 36, 0, ClickType.PICKUP, mc.player);
         KeyPresser.sequence(
                 () -> {
                     KeyPresser.selectHotbar(emptyHotbar);
-                    KeyPresser.press(mc.options.useKey);
+                    KeyPresser.press(mc.options.keyUse);
                 },
                 () -> KeyPresser.selectHotbar(prevSlot),
                 () -> {
-                    mc.interactionManager.clickSlot(0, emptyHotbar + 36, 0, SlotActionType.PICKUP, mc.player);
-                    mc.interactionManager.clickSlot(0, inventoryPearl, 0, SlotActionType.PICKUP, mc.player);
+                    mc.gameMode.handleInventoryMouseClick(0, emptyHotbar + 36, 0, ClickType.PICKUP, mc.player);
+                    mc.gameMode.handleInventoryMouseClick(0, inventoryPearl, 0, ClickType.PICKUP, mc.player);
                 });
     }
 
@@ -68,7 +68,7 @@ public class MiddleClick extends Module {
     public void onEvent(Event event) {
         if (event instanceof EventSync e) {
             if (pearl.isEnabled()) {
-                if (mc.options.pickItemKey.isPressed()) {
+                if (mc.options.keyPickItem.isDown()) {
                     Action.Pearl.doAction(e);
                 }
             }
@@ -88,26 +88,26 @@ public class MiddleClick extends Module {
                 }
                 if (!Minced.getInstance().getModuleHandler().get(MiddleClick.class).getInventory().isEnabled() || (Minced.getInstance().getModuleHandler().get(MiddleClick.class).getInventory().isEnabled() && epSlot1 != -1)) {
                     if (epSlot1 != -1) {
-                        free.minced.primary.IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(epSlot1));
-                        IHolder.sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, id, mc.player.getYaw(), mc.player.getPitch()));
-                        free.minced.primary.IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
+                        free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(epSlot1));
+                        IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
+                        free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
                     }
                 } else {
                     int bestEmptySlotH = InventoryHandler.findBestEmpySlot(true);
                     int epSlot = InventoryHandler.findItemInInventory(Items.ENDER_PEARL).slot();
                     if (epSlot != -1) {
-                        mc.interactionManager.clickSlot(0, epSlot, 0, SlotActionType.PICKUP, mc.player);
-                        mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
+                        mc.gameMode.handleInventoryMouseClick(0, epSlot, 0, ClickType.PICKUP, mc.player);
+                        mc.gameMode.handleInventoryMouseClick(0, bestEmptySlotH + 36, 0, ClickType.PICKUP, mc.player);
 
-                        free.minced.primary.IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(bestEmptySlotH));
+                        free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(bestEmptySlotH));
 
-                        IHolder.sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, id, mc.player.getYaw(), mc.player.getPitch()));
+                        IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
 
                         // back to the slot you're holding (epSlot1 is always -1 here, which the server rejects)
-                        free.minced.primary.IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
+                        free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
 
-                        mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
-                        mc.interactionManager.clickSlot(0, epSlot, 0, SlotActionType.PICKUP, mc.player);
+                        mc.gameMode.handleInventoryMouseClick(0, bestEmptySlotH + 36, 0, ClickType.PICKUP, mc.player);
+                        mc.gameMode.handleInventoryMouseClick(0, epSlot, 0, ClickType.PICKUP, mc.player);
 
                     }
                 }

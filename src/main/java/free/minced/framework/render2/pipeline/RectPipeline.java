@@ -5,19 +5,19 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.UniformType;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -27,17 +27,17 @@ import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryUtil;
 
 public class RectPipeline {
-    private static final Identifier PIPELINE_ID = Identifier.of("minced", "pipeline/rect");
-    private static final Identifier VERTEX_SHADER = Identifier.of("minced", "core/rect");
-    private static final Identifier FRAGMENT_SHADER = Identifier.of("minced", "core/rect");
+    private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("minced", "pipeline/rect");
+    private static final Identifier VERTEX_SHADER = Identifier.fromNamespaceAndPath("minced", "core/rect");
+    private static final Identifier FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("minced", "core/rect");
     private static final Vector3f MODEL_OFFSET = new Vector3f(0.0f, 0.0f, 0.0f);
     private static final Matrix4f TEXTURE_MATRIX = new Matrix4f();
     private static final RenderPipeline PIPELINE = RenderPipelines.register(RenderPipeline.builder(
-        RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET
+        RenderPipelines.MATRICES_PROJECTION_SNIPPET
     ).withLocation(PIPELINE_ID)
         .withVertexShader(VERTEX_SHADER)
         .withFragmentShader(FRAGMENT_SHADER)
-        .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
+        .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
         .withUniform("RectData", UniformType.UNIFORM_BUFFER)
         .withBlend(BlendFunction.TRANSLUCENT)
         .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
@@ -67,12 +67,12 @@ public class RectPipeline {
     }
 
     public void drawRect(float x, float y, float width, float height, int[] colors, float[] radii, float innerBlur) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.getFramebuffer() == null) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.getMainRenderTarget() == null) return;
         this.ensureInitialized();
-        int framebufferWidth = client.getWindow().getFramebufferWidth();
-        int framebufferHeight = client.getWindow().getFramebufferHeight();
-        float guiScale = client.getWindow().getScaleFactor();
+        int framebufferWidth = client.getWindow().getWidth();
+        int framebufferHeight = client.getWindow().getHeight();
+        float guiScale = client.getWindow().getGuiScale();
         float screenWidth = (float) framebufferWidth / guiScale;
         float screenHeight = (float) framebufferHeight / guiScale;
         int[] colors9 = convertTo9Colors(colors);
@@ -142,7 +142,7 @@ public class RectPipeline {
         this.dataBuffer.flip();
     }
 
-    private void uploadAndDraw(MinecraftClient client) {
+    private void uploadAndDraw(Minecraft client) {
         int size = this.dataBuffer.remaining();
         if (this.uniformBuffer == null || this.uniformBuffer.size() < (long) size) {
             if (this.uniformBuffer != null) this.uniformBuffer.close();
@@ -150,12 +150,12 @@ public class RectPipeline {
         }
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         encoder.writeToBuffer(this.uniformBuffer.slice(), this.dataBuffer);
-        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().write(
+        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(
             (Matrix4fc) RenderSystem.getModelViewMatrix(), (Vector4fc) COLOR_MODULATOR, (Vector3fc) MODEL_OFFSET, (Matrix4fc) TEXTURE_MATRIX);
         try (RenderPass renderPass = encoder.createRenderPass(
             () -> "minced:rect_pass",
-            client.getFramebuffer().getColorAttachmentView(), OptionalInt.empty(),
-            client.getFramebuffer().getDepthAttachmentView(), OptionalDouble.empty()
+            client.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(),
+            client.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty()
         )) {
             renderPass.setPipeline(PIPELINE);
             renderPass.setVertexBuffer(0, this.dummyVertexBuffer);

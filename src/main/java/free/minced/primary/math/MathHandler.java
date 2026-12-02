@@ -1,9 +1,6 @@
 package free.minced.primary.math;
 
 import free.minced.primary.IHolder;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -11,28 +8,31 @@ import org.joml.Vector3f;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.concurrent.ThreadLocalRandom;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 public class MathHandler implements IHolder {
-    public static @NotNull Vector3f calculateNormal(Vec3d start, Vec3d end) {
+    public static @NotNull Vector3f calculateNormal(Vec3 start, Vec3 end) {
         float x = (float) (end.x - start.x);
         float y = (float) (end.y - start.y);
         float z = (float) (end.z - start.z);
-        float length = MathHelper.sqrt(x * x + y * y + z * z);
+        float length = Mth.sqrt(x * x + y * y + z * z);
         return new Vector3f(x / length, y / length, z / length);
     }
 
     public static float calculateDelta(float a, float b) {
         return a - b;
     }
-    public static Vec3d getInterpolatedPosition(Entity entity, float tickDelta) {
-        return new Vec3d(MathHelper.lerp(tickDelta, getPrev(entity, "prevX", entity.getX()), entity.getX()), MathHelper.lerp(tickDelta, getPrev(entity, "prevY", entity.getY()), entity.getY()), MathHelper.lerp(tickDelta, getPrev(entity, "prevZ", entity.getZ()), entity.getZ()));
+    public static Vec3 getInterpolatedPosition(Entity entity, float tickDelta) {
+        return new Vec3(Mth.lerp(tickDelta, getPrev(entity, "prevX", entity.getX()), entity.getX()), Mth.lerp(tickDelta, getPrev(entity, "prevY", entity.getY()), entity.getY()), Mth.lerp(tickDelta, getPrev(entity, "prevZ", entity.getZ()), entity.getZ()));
     }
     /** Previous-tick position by its old Yarn name ("prevX" is "lastX" since 1.21.5). */
     public static double getPrev(Entity e, String field, double fallback) {
         return switch (field) {
-            case "prevX", "lastX" -> e.lastX;
-            case "prevY", "lastY" -> e.lastY;
-            case "prevZ", "lastZ" -> e.lastZ;
+            case "prevX", "lastX" -> e.xo;
+            case "prevY", "lastY" -> e.yo;
+            case "prevZ", "lastZ" -> e.zo;
             default -> fallback;
         };
     }

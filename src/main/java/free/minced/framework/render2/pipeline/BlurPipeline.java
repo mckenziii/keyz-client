@@ -5,24 +5,24 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.textures.TextureFormat;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.nio.Buffer;
 import java.nio.ByteBuffer;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GpuSampler;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.UniformType;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -32,15 +32,15 @@ import org.joml.Vector4fc;
 import org.lwjgl.system.MemoryUtil;
 
 public class BlurPipeline {
-    private static final Identifier PIPELINE_ID = Identifier.of("minced", "pipeline/blur");
-    private static final Identifier VERTEX_SHADER = Identifier.of("minced", "core/blur");
-    private static final Identifier FRAGMENT_SHADER = Identifier.of("minced", "core/blur");
+    private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("minced", "pipeline/blur");
+    private static final Identifier VERTEX_SHADER = Identifier.fromNamespaceAndPath("minced", "core/blur");
+    private static final Identifier FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("minced", "core/blur");
     private static final RenderPipeline PIPELINE = RenderPipelines.register(RenderPipeline.builder(
-        RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET
+        RenderPipelines.MATRICES_PROJECTION_SNIPPET
     ).withLocation(PIPELINE_ID)
         .withVertexShader(VERTEX_SHADER)
         .withFragmentShader(FRAGMENT_SHADER)
-        .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
+        .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
         .withUniform("BlurData", UniformType.UNIFORM_BUFFER)
         .withSampler("Sampler0")
         .withBlend(BlendFunction.TRANSLUCENT)
@@ -84,29 +84,29 @@ public class BlurPipeline {
     }
 
     public void drawBlur(float x, float y, float width, float height, float radius, float[] radii, int color) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.getFramebuffer() == null) return;
-        if (client.getFramebuffer().getColorAttachment() == null) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.getMainRenderTarget() == null) return;
+        if (client.getMainRenderTarget().getColorTexture() == null) return;
         this.ensureInitialized();
-        int fbWidth = client.getFramebuffer().textureWidth;
-        int fbHeight = client.getFramebuffer().textureHeight;
+        int fbWidth = client.getMainRenderTarget().width;
+        int fbHeight = client.getMainRenderTarget().height;
         this.ensureCopyTexture(fbWidth, fbHeight);
-        int framebufferWidth = client.getWindow().getFramebufferWidth();
-        int framebufferHeight = client.getWindow().getFramebufferHeight();
-        float guiScale = (float) client.getWindow().getScaleFactor();
+        int framebufferWidth = client.getWindow().getWidth();
+        int framebufferHeight = client.getWindow().getHeight();
+        float guiScale = (float) client.getWindow().getGuiScale();
         float screenWidth = (float) framebufferWidth / guiScale;
         float screenHeight = (float) framebufferHeight / guiScale;
         prepareUniformData(x, y, width, height, screenWidth, screenHeight, fbWidth, fbHeight, guiScale, radius, radii, color);
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
-        encoder.copyTextureToTexture(client.getFramebuffer().getColorAttachment(), this.copyTexture, 0, 0, 0, 0, 0, fbWidth, fbHeight);
+        encoder.copyTextureToTexture(client.getMainRenderTarget().getColorTexture(), this.copyTexture, 0, 0, 0, 0, 0, fbWidth, fbHeight);
         encoder.writeToBuffer(this.uniformBuffer.slice(), this.dataBuffer);
-        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().write(
+        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(
             (Matrix4fc) RenderSystem.getModelViewMatrix(), (Vector4fc) COLOR_MODULATOR, (Vector3fc) MODEL_OFFSET, (Matrix4fc) TEXTURE_MATRIX);
-        GpuSampler sampler = RenderSystem.getSamplerCache().get(FilterMode.LINEAR);
+        GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
         try (RenderPass renderPass = encoder.createRenderPass(
             () -> "minced:blur_pass",
-            client.getFramebuffer().getColorAttachmentView(), OptionalInt.empty(),
-            client.getFramebuffer().getDepthAttachmentView(), OptionalDouble.empty()
+            client.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(),
+            client.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty()
         )) {
             renderPass.setPipeline(PIPELINE);
             renderPass.setVertexBuffer(0, this.dummyVertexBuffer);

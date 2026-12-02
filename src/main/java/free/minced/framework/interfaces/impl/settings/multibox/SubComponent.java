@@ -1,8 +1,8 @@
 package free.minced.framework.interfaces.impl.settings.multibox;
 
 
-import net.minecraft.client.gui.DrawContext;
 import lombok.Getter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.framework.interfaces.api.CustomElement;
 import free.minced.framework.animation.color.ColorAnimation;
 import free.minced.framework.animation.normal.Animation;
@@ -43,7 +43,7 @@ public class SubComponent extends CustomElement {
         super.init();
     }
 
-    public void render(DrawContext pDrawContext, float x, float y, int mouseX, int mouseY) {
+    public void render(GuiGraphics pDrawContext, float x, float y, int mouseX, int mouseY) {
         this.x = x + 5;
         this.y = y;
 
@@ -60,7 +60,7 @@ public class SubComponent extends CustomElement {
 
         if (alphaAnimation.getValue() > 0.1 && getClickGUI().getAlpha().getValue() > 0.05) {
             // рендерим строку
-            Fonts.SEMI_13.drawString(pDrawContext.getMatrices(), setting.getName(), x, y + 2.5f, selectColorAnimation.getColor().withAlpha((150 * alphaAnimation.getValue() + 100 * hoverAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(pDrawContext.pose(), setting.getName(), x, y + 2.5f, selectColorAnimation.getColor().withAlpha((150 * alphaAnimation.getValue() + 100 * hoverAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
 
         }
 

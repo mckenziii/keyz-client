@@ -51,7 +51,7 @@ public class KeyBinds extends AbstractHUDElement {
 
     @Override
     public void render(Matrix3x2fStack poseStack) {
-        if (this.mc.player == null || this.mc.world == null) return;
+        if (this.mc.player == null || this.mc.level == null) return;
 
 
         // обновляем анимации

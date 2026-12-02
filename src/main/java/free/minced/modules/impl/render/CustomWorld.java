@@ -8,7 +8,7 @@ import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 
 @ModuleDescriptor(name = "CustomWorld", category = ModuleCategory.RENDER)
 public class CustomWorld extends Module {
@@ -19,14 +19,14 @@ public class CustomWorld extends Module {
     public void onEvent(Event e) {
         if (e instanceof UpdatePlayerEvent event) {
             if (nightMode.isEnabled()) {
-                if (mc.world != null) {
-                    mc.world.setTime(mc.world.getTime(), time.getValue().intValue() * 1000L, false);
+                if (mc.level != null) {
+                    mc.level.setTimeFromServer(mc.level.getGameTime(), time.getValue().intValue() * 1000L, false);
                 }
             }
         }
         if (e instanceof PacketEvent.Receive event) {
             if (nightMode.isEnabled()) {
-                if (event.getPacket() instanceof WorldTimeUpdateS2CPacket) {
+                if (event.getPacket() instanceof ClientboundSetTimePacket) {
                     event.setCancel(true);
                 }
             }

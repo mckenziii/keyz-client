@@ -16,25 +16,21 @@ import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
 import free.minced.systems.setting.impl.MultiBoxSetting;
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.item.AirBlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.AirItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 import static free.minced.modules.impl.combat.AutoSwap.findNearestCurrentItem;
 
@@ -58,15 +54,15 @@ public class AutoTotem extends Module {
         if (event instanceof UpdatePlayerEvent) {
             // a key swap only shows up once the server answers; don't swap again before that
             if (keySwapWait > 0) {
-                if (mc.player.getOffHandStack().getItem() != keySwapOffhand) keySwapWait = 0;
+                if (mc.player.getOffhandItem().getItem() != keySwapOffhand) keySwapWait = 0;
                 else {
                     keySwapWait--;
                     return;
                 }
             }
             int slot = PlayerHandler.findItemSlot(Items.TOTEM_OF_UNDYING);
-            boolean totemInHand = mc.player.getOffHandStack().getItem().equals(Items.TOTEM_OF_UNDYING);
-            boolean handNotNull = !(mc.player.getOffHandStack().getItem() instanceof AirBlockItem);
+            boolean totemInHand = mc.player.getOffhandItem().getItem().equals(Items.TOTEM_OF_UNDYING);
+            boolean handNotNull = !(mc.player.getOffhandItem().getItem() instanceof AirItem);
 
             if (condition()) {
                 if (slot >= 0) {
@@ -89,14 +85,14 @@ public class AutoTotem extends Module {
                 return;
 
             if (getTotemCount() > 0) {
-                Fonts.SEMI_12.drawString(((Render2DEvent) event).getStack(), getTotemCount() + "x", mc.getWindow().getScaledWidth() / 2f + 10F,
-                        mc.getWindow().getScaledHeight() / 2f + 24, Color.WHITE);
+                Fonts.SEMI_12.drawString(((Render2DEvent) event).getStack(), getTotemCount() + "x", mc.getWindow().getGuiScaledWidth() / 2f + 10F,
+                        mc.getWindow().getGuiScaledHeight() / 2f + 24, Color.WHITE);
 
                 event1.getStack().pushMatrix();
 
                 free.minced.framework.render.RenderSystemCompat.disableBlend();
 
-                TargetHUD.drawItemStack(event1.getContext(), Items.TOTEM_OF_UNDYING.getDefaultStack(), (int) (mc.getWindow().getScaledWidth() / 2F - 8), (int) (mc.getWindow().getScaledHeight() / 2F + 17.5f), 0.7f);
+                TargetHUD.drawItemStack(event1.getContext(), Items.TOTEM_OF_UNDYING.getDefaultInstance(), (int) (mc.getWindow().getGuiScaledWidth() / 2F - 8), (int) (mc.getWindow().getGuiScaledHeight() / 2F + 17.5f), 0.7f);
 
                 event1.getStack().popMatrix();
             }
@@ -121,20 +117,20 @@ public class AutoTotem extends Module {
         if (!isBall()) {
             if (mode.get("Crystal").isEnabled()) {
                 float r = crystalRadius.getValue().floatValue();
-                for (Entity entity : mc.world.getEntities()) {
-                    if (entity instanceof EndCrystalEntity && mc.player.squaredDistanceTo(entity) <= r * r) {
+                for (Entity entity : mc.level.entitiesForRendering()) {
+                    if (entity instanceof EndCrystal && mc.player.distanceToSqr(entity) <= r * r) {
                         return true;
                     }
                 }
             }
 
             if (mode.get("Anchor").isEnabled()
-                    && getSphere(mc.player.getBlockPos(), anchorRadius.getValue().floatValue(), 6, false, true, 0).stream().anyMatch(this::IsValidBlockPosAnchor)) {
+                    && getSphere(mc.player.blockPosition(), anchorRadius.getValue().floatValue(), 6, false, true, 0).stream().anyMatch(this::IsValidBlockPosAnchor)) {
                 return true;
             }
 
             if (mode.get("Obsidian").isEnabled()
-                    && getSphere(mc.player.getBlockPos(), obsidianRadius.getValue().floatValue(), 6, false, true, 0).stream().anyMatch(this::IsValidBlockPosObisdian)) {
+                    && getSphere(mc.player.blockPosition(), obsidianRadius.getValue().floatValue(), 6, false, true, 0).stream().anyMatch(this::IsValidBlockPosObisdian)) {
                 return true;
             }
 
@@ -152,10 +148,10 @@ public class AutoTotem extends Module {
      * (it used to stay on the invisible cursor).
      */
     public static void windowSwapToOffhand(int slot) {
-        mc.interactionManager.clickSlot(0, slot, 0, SlotActionType.PICKUP, mc.player);
-        mc.interactionManager.clickSlot(0, 45, 0, SlotActionType.PICKUP, mc.player);
-        if (!mc.player.playerScreenHandler.getCursorStack().isEmpty()) {
-            mc.interactionManager.clickSlot(0, slot, 0, SlotActionType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(0, slot, 0, ClickType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(0, 45, 0, ClickType.PICKUP, mc.player);
+        if (!mc.player.inventoryMenu.getCarried().isEmpty()) {
+            mc.gameMode.handleInventoryMouseClick(0, slot, 0, ClickType.PICKUP, mc.player);
         }
     }
 
@@ -163,12 +159,12 @@ public class AutoTotem extends Module {
         if (!noBallSwitch.isEnabled()) {
             return false;
         }
-        ItemStack stack = mc.player.getOffHandStack();
-        return stack.getName().getString().toLowerCase().contains("шар") || stack.getName().getString().toLowerCase().contains("голова") || stack.getName().getString().toLowerCase().contains("head");
+        ItemStack stack = mc.player.getOffhandItem();
+        return stack.getHoverName().getString().toLowerCase().contains("шар") || stack.getHoverName().getString().toLowerCase().contains("голова") || stack.getHoverName().getString().toLowerCase().contains("head");
     }
 
     private int keySwapWait;
-    private net.minecraft.item.Item keySwapOffhand;
+    private net.minecraft.world.item.Item keySwapOffhand;
 
     public void swapItem(int slot) {
         if (swapMode.is("Keys")) {
@@ -184,15 +180,15 @@ public class AutoTotem extends Module {
             windowSwapToOffhand(slot);
         }
         if (swapMode.is("ViaVersion 1.17+")) {
-            mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, slot, 40, SlotActionType.SWAP, mc.player);
-            IHolder.sendPacket(new CloseHandledScreenC2SPacket(mc.player.currentScreenHandler.syncId));
+            mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot, 40, ClickType.SWAP, mc.player);
+            IHolder.sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
         }
     }
 
     /** Hotbar item: its hotbar key + the swap-hands key. Main-inventory item: the swap click F sends over a slot. */
     private void swapWithKeys(int slot) {
         if (KeyPresser.isBusy()) return;
-        keySwapOffhand = mc.player.getOffHandStack().getItem();
+        keySwapOffhand = mc.player.getOffhandItem().getItem();
         keySwapWait = 10;
         if (slot >= 36 && slot <= 44) {
             int hotbarSlot = slot - 36;
@@ -200,16 +196,16 @@ public class AutoTotem extends Module {
             // F one tick after the hotbar key, once the server knows the new slot (see AutoSwap)
             KeyPresser.sequence(
                     () -> KeyPresser.selectHotbar(hotbarSlot),
-                    () -> KeyPresser.press(mc.options.swapHandsKey),
+                    () -> KeyPresser.press(mc.options.keySwapOffhand),
                     () -> KeyPresser.selectHotbar(prevSlot));
         } else {
-            mc.interactionManager.clickSlot(0, slot, 40, SlotActionType.SWAP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(0, slot, 40, ClickType.SWAP, mc.player);
         }
     }
    private int getTotemCount() {
        int count = 0;
-       for (int i = 0; i < mc.player.getInventory().size(); i++) {
-           ItemStack stack = mc.player.getInventory().getStack(i);
+       for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
+           ItemStack stack = mc.player.getInventory().getItem(i);
            if (stack.getItem().equals(Items.TOTEM_OF_UNDYING)) {
                count++;
            }
@@ -218,12 +214,12 @@ public class AutoTotem extends Module {
    }
 
     private boolean IsValidBlockPosObisdian(BlockPos pos) {
-        BlockState state = mc.world.getBlockState(pos);
+        BlockState state = mc.level.getBlockState(pos);
         return state.getBlock().equals(Blocks.OBSIDIAN);
     }
 
     private boolean IsValidBlockPosAnchor(BlockPos pos) {
-        BlockState state = mc.world.getBlockState(pos);
+        BlockState state = mc.level.getBlockState(pos);
         return state.getBlock().equals(Blocks.RESPAWN_ANCHOR);
     }
 
@@ -260,7 +256,7 @@ public class AutoTotem extends Module {
         final double x = x1 - x2;
         final double y = y1 - y2;
         final double z = z1 - z2;
-        return MathHelper.sqrt((float) (x * x + y * y + z * z));
+        return Mth.sqrt((float) (x * x + y * y + z * z));
     }
     
 }

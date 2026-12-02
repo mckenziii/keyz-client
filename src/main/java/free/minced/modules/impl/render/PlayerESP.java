@@ -18,22 +18,22 @@ import free.minced.primary.other.ServerHandler;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
 import free.minced.systems.setting.impl.MultiBoxSetting;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.scoreboard.ScoreboardDisplaySlot;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.Vec3d;
 import org.jetbrains.annotations.NotNull;
 
 import java.awt.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.DisplaySlot;
 
 /**
  * Outlines other players (through walls), with optional name tags showing health, armor and effects.
@@ -54,47 +54,47 @@ public class PlayerESP extends Module {
 
     /** Players this module draws: everyone but you (friends only if "Show Friends" is on). */
     private boolean shows(Entity e) {
-        if (!(e instanceof PlayerEntity player) || player == mc.player) return false;
+        if (!(e instanceof Player player) || player == mc.player) return false;
         return friends.isEnabled() || !Minced.getInstance().getPartnerHandler().isFriend(player);
     }
 
-    private Color colorOf(PlayerEntity player) {
+    private Color colorOf(Player player) {
         return Minced.getInstance().getPartnerHandler().isFriend(player) ? new Color(80, 255, 120) : getTheme().getAccentColor();
     }
 
     /** RGB for the glow outline, or -1 if this player shouldn't glow. Used by the outline mixins. */
     public int glowColor(Entity e) {
         if (!(outline.is("Glow") || outline.is("Both")) || !shows(e)) return -1;
-        return colorOf((PlayerEntity) e).getRGB() & 0xFFFFFF;
+        return colorOf((Player) e).getRGB() & 0xFFFFFF;
     }
 
     @Override
     public void onEvent(Event event) {
-        if (mc.player == null || mc.world == null) return;
+        if (mc.player == null || mc.level == null) return;
 
         if (event instanceof Render3DEvent && (outline.is("Box") || outline.is("Both"))) {
-            for (PlayerEntity player : mc.world.getPlayers()) {
+            for (Player player : mc.level.players()) {
                 if (!shows(player)) continue;
                 DrawHandler.OUTLINE_QUEUE.add(new DrawHandler.OutlineAction(
-                        DrawHandler.interpolatedBox(player).expand(0.05), colorOf(player), 2f));
+                        DrawHandler.interpolatedBox(player).inflate(0.05), colorOf(player), 2f));
             }
         }
 
         if (event instanceof Render2DEvent e && elements.get("NameTags").isEnabled()) {
             if (mc.getEntityRenderDispatcher().camera == null) return;
-            for (PlayerEntity player : mc.world.getPlayers()) {
+            for (Player player : mc.level.players()) {
                 if (shows(player)) renderNameTag(e, player);
             }
         }
     }
 
-    private void renderNameTag(Render2DEvent e, PlayerEntity player) {
-        float delta = mc.getRenderTickCounter().getTickProgress(false);
-        double x = player.lastRenderX + (player.getX() - player.lastRenderX) * delta;
-        double y = player.lastRenderY + (player.getY() - player.lastRenderY) * delta;
-        double z = player.lastRenderZ + (player.getZ() - player.lastRenderZ) * delta;
+    private void renderNameTag(Render2DEvent e, Player player) {
+        float delta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double x = player.xOld + (player.getX() - player.xOld) * delta;
+        double y = player.yOld + (player.getY() - player.yOld) * delta;
+        double z = player.zOld + (player.getZ() - player.zOld) * delta;
 
-        Vec3d projectedPos = DrawHandler.projectCoordinates(new Vec3d(x, y + getPlayerHeight(player), z));
+        Vec3 projectedPos = DrawHandler.projectCoordinates(new Vec3(x, y + getPlayerHeight(player), z));
         if (projectedPos.z <= 0 || projectedPos.z >= 1) return;
 
         NameProtect nameProtect = Minced.getInstance().getModuleHandler().get(NameProtect.class);
@@ -102,12 +102,12 @@ public class PlayerESP extends Module {
         boolean hidden = nameProtect.isEnabled() && nameProtect.hideFriends.isEnabled() && Minced.getInstance().getPartnerHandler().isFriend(player);
         // with Role on, the rank comes from the tab list below, so use the bare name (the display name already has the team prefix)
         String playerName = hidden ? NameProtect.getCustomName(player) : showRole ? player.getGameProfile().name() : player.getDisplayName().getString();
-        net.minecraft.client.network.PlayerListEntry info = free.minced.primary.game.PlayerInfo.entry(player.getUuid());
+        net.minecraft.client.multiplayer.PlayerInfo info = free.minced.primary.game.PlayerInfo.entry(player.getUUID());
         String role = showRole && !hidden ? free.minced.primary.game.PlayerInfo.roleLegacy(info) : "";
         String mode = elements.get("Game Mode").isEnabled() ? free.minced.primary.game.PlayerInfo.gameModeTag(info) : "";
 
-        String text = (role.isEmpty() ? "" : role + Formatting.RESET + " ") + playerName + " "
-                + getHealthColor(getHealth(player)) + round2(getHealth(player)) + " " + (mode.isEmpty() ? "" : mode + Formatting.RESET + " ");
+        String text = (role.isEmpty() ? "" : role + ChatFormatting.RESET + " ") + playerName + " "
+                + getHealthColor(getHealth(player)) + round2(getHealth(player)) + " " + (mode.isEmpty() ? "" : mode + ChatFormatting.RESET + " ");
 
         CFontRenderer font = Fonts.SEMI_14;
         float textWidth = font.getStringWidth(text) + 6;
@@ -128,25 +128,25 @@ public class PlayerESP extends Module {
 
         if (elements.get("Armor").isEnabled()) {
             ArrayList<ItemStack> stacks = new ArrayList<>();
-            stacks.add(player.getEquippedStack(EquipmentSlot.HEAD));
-            stacks.add(player.getEquippedStack(EquipmentSlot.CHEST));
-            stacks.add(player.getEquippedStack(EquipmentSlot.LEGS));
-            stacks.add(player.getEquippedStack(EquipmentSlot.FEET));
-            stacks.add(player.getMainHandStack());
-            stacks.add(player.getOffHandStack());
+            stacks.add(player.getItemBySlot(EquipmentSlot.HEAD));
+            stacks.add(player.getItemBySlot(EquipmentSlot.CHEST));
+            stacks.add(player.getItemBySlot(EquipmentSlot.LEGS));
+            stacks.add(player.getItemBySlot(EquipmentSlot.FEET));
+            stacks.add(player.getMainHandItem());
+            stacks.add(player.getOffhandItem());
 
             for (ItemStack stack : stacks) {
                 if (!stack.isEmpty()) {
-                    e.getContext().getMatrices().pushMatrix();
-                    e.getContext().getMatrices().translate(posX + itemOffset, posY - 20);
-                    e.getContext().getMatrices().scale(0.9f, 0.9f);
-                    e.getContext().drawItem(stack, 0, 0);
-                    e.getContext().drawStackOverlay(mc.textRenderer, stack, 0, 0);
-                    e.getContext().getMatrices().popMatrix();
+                    e.getContext().pose().pushMatrix();
+                    e.getContext().pose().translate(posX + itemOffset, posY - 20);
+                    e.getContext().pose().scale(0.9f, 0.9f);
+                    e.getContext().renderItem(stack, 0, 0);
+                    e.getContext().renderItemDecorations(mc.font, stack, 0, 0);
+                    e.getContext().pose().popMatrix();
 
                     float enchantmentY = 0;
-                    for (var enchantment : stack.getEnchantments().getEnchantmentEntries()) {
-                        String id = enchantment.getKey().getKey().map(key -> key.getValue().toString()).orElse("");
+                    for (var enchantment : stack.getEnchantments().entrySet()) {
+                        String id = enchantment.getKey().unwrapKey().map(key -> key.identifier().toString()).orElse("");
                         int level = enchantment.getIntValue();
                         String encName;
                         switch (id) {
@@ -176,13 +176,13 @@ public class PlayerESP extends Module {
         e.getStack().popMatrix();
     }
 
-    private void renderStatusEffectOverlay(DrawContext context, float x, float y, PlayerEntity player) {
-        ArrayList<StatusEffectInstance> effects = new ArrayList<>(player.getStatusEffects());
+    private void renderStatusEffectOverlay(GuiGraphics context, float x, float y, Player player) {
+        ArrayList<MobEffectInstance> effects = new ArrayList<>(player.getActiveEffects());
         if (effects.isEmpty()) return;
         x += effects.size() * 12.5f;
         free.minced.framework.render.RenderSystemCompat.enableBlend();
         free.minced.framework.render.RenderSystemCompat.defaultBlendFunc();
-        for (StatusEffectInstance effect : Ordering.natural().reverse().sortedCopy(effects)) {
+        for (MobEffectInstance effect : Ordering.natural().reverse().sortedCopy(effects)) {
             x -= 25;
             String power = switch (effect.getAmplifier()) {
                 case 0 -> "I";
@@ -192,19 +192,19 @@ public class PlayerESP extends Module {
                 case 4 -> "V";
                 default -> "";
             };
-            context.getMatrices().pushMatrix();
-            context.getMatrices().translate(x, y);
-            context.drawGuiTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,
-                    net.minecraft.client.gui.hud.InGameHud.getEffectTexture(effect.getEffectType()), 0, 0, 18, 18);
-            Fonts.SEMI_12.drawCenteredString(context.getMatrices(), PotionHUD.getDuration(effect), 9, -8, -1);
-            Fonts.SEMI_12.drawCenteredString(context.getMatrices(), power, 9, -16, -1);
-            context.getMatrices().popMatrix();
+            context.pose().pushMatrix();
+            context.pose().translate(x, y);
+            context.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
+                    net.minecraft.client.gui.Gui.getMobEffectSprite(effect.getEffect()), 0, 0, 18, 18);
+            Fonts.SEMI_12.drawCenteredString(context.pose(), PotionHUD.getDuration(effect), 9, -8, -1);
+            Fonts.SEMI_12.drawCenteredString(context.pose(), power, 9, -16, -1);
+            context.pose().popMatrix();
         }
         free.minced.framework.render.RenderSystemCompat.disableBlend();
     }
 
-    private float getPlayerHeight(PlayerEntity player) {
-        return player.getPose() == EntityPose.CROUCHING ? 1.5f : 2.0f;
+    private float getPlayerHeight(Player player) {
+        return player.getPose() == Pose.CROUCHING ? 1.5f : 2.0f;
     }
 
     public static float round2(float value) {
@@ -212,13 +212,13 @@ public class PlayerESP extends Module {
         return new BigDecimal(value).setScale(1, RoundingMode.HALF_UP).floatValue();
     }
 
-    public float getHealth(PlayerEntity ent) {
+    public float getHealth(Player ent) {
         // FunTime hides health; read it from the below-name scoreboard there
-        if (mc.getNetworkHandler() != null && mc.getNetworkHandler().getServerInfo() != null && ServerHandler.isOnFT()) {
+        if (mc.getConnection() != null && mc.getConnection().getServerData() != null && ServerHandler.isOnFT()) {
             try {
-                var sb = mc.world.getScoreboard();
-                var obj = sb.getObjectiveForSlot(ScoreboardDisplaySlot.BELOW_NAME);
-                if (obj != null) return sb.getScore(ent, obj).getScore();
+                var sb = mc.level.getScoreboard();
+                var obj = sb.getDisplayObjective(DisplaySlot.BELOW_NAME);
+                if (obj != null) return sb.getPlayerScoreInfo(ent, obj).value();
             } catch (Throwable ignored) {
             }
             return 0;
@@ -227,8 +227,8 @@ public class PlayerESP extends Module {
     }
 
     private @NotNull String getHealthColor(float health) {
-        if (health <= 15 && health > 7) return Formatting.YELLOW + "";
-        if (health > 15) return Formatting.GREEN + "";
-        return Formatting.RED + "";
+        if (health <= 15 && health > 7) return ChatFormatting.YELLOW + "";
+        if (health > 15) return ChatFormatting.GREEN + "";
+        return ChatFormatting.RED + "";
     }
 }

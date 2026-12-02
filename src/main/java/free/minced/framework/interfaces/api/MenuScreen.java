@@ -1,8 +1,8 @@
 package free.minced.framework.interfaces.api;
 
-import net.minecraft.client.gui.DrawContext;
 import lombok.Getter;
 import lombok.Setter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.primary.IHolder;
 import free.minced.framework.render.GuiHandler;
 
@@ -14,7 +14,7 @@ public class MenuScreen extends GuiHandler implements IHolder {
     public void init() {
     }
 
-    public void render(DrawContext DrawContext, int mouseX, int mouseY, float partialTicks) {
+    public void render(GuiGraphics DrawContext, int mouseX, int mouseY, float partialTicks) {
     }
 
     public void mouseClicked(double mouseX, double mouseY, int button) {

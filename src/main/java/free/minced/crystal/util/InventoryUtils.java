@@ -5,31 +5,31 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Predicate;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.Container;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SplashPotionItem;
+import net.minecraft.world.item.alchemy.PotionContents;
 import free.minced.crystal.CrystalPvP;
 import free.minced.mixin.accesors.IInteractionManager;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.SplashPotionItem;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.registry.Registries;
-import net.minecraft.component.DataComponentTypes;
 
 public final class InventoryUtils {
    public static void setInvSlot(int slot) {
       CrystalPvP.mc.player.getInventory().setSelectedSlot(slot);
-      ((IInteractionManager)CrystalPvP.mc.interactionManager).syncSlot();
+      ((IInteractionManager)CrystalPvP.mc.gameMode).syncSlot();
    }
 
    public static boolean selectItemFromHotbar(Predicate<Item> item) {
-      PlayerInventory inv = CrystalPvP.mc.player.getInventory();
+      Inventory inv = CrystalPvP.mc.player.getInventory();
 
       for (int i = 0; i < 9; i++) {
-         ItemStack itemStack = inv.getStack(i);
+         ItemStack itemStack = inv.getItem(i);
          if (item.test(itemStack.getItem())) {
             inv.setSelectedSlot(i);
             return true;
@@ -44,10 +44,10 @@ public final class InventoryUtils {
    }
 
    public static boolean hasItemInHotbar(Predicate<Item> item) {
-      PlayerInventory inv = CrystalPvP.mc.player.getInventory();
+      Inventory inv = CrystalPvP.mc.player.getInventory();
 
       for (int i = 0; i < 9; i++) {
-         ItemStack itemStack = inv.getStack(i);
+         ItemStack itemStack = inv.getItem(i);
          if (item.test(itemStack.getItem())) {
             return true;
          }
@@ -57,11 +57,11 @@ public final class InventoryUtils {
    }
 
    public static int countItem(Predicate<Item> item) {
-      PlayerInventory inv = CrystalPvP.mc.player.getInventory();
+      Inventory inv = CrystalPvP.mc.player.getInventory();
       int count = 0;
 
       for (int i = 0; i < 36; i++) {
-         ItemStack itemStack = inv.getStack(i);
+         ItemStack itemStack = inv.getItem(i);
          if (item.test(itemStack.getItem())) {
             count += itemStack.getCount();
          }
@@ -71,11 +71,11 @@ public final class InventoryUtils {
    }
 
    public static int countItemExceptHotbar(Predicate<Item> item) {
-      PlayerInventory inv = CrystalPvP.mc.player.getInventory();
+      Inventory inv = CrystalPvP.mc.player.getInventory();
       int count = 0;
 
       for (int i = 9; i < 36; i++) {
-         ItemStack itemStack = inv.getStack(i);
+         ItemStack itemStack = inv.getItem(i);
          if (item.test(itemStack.getItem())) {
             count += itemStack.getCount();
          }
@@ -85,10 +85,10 @@ public final class InventoryUtils {
    }
 
    public static int getSwordSlot() {
-      Inventory playerInventory = CrystalPvP.mc.player.getInventory();
+      Container playerInventory = CrystalPvP.mc.player.getInventory();
 
       for (int itemIndex = 0; itemIndex < 9; itemIndex++) {
-         if (WorldUtils.isSword(playerInventory.getStack(itemIndex))) {
+         if (WorldUtils.isSword(playerInventory.getItem(itemIndex))) {
             return itemIndex;
          }
       }
@@ -106,14 +106,14 @@ public final class InventoryUtils {
       }
    }
 
-   public static int findSplash(StatusEffect type, int duration, int amplifier) {
-      PlayerInventory inv = CrystalPvP.mc.player.getInventory();
-      StatusEffectInstance potion = new StatusEffectInstance(Registries.STATUS_EFFECT.getEntry(type), duration, amplifier);
+   public static int findSplash(MobEffect type, int duration, int amplifier) {
+      Inventory inv = CrystalPvP.mc.player.getInventory();
+      MobEffectInstance potion = new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(type), duration, amplifier);
 
       for (int i = 0; i < 9; i++) {
-         ItemStack itemStack = inv.getStack(i);
+         ItemStack itemStack = inv.getItem(i);
          if (itemStack.getItem() instanceof SplashPotionItem) {
-            String s = ((PotionContentsComponent)itemStack.get(DataComponentTypes.POTION_CONTENTS)).getEffects().toString();
+            String s = ((PotionContents)itemStack.get(DataComponents.POTION_CONTENTS)).getAllEffects().toString();
             if (s.contains(potion.toString())) {
                return i;
             }
@@ -123,18 +123,18 @@ public final class InventoryUtils {
       return -1;
    }
 
-   public static boolean isThatSplash(StatusEffect type, int duration, int amplifier, ItemStack itemStack) {
-      StatusEffectInstance potion = new StatusEffectInstance(Registries.STATUS_EFFECT.getEntry(type), duration, amplifier);
+   public static boolean isThatSplash(MobEffect type, int duration, int amplifier, ItemStack itemStack) {
+      MobEffectInstance potion = new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(type), duration, amplifier);
       return itemStack.getItem() instanceof SplashPotionItem
-         && ((PotionContentsComponent)itemStack.get(DataComponentTypes.POTION_CONTENTS)).getEffects().toString().contains(potion.toString());
+         && ((PotionContents)itemStack.get(DataComponents.POTION_CONTENTS)).getAllEffects().toString().contains(potion.toString());
    }
 
    public static int findTotemSlot() {
       assert CrystalPvP.mc.player != null;
-      PlayerInventory inv = CrystalPvP.mc.player.getInventory();
+      Inventory inv = CrystalPvP.mc.player.getInventory();
 
       for (int index = 9; index < 36; index++) {
-         if (inv.getStack(index).getItem() == Items.TOTEM_OF_UNDYING) {
+         if (inv.getItem(index).getItem() == Items.TOTEM_OF_UNDYING) {
             return index;
          }
       }
@@ -153,12 +153,12 @@ public final class InventoryUtils {
    }
 
    public static int findRandomTotemSlot() {
-      PlayerInventory inventory = CrystalPvP.mc.player.getInventory();
+      Inventory inventory = CrystalPvP.mc.player.getInventory();
       Random random = new Random();
       List<Integer> totemIndexes = new ArrayList<>();
 
       for (int i = 9; i < 36; i++) {
-         if (inventory.getStack(i).getItem() == Items.TOTEM_OF_UNDYING) {
+         if (inventory.getItem(i).getItem() == Items.TOTEM_OF_UNDYING) {
             totemIndexes.add(i);
          }
       }
@@ -167,29 +167,29 @@ public final class InventoryUtils {
    }
 
    public static int findRandomPot(String potion) {
-      PlayerInventory inventory = CrystalPvP.mc.player.getInventory();
+      Inventory inventory = CrystalPvP.mc.player.getInventory();
       Random random = new Random();
       int slotIndex = random.nextInt(27) + 9;
 
       for (int i = 0; i < 27; i++) {
          int index = (slotIndex + i) % 36;
-         ItemStack itemStack = inventory.getStack(index);
+         ItemStack itemStack = inventory.getItem(index);
          if (itemStack.getItem() instanceof SplashPotionItem && (index != 36 || index != 37 || index != 38 || index != 39)) {
-            return !((PotionContentsComponent)itemStack.get(DataComponentTypes.POTION_CONTENTS)).getEffects().toString().contains(potion.toString()) ? -1 : index;
+            return !((PotionContents)itemStack.get(DataComponents.POTION_CONTENTS)).getAllEffects().toString().contains(potion.toString()) ? -1 : index;
          }
       }
 
       return -1;
    }
 
-   public static int findPot(StatusEffect effect, int duration, int amplifier) {
+   public static int findPot(MobEffect effect, int duration, int amplifier) {
       assert CrystalPvP.mc.player != null;
-      PlayerInventory inv = CrystalPvP.mc.player.getInventory();
-      StatusEffectInstance instance = new StatusEffectInstance(Registries.STATUS_EFFECT.getEntry(effect), duration, amplifier);
+      Inventory inv = CrystalPvP.mc.player.getInventory();
+      MobEffectInstance instance = new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect), duration, amplifier);
 
       for (int index = 9; index < 34; index++) {
-         if (inv.getStack(index).getItem() instanceof SplashPotionItem
-            && ((PotionContentsComponent)inv.getStack(index).get(DataComponentTypes.POTION_CONTENTS)).getEffects().toString().contains(instance.toString())) {
+         if (inv.getItem(index).getItem() instanceof SplashPotionItem
+            && ((PotionContents)inv.getItem(index).get(DataComponents.POTION_CONTENTS)).getAllEffects().toString().contains(instance.toString())) {
             return index;
          }
       }
@@ -198,13 +198,13 @@ public final class InventoryUtils {
    }
 
    public static List<Integer> getEmptyHotbarSlots() {
-      PlayerInventory inventory = CrystalPvP.mc.player.getInventory();
+      Inventory inventory = CrystalPvP.mc.player.getInventory();
       List<Integer> slots = new ArrayList<>();
 
       for (int i = 0; i < 9; i++) {
-         if (inventory.getStack(i).isEmpty()) {
+         if (inventory.getItem(i).isEmpty()) {
             slots.add(i);
-         } else if (slots.contains(i) && !inventory.getStack(i).isEmpty()) {
+         } else if (slots.contains(i) && !inventory.getItem(i).isEmpty()) {
             slots.remove(i);
          }
       }
@@ -213,10 +213,10 @@ public final class InventoryUtils {
    }
 
    public static int getAxeSlot() {
-      Inventory playerInventory = CrystalPvP.mc.player.getInventory();
+      Container playerInventory = CrystalPvP.mc.player.getInventory();
 
       for (int itemIndex = 0; itemIndex < 9; itemIndex++) {
-         if (WorldUtils.isAxe(playerInventory.getStack(itemIndex))) {
+         if (WorldUtils.isAxe(playerInventory.getItem(itemIndex))) {
             return itemIndex;
          }
       }

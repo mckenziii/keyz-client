@@ -3,17 +3,17 @@ package free.minced.modules.impl.crystal;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.world.item.Items;
 import free.minced.crystal.event.TickListener;
 import free.minced.crystal.Category;
 import free.minced.crystal.CrystalModule;
 import free.minced.crystal.setting.BooleanSetting;
 import free.minced.crystal.setting.NumberSetting;
 import free.minced.crystal.util.InventoryUtils;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
 
 @ModuleDescriptor(name = "TotemOffhand", category = ModuleCategory.CRYSTAL)
 public final class TotemOffhand extends CrystalModule implements TickListener {
@@ -47,8 +47,8 @@ public final class TotemOffhand extends CrystalModule implements TickListener {
 
    @Override
    public void onTick() {
-      if (this.mc.currentScreen == null) {
-         if (this.mc.player.getOffHandStack().getItem() != Items.TOTEM_OF_UNDYING) {
+      if (this.mc.screen == null) {
+         if (this.mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING) {
             this.active = true;
          }
 
@@ -69,7 +69,7 @@ public final class TotemOffhand extends CrystalModule implements TickListener {
                }
 
                if (!this.sent) {
-                  this.mc.getNetworkHandler().getConnection().send(new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN));
+                  this.mc.getConnection().getConnection().send(new ServerboundPlayerActionPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
                   this.sent = true;
                   return;
                }

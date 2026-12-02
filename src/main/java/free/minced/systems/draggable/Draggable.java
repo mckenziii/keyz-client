@@ -4,7 +4,7 @@ package free.minced.systems.draggable;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 import lombok.Data;
-import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.gui.screens.ChatScreen;
 import free.minced.framework.render.DrawHandler;
 import free.minced.modules.Module;
 
@@ -96,7 +96,7 @@ public class Draggable {
 	}
 
 	public final void onRender(int mouseX, int mouseY) {
-		if (!(mc.currentScreen instanceof ChatScreen)) {
+		if (!(mc.screen instanceof ChatScreen)) {
 			dragging = false;
 			return;
 		}
@@ -121,11 +121,11 @@ public class Draggable {
 		return normaliseX() > Math.min(x, x + width) && normaliseX() < Math.max(x, x + width) && normaliseY() > Math.min(y, y + height) && normaliseY() < Math.max(y, y + height);
 	}
 	public int normaliseX() {
-		return (int) (mc.mouse.getX() / DrawHandler.getScaleFactor());
+		return (int) (mc.mouseHandler.xpos() / DrawHandler.getScaleFactor());
 	}
 
 	public int normaliseY() {
-		return (int) (mc.mouse.getY() / DrawHandler.getScaleFactor());
+		return (int) (mc.mouseHandler.ypos() / DrawHandler.getScaleFactor());
 	}
 
 	// handle mouse release

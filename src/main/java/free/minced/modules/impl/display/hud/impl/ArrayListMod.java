@@ -34,7 +34,7 @@ public class ArrayListMod extends AbstractHUDElement {
     @Override
     public void onEvent(Event event) {
         if (event instanceof Render2DEvent e) {
-            if (mc.player == null || mc.world == null) return;
+            if (mc.player == null || mc.level == null) return;
             render(e.getStack());
         }
     }

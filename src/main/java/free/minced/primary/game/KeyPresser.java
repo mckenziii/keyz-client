@@ -1,15 +1,15 @@
 package free.minced.primary.game;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import free.minced.mixin.accesors.IKeyBinding;
 import free.minced.primary.IHolder;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashSet;
 import java.util.Set;
+import net.minecraft.client.KeyMapping;
 
 /**
  * Lets modules act through Minecraft's own key handling instead of hand-built packets.
@@ -24,7 +24,7 @@ import java.util.Set;
  */
 public final class KeyPresser implements IHolder {
     private static final Deque<Runnable> pending = new ArrayDeque<>();
-    private static final Set<KeyBinding> pressedKeys = new HashSet<>();
+    private static final Set<KeyMapping> pressedKeys = new HashSet<>();
     private static int ticksBlockedByScreen;
     private static float[] useRotation;
 
@@ -33,80 +33,80 @@ public final class KeyPresser implements IHolder {
 
     /** True when key presses will be handled next tick: in game, with no screen open. */
     public static boolean canPress() {
-        return mc.player != null && mc.world != null && mc.currentScreen == null;
+        return mc.player != null && mc.level != null && mc.screen == null;
     }
 
     public static boolean isBusy() {
         return !pending.isEmpty();
     }
 
-    public static void press(KeyBinding key) {
+    public static void press(KeyMapping key) {
         IKeyBinding binding = (IKeyBinding) key;
         binding.setTimesPressed(binding.getTimesPressed() + 1);
         pressedKeys.add(key);
         if (free.minced.selftest.SelfTest.ACTIVE) {
-            org.apache.logging.log4j.LogManager.getLogger("KeYZ KeyPresser").info("press {} (selected slot {})", key.getBoundKeyTranslationKey(), mc.player == null ? -1 : mc.player.getInventory().getSelectedSlot());
+            org.apache.logging.log4j.LogManager.getLogger("KeYZ KeyPresser").info("press {} (selected slot {})", key.saveString(), mc.player == null ? -1 : mc.player.getInventory().getSelectedSlot());
         }
     }
 
     /** Whether the key this binding is bound to is physically held down right now. */
-    public static boolean isPhysicallyHeld(KeyBinding key) {
-        InputUtil.Key bound = InputUtil.fromTranslationKey(key.getBoundKeyTranslationKey());
-        if (bound.getCode() < 0) return false;
-        if (bound.getCategory() == InputUtil.Type.MOUSE) {
-            return GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), bound.getCode()) == GLFW.GLFW_PRESS;
+    public static boolean isPhysicallyHeld(KeyMapping key) {
+        InputConstants.Key bound = InputConstants.getKey(key.saveString());
+        if (bound.getValue() < 0) return false;
+        if (bound.getType() == InputConstants.Type.MOUSE) {
+            return GLFW.glfwGetMouseButton(mc.getWindow().handle(), bound.getValue()) == GLFW.GLFW_PRESS;
         }
-        return InputUtil.isKeyPressed(mc.getWindow(), bound.getCode());
+        return InputConstants.isKeyDown(mc.getWindow(), bound.getValue());
     }
 
     /** Presses the hotbar key for {@code slot} (0-8), unless that slot is already selected. */
     public static void selectHotbar(int slot) {
         if (mc.player == null || slot < 0 || slot > 8) return;
         if (mc.player.getInventory().getSelectedSlot() == slot) return;
-        press(mc.options.hotbarKeys[slot]);
+        press(mc.options.keyHotbarSlots[slot]);
     }
 
     /** Presses use; the use-item packet carries this rotation instead of where the camera looks. */
     public static void pressUse(float yaw, float pitch) {
         useRotation = new float[]{yaw, pitch};
-        press(mc.options.useKey);
+        press(mc.options.keyUse);
     }
 
     // ------------------------------------------------ clicks on a chosen block or entity
 
-    private static final Deque<net.minecraft.util.hit.HitResult> useTargets = new ArrayDeque<>();
-    private static final Deque<net.minecraft.util.hit.HitResult> attackTargets = new ArrayDeque<>();
-    private static net.minecraft.util.hit.HitResult savedCrosshair;
+    private static final Deque<net.minecraft.world.phys.HitResult> useTargets = new ArrayDeque<>();
+    private static final Deque<net.minecraft.world.phys.HitResult> attackTargets = new ArrayDeque<>();
+    private static net.minecraft.world.phys.HitResult savedCrosshair;
     private static boolean overriding;
 
     /**
      * Presses use, aimed at {@code target} (a block face or entity) instead of whatever the crosshair is on.
      * The click still goes through the game's own right-click code; several can be queued in one tick.
      */
-    public static void pressUseOn(net.minecraft.util.hit.HitResult target) {
+    public static void pressUseOn(net.minecraft.world.phys.HitResult target) {
         useTargets.add(target);
-        press(mc.options.useKey);
+        press(mc.options.keyUse);
     }
 
     /** Presses attack, aimed at {@code target} instead of whatever the crosshair is on. */
-    public static void pressAttackOn(net.minecraft.util.hit.HitResult target) {
+    public static void pressAttackOn(net.minecraft.world.phys.HitResult target) {
         attackTargets.add(target);
-        press(mc.options.attackKey);
+        press(mc.options.keyAttack);
     }
 
     /** Called at the start of doItemUse / doAttack: points the crosshair at the next queued target for this one click. */
     public static void beginClick(boolean attack) {
-        net.minecraft.util.hit.HitResult target = (attack ? attackTargets : useTargets).poll();
+        net.minecraft.world.phys.HitResult target = (attack ? attackTargets : useTargets).poll();
         if (target == null) return;
-        savedCrosshair = mc.crosshairTarget;
+        savedCrosshair = mc.hitResult;
         overriding = true;
-        mc.crosshairTarget = target;
+        mc.hitResult = target;
     }
 
     /** Called at the end of doItemUse / doAttack: puts the real crosshair target back. */
     public static void endClick() {
         if (!overriding) return;
-        mc.crosshairTarget = savedCrosshair;
+        mc.hitResult = savedCrosshair;
         savedCrosshair = null;
         overriding = false;
     }
@@ -145,7 +145,7 @@ public final class KeyPresser implements IHolder {
     /** Called at the end of every client tick. Input passes don't run while a screen is open. */
     public static void onClientTick() {
         if (pending.isEmpty() && pressedKeys.isEmpty()) return;
-        if (mc.player == null || mc.currentScreen != null) {
+        if (mc.player == null || mc.screen != null) {
             if (++ticksBlockedByScreen > 20) cancel();
         }
     }
@@ -153,7 +153,7 @@ public final class KeyPresser implements IHolder {
     /** Drops queued steps and unconsumed presses, so they don't fire after a screen closes. */
     public static void cancel() {
         pending.clear();
-        for (KeyBinding key : pressedKeys) ((IKeyBinding) key).setTimesPressed(0);
+        for (KeyMapping key : pressedKeys) ((IKeyBinding) key).setTimesPressed(0);
         pressedKeys.clear();
         useRotation = null;
         useTargets.clear();

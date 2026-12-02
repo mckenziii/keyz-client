@@ -2,11 +2,11 @@ package free.minced.modules.impl.movement;
 
 
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.util.Hand;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Items;
 import free.minced.events.Event;
 import free.minced.events.impl.input.EventKeyboardInput;
 import free.minced.events.impl.player.UpdatePlayerEvent;
@@ -31,11 +31,11 @@ public class NoSlowDown extends Module {
     @Override
     public void onEvent(Event event) {
         if (event instanceof EventKeyboardInput e) {
-            if (mc.player.isUsingItem() && !mc.player.isRiding() && !mc.player.isGliding()) {
+            if (mc.player.isUsingItem() && !mc.player.isHandsBusy() && !mc.player.isFallFlying()) {
                 if (mode.is("Matrix")) {
                     InputCompat.setMovementY(InputCompat.getMovementY() / 0.2f);
                     InputCompat.setMovementX(InputCompat.getMovementX() / 0.2f);
-                    if (mc.player.isOnGround()) {
+                    if (mc.player.onGround()) {
                         if (InputCompat.getMovementY() != 0 && InputCompat.getMovementX() != 0) {
                             InputCompat.setMovementY(InputCompat.getMovementY() * 0.35f);
                             InputCompat.setMovementX(InputCompat.getMovementX() * 0.35f);
@@ -55,10 +55,10 @@ public class NoSlowDown extends Module {
                 }
 
                 if (mode.is("Matrix2")) {
-                    if (mc.player.getItemUseTime() <= 1) return;
+                    if (mc.player.getTicksUsingItem() <= 1) return;
 
 
-                    if (mc.player.isOnGround()) {
+                    if (mc.player.onGround()) {
                         InputCompat.setMovementY(InputCompat.getMovementY() / 0.2f);
                         InputCompat.setMovementX(InputCompat.getMovementX() / 0.2f);
 
@@ -76,16 +76,16 @@ public class NoSlowDown extends Module {
             }
         }
         if (event instanceof UpdatePlayerEvent e) {
-            if (mc.player.isUsingItem() && !mc.player.isRiding() && !mc.player.isGliding()) {
+            if (mc.player.isUsingItem() && !mc.player.isHandsBusy() && !mc.player.isFallFlying()) {
                 if (mode.is("Grim")) {
-                    if (mc.player.getActiveHand() == Hand.OFF_HAND) {
-                        IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot() % 8 + 1));
+                    if (mc.player.getUsedItemHand() == InteractionHand.OFF_HAND) {
+                        IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot() % 8 + 1));
                         if (dobulepacket.isEnabled()) {
-                            IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot() % 7 + 2));
+                            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot() % 7 + 2));
                         }
-                        IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
-                    } else if ((mc.player.getItemUseTime() <= 3 || mc.player.age % 2 == 0)) {
-                        IHolder.sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.OFF_HAND, id, mc.player.getYaw(), mc.player.getPitch()));
+                        IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+                    } else if ((mc.player.getTicksUsingItem() <= 3 || mc.player.tickCount % 2 == 0)) {
+                        IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.OFF_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
                     }
                 }
             }
@@ -98,7 +98,7 @@ public class NoSlowDown extends Module {
 
         if (mode.is("Matrix") || mode.is("Matrix2")) return false;
 
-        return (mc.player.getOffHandStack().get(DataComponentTypes.FOOD) == null && mc.player.getOffHandStack().getItem() != Items.SHIELD)
-                || (!mode.is("Grim")) || mc.player.getActiveHand() != Hand.MAIN_HAND;
+        return (mc.player.getOffhandItem().get(DataComponents.FOOD) == null && mc.player.getOffhandItem().getItem() != Items.SHIELD)
+                || (!mode.is("Grim")) || mc.player.getUsedItemHand() != InteractionHand.MAIN_HAND;
     }
 }

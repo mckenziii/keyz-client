@@ -13,19 +13,13 @@ import free.minced.primary.math.MathHandler;
 import free.minced.systems.SharedClass;
 import free.minced.systems.setting.impl.BooleanSetting;
 import com.mojang.blaze3d.vertex.*;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
+import com.mojang.math.Axis;
 import org.joml.Matrix4f;
 
 import java.awt.*;
 import java.util.ArrayList;
+import net.minecraft.client.Camera;
+import net.minecraft.world.phys.Vec3;
 
 import static free.minced.framework.color.ColorHandler.injectAlpha;
 import static free.minced.modules.impl.render.BlowParticles.ParticleBase.interpolatePos;
@@ -60,23 +54,23 @@ public class Trails extends Module {
             }
         }
         if (e instanceof Render3DEvent event) {
-            event.getStack().push();
+            event.getStack().pushPose();
             free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, Glow.isEnabled() ? SharedClass.FIRE_FLIES_LOCATION : SharedClass.GLOW_LOCATION);
             free.minced.framework.render.RenderSystemCompat.enableBlend();
             free.minced.framework.render.RenderSystemCompat.blendFunc("SRC_ALPHA", "ONE");
             free.minced.framework.render.RenderSystemCompat.enableDepthTest();
             free.minced.framework.render.RenderSystemCompat.depthMask(false);
 free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
-            BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+            BufferBuilder BUILDER = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             particles.forEach(p -> p.render(BUILDER));
-            BuiltBuffer builtBuffer = BUILDER.endNullable();
+            MeshData builtBuffer = BUILDER.build();
             if (builtBuffer != null) {
                 free.minced.framework.render.RendererCompat.draw(builtBuffer);
             }
             free.minced.framework.render.RenderSystemCompat.depthMask(true);
             free.minced.framework.render.RenderSystemCompat.disableDepthTest();
             free.minced.framework.render.RenderSystemCompat.disableBlend();
-            event.getStack().pop();
+            event.getStack().popPose();
         }
     }
 
@@ -131,25 +125,25 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
         public void render(BufferBuilder bufferBuilder) {
             free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, Glow.isEnabled() ? SharedClass.FIRE_FLIES_LOCATION : SharedClass.GLOW_LOCATION);
 
-            Camera camera = mc.gameRenderer.getCamera();
+            Camera camera = mc.gameRenderer.getMainCamera();
             Color color1 = ClientColors.getTheme().getSecondColor(); // поменять если че
             Color color2 = ClientColors.getTheme().getSecondColor(); // поменять если че
 
-            Vec3d pos = interpolatePos(prevposX, prevposY, prevposZ, posX, posY, posZ);
+            Vec3 pos = interpolatePos(prevposX, prevposY, prevposZ, posX, posY, posZ);
 
-            MatrixStack matrices = new MatrixStack();
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
+            PoseStack matrices = new PoseStack();
+            matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+            matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
             matrices.translate(pos.x, pos.y, pos.z);
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-camera.getYaw()));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
+            matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
+            matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
             
-            Matrix4f matrix1 = matrices.peek().getPositionMatrix();
+            Matrix4f matrix1 = matrices.last().pose();
 
-            bufferBuilder.vertex(matrix1, 0, -0.25F, 0).texture(0f, 1f).color(injectAlpha(color2,255).getRGB());
-            bufferBuilder.vertex(matrix1, -0.25F, -0.25F, 0).texture(1f, 1f).color(injectAlpha(color1,255).getRGB());
-            bufferBuilder.vertex(matrix1, -0.25F, 0, 0).texture(1f, 0).color(injectAlpha(color2,255).getRGB());
-            bufferBuilder.vertex(matrix1, 0, 0, 0).texture(0, 0).color(injectAlpha(color1,255).getRGB());
+            bufferBuilder.addVertex(matrix1, 0, -0.25F, 0).setUv(0f, 1f).setColor(injectAlpha(color2,255).getRGB());
+            bufferBuilder.addVertex(matrix1, -0.25F, -0.25F, 0).setUv(1f, 1f).setColor(injectAlpha(color1,255).getRGB());
+            bufferBuilder.addVertex(matrix1, -0.25F, 0, 0).setUv(1f, 0).setColor(injectAlpha(color2,255).getRGB());
+            bufferBuilder.addVertex(matrix1, 0, 0, 0).setUv(0, 0).setColor(injectAlpha(color1,255).getRGB());
         }
 
     }

@@ -1,6 +1,9 @@
 package free.minced.framework.particle;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import free.minced.framework.animation.hue.AnimationHue;
 import free.minced.framework.animation.hue.EasingHue;
 import free.minced.framework.color.CustomColor;
@@ -8,12 +11,9 @@ import free.minced.framework.render.CameraCompat;
 import free.minced.primary.IHolder;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Camera;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 import java.awt.*;
@@ -22,8 +22,8 @@ import java.awt.*;
 @Setter
 public class CustomParticle implements IHolder {
 
-    private Vec3d position, prevPosition;
-    private Vec3d velocity;
+    private Vec3 position, prevPosition;
+    private Vec3 velocity;
     private float size = 3.0F;
     private final Identifier texture;
     private int age;
@@ -35,7 +35,7 @@ public class CustomParticle implements IHolder {
     private final AnimationHue sizeAnimation;
     private final Color color;
 
-    public CustomParticle(Vec3d position, Vec3d velocity, Identifier texture, Color color) {
+    public CustomParticle(Vec3 position, Vec3 velocity, Identifier texture, Color color) {
         this.position = position;
         this.prevPosition = position;
         this.velocity = velocity;
@@ -73,30 +73,30 @@ public class CustomParticle implements IHolder {
 
         free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, texture);
 
-        MatrixStack matrices = new MatrixStack();
-        Matrix4f matrix = matrices.peek().getPositionMatrix();
+        PoseStack matrices = new PoseStack();
+        Matrix4f matrix = matrices.last().pose();
 
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
+        matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+        matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
 
-        Vec3d renderPos = getRenderPos(prevPosition, position);
-        matrices.translate(renderPos.getX(), renderPos.getY(), renderPos.getZ());
+        Vec3 renderPos = getRenderPos(prevPosition, position);
+        matrices.translate(renderPos.x(), renderPos.y(), renderPos.z());
 
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-camera.getYaw()));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
+        matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
+        matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
 
-        builder.vertex(matrix, 0, -currentSize, 0).texture(0.0F, 1.0F).color(renderColor.getRGB());
-        builder.vertex(matrix, -currentSize, -currentSize, 0).texture(1.0F, 1.0F).color(renderColor.getRGB());
-        builder.vertex(matrix, -currentSize, 0, 0).texture(1.0F, 0).color(renderColor.getRGB());
-        builder.vertex(matrix, 0, 0, 0).texture(0, 0).color(renderColor.getRGB());
+        builder.addVertex(matrix, 0, -currentSize, 0).setUv(0.0F, 1.0F).setColor(renderColor.getRGB());
+        builder.addVertex(matrix, -currentSize, -currentSize, 0).setUv(1.0F, 1.0F).setColor(renderColor.getRGB());
+        builder.addVertex(matrix, -currentSize, 0, 0).setUv(1.0F, 0).setColor(renderColor.getRGB());
+        builder.addVertex(matrix, 0, 0, 0).setUv(0, 0).setColor(renderColor.getRGB());
     }
 
     public void setPosition(double x, double y, double z) {
-        this.position = new Vec3d(x, y, z);
+        this.position = new Vec3(x, y, z);
     }
 
     public void setVelocity(double x, double y, double z) {
-        this.velocity = new Vec3d(x, y, z);
+        this.velocity = new Vec3(x, y, z);
     }
 
     private void markDead() {
@@ -111,10 +111,10 @@ public class CustomParticle implements IHolder {
         return isDead() && alphaAnimation.getValue() == 0;
     }
 
-    private Vec3d getRenderPos(Vec3d prevPosition, Vec3d position) {
-        double x = prevPosition.getX() + ((position.getX() - prevPosition.getX()) * mc.getRenderTickCounter().getTickProgress(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).getX();
-        double y = prevPosition.getY() + ((position.getY() - prevPosition.getY()) * mc.getRenderTickCounter().getTickProgress(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).getY();
-        double z = prevPosition.getZ() + ((position.getZ() - prevPosition.getZ()) * mc.getRenderTickCounter().getTickProgress(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).getZ();
-        return new Vec3d(x, y, z);
+    private Vec3 getRenderPos(Vec3 prevPosition, Vec3 position) {
+        double x = prevPosition.x() + ((position.x() - prevPosition.x()) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).x();
+        double y = prevPosition.y() + ((position.y() - prevPosition.y()) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).y();
+        double z = prevPosition.z() + ((position.z() - prevPosition.z()) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).z();
+        return new Vec3(x, y, z);
     }
 }

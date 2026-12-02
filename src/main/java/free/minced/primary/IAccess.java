@@ -1,7 +1,7 @@
 package free.minced.primary;
 
-import net.minecraft.client.render.Tessellator;
+import com.mojang.blaze3d.vertex.Tesselator;
 
 public interface IAccess {
-    Tessellator TESSELLATOR = Tessellator.getInstance();
+    Tesselator TESSELLATOR = Tesselator.getInstance();
 }

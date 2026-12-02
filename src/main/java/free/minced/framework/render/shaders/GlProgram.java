@@ -1,24 +1,22 @@
 package free.minced.framework.render.shaders;
 
+import com.mojang.blaze3d.opengl.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.gl.Defines;
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.util.Identifier;
 import free.minced.mixin.accesors.ShaderProgramAccessor;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.resources.Identifier;
 
 
 public class GlProgram {
     private static final List<Object> REGISTERED_PROGRAMS = new ArrayList<>();
 
     private final Object key;
-    public ShaderProgram backingProgram;
+    public com.mojang.blaze3d.opengl.GlProgram backingProgram;
 
     public GlProgram(Identifier id, VertexFormat vertexFormat) {
         // ShaderProgramKey was removed/renamed in newer mappings. We store the raw identifier/format
@@ -41,7 +39,7 @@ public class GlProgram {
     protected void setup() {
     }
 
-    protected @Nullable GlUniform findUniform(String name) {
+    protected @Nullable Uniform findUniform(String name) {
         try {
             return ((ShaderProgramAccessor) backingProgram).getUniformsHook().get(name);
         } catch (Throwable t) {

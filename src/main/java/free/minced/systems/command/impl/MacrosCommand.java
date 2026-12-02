@@ -1,7 +1,6 @@
 package free.minced.systems.command.impl;
 
 import free.minced.systems.macros.MacrosHandler;
-import net.minecraft.util.Formatting;
 import free.minced.Minced;
 import free.minced.primary.chat.ChatHandler;
 import free.minced.primary.other.KeyHandler;
@@ -10,6 +9,7 @@ import free.minced.systems.command.api.CommandInfo;
 import free.minced.systems.macros.Macros;
 
 import java.util.Arrays;
+import net.minecraft.ChatFormatting;
 
 @CommandInfo(name = "Macros", description = "Macros management", aliases = {"macro", "macros"})
 public class MacrosCommand extends Command {
@@ -39,10 +39,10 @@ public class MacrosCommand extends Command {
             ChatHandler.display("Macros list is empty :(");
         } else {
             for (Macros macros : MacrosHandler.macrosList) {
-                ChatHandler.display(Formatting.GRAY + String.valueOf(Formatting.BOLD) + "> " + Formatting.WHITE + "%s [%s]: %s".formatted(
-                        Formatting.GRAY + macros.getName() + Formatting.RESET,
+                ChatHandler.display(ChatFormatting.GRAY + String.valueOf(ChatFormatting.BOLD) + "> " + ChatFormatting.WHITE + "%s [%s]: %s".formatted(
+                        ChatFormatting.GRAY + macros.getName() + ChatFormatting.RESET,
                         KeyHandler.getKeyboardKey(macros.getKey()),
-                        Formatting.GRAY + macros.getMessage() + Formatting.RESET));
+                        ChatFormatting.GRAY + macros.getMessage() + ChatFormatting.RESET));
             }
         }
     }
@@ -98,9 +98,9 @@ public class MacrosCommand extends Command {
 
     public void sendErrorMessage() {
         error();
-        ChatHandler.display(Formatting.GRAY + ".macros add " + Formatting.WHITE + "<name> <key> <message>");
-        ChatHandler.display(Formatting.GRAY + ".macros remove/del/delete " + Formatting.WHITE + "<name>");
-        ChatHandler.display(Formatting.GRAY + ".macros list");
-        ChatHandler.display(Formatting.GRAY + ".macros clear");
+        ChatHandler.display(ChatFormatting.GRAY + ".macros add " + ChatFormatting.WHITE + "<name> <key> <message>");
+        ChatHandler.display(ChatFormatting.GRAY + ".macros remove/del/delete " + ChatFormatting.WHITE + "<name>");
+        ChatHandler.display(ChatFormatting.GRAY + ".macros list");
+        ChatHandler.display(ChatFormatting.GRAY + ".macros clear");
     }
 }

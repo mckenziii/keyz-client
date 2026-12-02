@@ -3,17 +3,17 @@ package free.minced.modules.impl.crystal;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Items;
 import free.minced.crystal.event.TickListener;
 import free.minced.mixin.accesors.IHandledScreen;
 import free.minced.crystal.Category;
 import free.minced.crystal.CrystalModule;
 import free.minced.crystal.setting.BooleanSetting;
 import free.minced.crystal.setting.NumberSetting;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.item.Items;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 
 @ModuleDescriptor(name = "HoverTotem", category = ModuleCategory.CRYSTAL)
 public final class HoverTotem extends CrystalModule implements TickListener {
@@ -44,35 +44,35 @@ public final class HoverTotem extends CrystalModule implements TickListener {
 
    @Override
    public void onTick() {
-      if (this.mc.currentScreen instanceof InventoryScreen inv) {
+      if (this.mc.screen instanceof InventoryScreen inv) {
          Slot hoveredSlot = ((IHandledScreen)inv).getFocusedSlot();
          if (this.autoSwitch.getValue()) {
             this.mc.player.getInventory().setSelectedSlot(this.slot.getValueInt() - 1);
          }
 
          if (hoveredSlot != null) {
-            int slot = hoveredSlot.getIndex();
+            int slot = hoveredSlot.getContainerSlot();
             if (slot > 35) {
                return;
             }
 
             int totem = this.slot.getValueInt() - 1;
-            if (hoveredSlot.getStack().getItem() == Items.TOTEM_OF_UNDYING) {
-               if (this.hotbar.getValue() && this.mc.player.getInventory().getStack(totem).getItem() != Items.TOTEM_OF_UNDYING) {
+            if (hoveredSlot.getItem().getItem() == Items.TOTEM_OF_UNDYING) {
+               if (this.hotbar.getValue() && this.mc.player.getInventory().getItem(totem).getItem() != Items.TOTEM_OF_UNDYING) {
                   if (this.clock > 0) {
                      this.clock--;
                      return;
                   }
 
-                  this.mc.interactionManager.clickSlot(((PlayerScreenHandler)inv.getScreenHandler()).syncId, slot, totem, SlotActionType.SWAP, this.mc.player);
+                  this.mc.gameMode.handleInventoryMouseClick(((InventoryMenu)inv.getMenu()).containerId, slot, totem, ClickType.SWAP, this.mc.player);
                   this.clock = this.delay.getValueInt();
-               } else if (!this.mc.player.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING)) {
+               } else if (!this.mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) {
                   if (this.clock > 0) {
                      this.clock--;
                      return;
                   }
 
-                  this.mc.interactionManager.clickSlot(((PlayerScreenHandler)inv.getScreenHandler()).syncId, slot, 40, SlotActionType.SWAP, this.mc.player);
+                  this.mc.gameMode.handleInventoryMouseClick(((InventoryMenu)inv.getMenu()).containerId, slot, 40, ClickType.SWAP, this.mc.player);
                   this.clock = this.delay.getValueInt();
                }
             }

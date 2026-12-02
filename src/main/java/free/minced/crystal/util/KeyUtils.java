@@ -161,7 +161,7 @@ public final class KeyUtils {
       }
 
       return keyCode <= 8
-         ? GLFW.glfwGetMouseButton(CrystalPvP.mc.getWindow().getHandle(), keyCode) == 1
-         : GLFW.glfwGetKey(CrystalPvP.mc.getWindow().getHandle(), keyCode) == 1;
+         ? GLFW.glfwGetMouseButton(CrystalPvP.mc.getWindow().handle(), keyCode) == 1
+         : GLFW.glfwGetKey(CrystalPvP.mc.getWindow().handle(), keyCode) == 1;
    }
 }

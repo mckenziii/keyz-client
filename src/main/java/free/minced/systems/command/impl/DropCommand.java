@@ -1,10 +1,10 @@
 package free.minced.systems.command.impl;
 
 
-import net.minecraft.screen.slot.SlotActionType;
 import free.minced.systems.SharedClass;
 import free.minced.systems.command.Command;
 import free.minced.systems.command.api.CommandInfo;
+import net.minecraft.world.inventory.ClickType;
 
 
 @CommandInfo(name = "Drop", description = "clean's inventory", aliases = {"drop", "dropall", "clean"})
@@ -16,7 +16,7 @@ public class DropCommand extends Command {
         if (args.length == 1) {
             SharedClass.run(() -> {
                 for (int i = 5; i <= 45; i++) {
-                    mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, i, 1, SlotActionType.THROW, mc.player);
+                    mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, i, 1, ClickType.THROW, mc.player);
                 }
             });
         } else if (args.length == 2) {
@@ -24,7 +24,7 @@ public class DropCommand extends Command {
                 int delay = Integer.parseInt(args[1]);
                 SharedClass.run(() -> {
                     for (int i = 5; i <= 45; i++) {
-                        mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, i, 1, SlotActionType.THROW, mc.player);
+                        mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, i, 1, ClickType.THROW, mc.player);
                     }
                 }, delay);
             } catch (NumberFormatException e) {

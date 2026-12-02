@@ -1,10 +1,9 @@
 package free.minced.framework.interfaces.api;
 
 
-import net.minecraft.client.gui.DrawContext;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.primary.math.MathHandler;
 import free.minced.framework.render.DrawHandler;
 import free.minced.framework.color.ClientColors;
@@ -58,7 +57,7 @@ public class TextField extends CustomElement {
     }
 
     @Override
-    public void render(DrawContext pDrawContext, int mouseX, int mouseY) {
+    public void render(GuiGraphics pDrawContext, int mouseX, int mouseY) {
 
 
         normalCursorPosition = Math.min(Math.max(normalCursorPosition, 0), this.text.length());
@@ -66,7 +65,7 @@ public class TextField extends CustomElement {
         // бг
         float padding = 10;
 
-        DrawHandler.drawRound(pDrawContext.getMatrices(), x , y, width + padding, height,3, ClientColors.getBackgroundColor().withAlpha(165 * alpha));
+        DrawHandler.drawRound(pDrawContext.pose(), x , y, width + padding, height,3, ClientColors.getBackgroundColor().withAlpha(165 * alpha));
 
         StringBuilder drawnString = new StringBuilder(this.text);
 
@@ -85,9 +84,9 @@ public class TextField extends CustomElement {
         // отображаем "пустую строку"
         if (alpha > 0.1) {
             if (text.isEmpty()) {
-                this.font.drawString(pDrawContext.getMatrices(), emptyString, textPosX, textPosY, ClientColors.getFontColor().withAlpha(isFocused() ? 150 * alpha : 100 * alpha).getRGB());
+                this.font.drawString(pDrawContext.pose(), emptyString, textPosX, textPosY, ClientColors.getFontColor().withAlpha(isFocused() ? 150 * alpha : 100 * alpha).getRGB());
             } else { // если все же в поле, что-то написано - отображаем обычную строку
-                this.font.drawString(pDrawContext.getMatrices(), drawnString.toString(), textPosX, textPosY, ClientColors.getFontColor().withAlpha(isFocused() ? 255 * alpha : 200 * alpha).getRGB());
+                this.font.drawString(pDrawContext.pose(), drawnString.toString(), textPosX, textPosY, ClientColors.getFontColor().withAlpha(isFocused() ? 255 * alpha : 200 * alpha).getRGB());
             }
         }
 
@@ -105,7 +104,7 @@ public class TextField extends CustomElement {
 
         // рендерим "курсор"
         if (alpha > 0.1) {
-            font.drawString(pDrawContext.getMatrices(), System.currentTimeMillis() % 1000 >= 500 ? "" : "|", textPosX + animatedCursorPosition, textPosY, ClientColors.getFontColor().withAlpha(255 * alpha).getRGB());
+            font.drawString(pDrawContext.pose(), System.currentTimeMillis() % 1000 >= 500 ? "" : "|", textPosX + animatedCursorPosition, textPosY, ClientColors.getFontColor().withAlpha(255 * alpha).getRGB());
         }
         super.render(pDrawContext, mouseX, mouseY);
     }
@@ -145,7 +144,7 @@ public class TextField extends CustomElement {
             normalCursorPosition++;
             // позволяем вставлять текст в поле сочетанием клавиш CTRL + V
         } else if (keyCode == GLFW.GLFW_KEY_V && (modifiers & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0) {
-            String clipboardString = mc.keyboard.getClipboard();
+            String clipboardString = mc.keyboardHandler.getClipboard();
             if (font.getStringWidth(text + clipboardString) >= width) {
                 System.out.println("too long");
                 return;
@@ -155,7 +154,7 @@ public class TextField extends CustomElement {
             }
             // позволяем копировать текст с поля сочетанием клавиш CTRL + C
         } else if (keyCode == GLFW.GLFW_KEY_C && (modifiers & (GLFW.GLFW_MOD_CONTROL | GLFW.GLFW_MOD_SUPER)) != 0) {
-            mc.keyboard.setClipboard(text);
+            mc.keyboardHandler.setClipboard(text);
             //Minced.getInstance().getNotificationHandler().send(NotificationType.SUCCESS,3000, "copied text from text field");
             // позволяем переходить в начало текста нажатием на HOME
         } else if (keyCode == GLFW.GLFW_KEY_HOME) {

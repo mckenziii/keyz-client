@@ -105,9 +105,9 @@ public class RotationHandler {
       synchronized (silentActive) {
          if (!rotationSetThisTick) {
             if (silentActive.get() && CrystalPvP.mc.player != null) {
-               float currentVisual = CrystalPvP.mc.player.getYaw();
+               float currentVisual = CrystalPvP.mc.player.getYRot();
                float continuousVisual = silentYaw + getAngleDifference(currentVisual, silentYaw);
-               CrystalPvP.mc.player.setYaw(continuousVisual);
+               CrystalPvP.mc.player.setYRot(continuousVisual);
             }
 
             silentActive.set(false);
@@ -194,8 +194,8 @@ public class RotationHandler {
             finalPitch = -90.0F;
          }
 
-         if (CrystalPvP.mc.options != null && CrystalPvP.mc.options.getMouseSensitivity() != null) {
-            float sens = ((Double)CrystalPvP.mc.options.getMouseSensitivity().getValue()).floatValue() * 0.6F + 0.2F;
+         if (CrystalPvP.mc.options != null && CrystalPvP.mc.options.sensitivity() != null) {
+            float sens = ((Double)CrystalPvP.mc.options.sensitivity().get()).floatValue() * 0.6F + 0.2F;
             float gcd = sens * sens * sens * 1.2F;
             float yawGridDiff = Math.round(getAngleDifference(finalYaw, previousYaw) / gcd) * gcd;
             silentYaw = previousYaw + yawGridDiff;
@@ -217,10 +217,10 @@ public class RotationHandler {
          lastYaw = silentYaw;
          if (!renderInitialized) {
             if (CrystalPvP.mc.player != null) {
-               renderYaw = CrystalPvP.mc.player.getYaw();
-               prevRenderYaw = CrystalPvP.mc.player.lastRenderYaw;
-               renderPitch = CrystalPvP.mc.player.getPitch();
-               prevRenderPitch = CrystalPvP.mc.player.lastRenderPitch;
+               renderYaw = CrystalPvP.mc.player.getYRot();
+               prevRenderYaw = CrystalPvP.mc.player.yBobO;
+               renderPitch = CrystalPvP.mc.player.getXRot();
+               prevRenderPitch = CrystalPvP.mc.player.xBobO;
             } else {
                renderYaw = silentYaw;
                prevRenderYaw = silentYaw;
@@ -257,9 +257,9 @@ public class RotationHandler {
    public static void clearSilent() {
       synchronized (silentActive) {
          if (silentActive.get() && CrystalPvP.mc.player != null) {
-            float currentVisual = CrystalPvP.mc.player.getYaw();
+            float currentVisual = CrystalPvP.mc.player.getYRot();
             float continuousVisual = silentYaw + getAngleDifference(currentVisual, silentYaw);
-            CrystalPvP.mc.player.setYaw(continuousVisual);
+            CrystalPvP.mc.player.setYRot(continuousVisual);
          }
 
          silentActive.set(false);

@@ -1,8 +1,8 @@
 package free.minced.modules.impl.misc;
 
 import lombok.Getter;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import free.minced.events.Event;
 import free.minced.events.impl.player.PacketEvent;
 import free.minced.modules.Module;
@@ -18,13 +18,13 @@ public class ItemsFix extends Module {
     @Override
     public void onEvent(Event event) {
         if (event instanceof PacketEvent.Receive e) {
-            if (e.getPacket() instanceof UpdateSelectedSlotS2CPacket packet) {
+            if (e.getPacket() instanceof ClientboundSetHeldSlotPacket packet) {
                 event.setCancel(true);
                 if (mc.player != null) {
                     // the server is on packet.slot() now; record that first, or the correction below is dropped as
                     // a duplicate and the server stays on a different slot than the one you see
                     SharedClass.serverSideSlot = packet.slot();
-                    IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
+                    IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
                 }
             }
         }

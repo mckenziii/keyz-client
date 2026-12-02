@@ -1,10 +1,10 @@
 package free.minced.systems.command.impl;
 
-import net.minecraft.util.Formatting;
 import free.minced.Minced;
 import free.minced.primary.chat.ChatHandler;
 import free.minced.systems.command.Command;
 import free.minced.systems.command.api.CommandInfo;
+import net.minecraft.ChatFormatting;
 
 @CommandInfo(name = "Friend", description = "friend management", aliases = {"f", "friend", "friends", "partner"})
 public class PartnerCommand extends Command {
@@ -61,7 +61,7 @@ public class PartnerCommand extends Command {
         } else {
             ChatHandler.display("Friends: ");
             for (String friend : Minced.getInstance().getPartnerHandler().getFriends()) {
-                ChatHandler.display(Formatting.GRAY + String.valueOf(Formatting.BOLD) + "> " + Formatting.WHITE + friend);
+                ChatHandler.display(ChatFormatting.GRAY + String.valueOf(ChatFormatting.BOLD) + "> " + ChatFormatting.WHITE + friend);
             }
         }
     }
@@ -74,10 +74,10 @@ public class PartnerCommand extends Command {
 
     public void sendErrorMessage() {
         error();
-        ChatHandler.display(Formatting.GRAY + ".friend " + Formatting.WHITE + "<name>");
-        ChatHandler.display(Formatting.GRAY + ".friend add " + Formatting.WHITE + "<name>");
-        ChatHandler.display(Formatting.GRAY + ".friend remove/del/delete " + Formatting.WHITE + "<name>");
-        ChatHandler.display(Formatting.GRAY + ".friend list");
-        ChatHandler.display(Formatting.GRAY + ".friend clear");
+        ChatHandler.display(ChatFormatting.GRAY + ".friend " + ChatFormatting.WHITE + "<name>");
+        ChatHandler.display(ChatFormatting.GRAY + ".friend add " + ChatFormatting.WHITE + "<name>");
+        ChatHandler.display(ChatFormatting.GRAY + ".friend remove/del/delete " + ChatFormatting.WHITE + "<name>");
+        ChatHandler.display(ChatFormatting.GRAY + ".friend list");
+        ChatHandler.display(ChatFormatting.GRAY + ".friend clear");
     }
 }

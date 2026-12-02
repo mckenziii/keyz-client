@@ -1,8 +1,8 @@
 package free.minced.framework.interfaces.impl.settings;
 
 
-import net.minecraft.client.gui.DrawContext;
 import lombok.Getter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.Minced;
 import free.minced.framework.interfaces.api.SettingComponent;
 import free.minced.framework.interfaces.impl.module.ModuleComponent;
@@ -56,7 +56,7 @@ public class NumberSettingComponent extends SettingComponent {
     }
 
     @Override
-    public void render(DrawContext pDrawContext, float x, float y, final int mouseX, final int mouseY) {
+    public void render(GuiGraphics pDrawContext, float x, float y, final int mouseX, final int mouseY) {
 
         this.x = x;
         this.y = y;
@@ -80,13 +80,13 @@ public class NumberSettingComponent extends SettingComponent {
 
         // название сеттинга
         if (getClickGUI().getAlpha().getValue() > 0.05) {
-            Fonts.SEMI_13.drawString(pDrawContext.getMatrices(), setting.getName(), x, y + 3.5f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(pDrawContext.pose(), setting.getName(), x, y + 3.5f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
 
             // слайдер
-            DrawHandler.drawRect(pDrawContext.getMatrices(), x + nameWidth, y + (sliderY + 1.5F), sliderWidth, sliderHeight, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
+            DrawHandler.drawRect(pDrawContext.pose(), x + nameWidth, y + (sliderY + 1.5F), sliderWidth, sliderHeight, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
 
             // текущее значение
-            Fonts.SEMI_13.drawString(pDrawContext.getMatrices(), value, x + getModuleComponent().width - Fonts.SEMI_13.getStringWidth(value) - 10, y + 3.5f, ClientColors.getFontColor().withAlpha(200 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(pDrawContext.pose(), value, x + getModuleComponent().width - Fonts.SEMI_13.getStringWidth(value) - 10, y + 3.5f, ClientColors.getFontColor().withAlpha(200 * getClickGUI().getAlpha().getValue()).getRGB());
         }
         float selector = x + nameWidth;
         if (dragging) {
@@ -111,7 +111,7 @@ public class NumberSettingComponent extends SettingComponent {
         float grabberScale = 5;
 
         // граббер
-        DrawHandler.drawRound(pDrawContext.getMatrices(), positionX - grabberScale / 2.0F, y + sliderY, grabberScale, grabberScale, 2.5f, ColorHandler.applyOpacity(ClientColors.getFirstColor(), (255 + (255 * hoverAnimation.getValue())) * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(pDrawContext.pose(), positionX - grabberScale / 2.0F, y + sliderY, grabberScale, grabberScale, 2.5f, ColorHandler.applyOpacity(ClientColors.getFirstColor(), (255 + (255 * hoverAnimation.getValue())) * getClickGUI().getAlpha().getValue()));
 
         timer.reset();
     }

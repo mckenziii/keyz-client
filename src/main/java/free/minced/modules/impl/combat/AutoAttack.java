@@ -5,18 +5,18 @@ import free.minced.events.impl.render.Render3DEvent;
 import free.minced.modules.impl.movement.Flight;
 import free.minced.systems.setting.impl.MultiBoxSetting;
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.Monster;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.player.UpdatePlayerEvent;
@@ -54,7 +54,7 @@ public class AutoAttack extends Module {
     @Override
     public void onEvent(Event e) {
         if (e instanceof UpdatePlayerEvent) {
-            lockTarget = autoLock.isEnabled() && mc.currentScreen == null ? findLockTarget() : null;
+            lockTarget = autoLock.isEnabled() && mc.screen == null ? findLockTarget() : null;
 
             if (mc.player.isUsingItem() && pauseEating.isEnabled()) {
                 return;
@@ -67,10 +67,10 @@ public class AutoAttack extends Module {
 
             if (!autoCrit()) return;
 
-            Entity ent = mc.targetedEntity;
+            Entity ent = mc.crosshairPickEntity;
             if (ent != null) {
                 boolean isBeforeSprint = mc.player.isSprinting();
-                boolean crit = onlyCriticals.isEnabled() && !mc.player.isOnGround();
+                boolean crit = onlyCriticals.isEnabled() && !mc.player.onGround();
                 if (keyPresses.isEnabled() && KeyPresser.canPress()) {
                     if (KeyPresser.isBusy()) return;
                     if (crit) {
@@ -78,7 +78,7 @@ public class AutoAttack extends Module {
                     }
                     // the attack key runs the game's own attack: crosshair target, swing, cooldown
                     KeyPresser.sequence(
-                            () -> KeyPresser.press(mc.options.attackKey),
+                            () -> KeyPresser.press(mc.options.keyAttack),
                             () -> {
                                 if (crit && isBeforeSprint) PlayerHandler.enableSprint();
                             });
@@ -88,8 +88,8 @@ public class AutoAttack extends Module {
                 if (crit) {
                     PlayerHandler.disableSprint();
                 }
-                mc.interactionManager.attackEntity(mc.player, ent);
-                mc.player.swingHand(Hand.MAIN_HAND);
+                mc.gameMode.attack(mc.player, ent);
+                mc.player.swing(InteractionHand.MAIN_HAND);
                 delay = 10;
                 if (crit && isBeforeSprint) {
                     PlayerHandler.enableSprint();
@@ -111,30 +111,30 @@ public class AutoAttack extends Module {
     private boolean autoCrit() {
         boolean reasonForSkipCrit = !onlyCriticals.isEnabled()
                 || mc.player.getAbilities().flying
-                || mc.player.hasStatusEffect(StatusEffects.LEVITATION)
-                || (mc.player.isGliding() || Minced.getInstance().getModuleHandler().get(Flight.class).isEnabled())
-                || mc.player.hasStatusEffect(StatusEffects.BLINDNESS)
+                || mc.player.hasEffect(MobEffects.LEVITATION)
+                || (mc.player.isFallFlying() || Minced.getInstance().getModuleHandler().get(Flight.class).isEnabled())
+                || mc.player.hasEffect(MobEffects.BLINDNESS)
                 || PlayerHandler.isPlayerInWeb()
-                || mc.world.getBlockState(mc.player.getBlockPos()).getBlock() == Blocks.LADDER;
+                || mc.level.getBlockState(mc.player.blockPosition()).getBlock() == Blocks.LADDER;
 
-        if (PlayerHandler.getAttackStrengthScale(0.5f) < (mc.player.isOnGround() ? 1f : 0.9f))
+        if (PlayerHandler.getAttackStrengthScale(0.5f) < (mc.player.onGround() ? 1f : 0.9f))
             return false;
 
         if (mc.player.isInLava())
             return true;
 
-        if (!mc.options.jumpKey.isPressed() && PlayerHandler.isAboveWater())
+        if (!mc.options.keyJump.isDown() && PlayerHandler.isAboveWater())
             return true;
 
         if (reasonForSkipCrit)
             return true;
 
         // on the ground and not about to jump: no crit is coming, so hit normally
-        if (mc.player.isOnGround() && !mc.options.jumpKey.isPressed())
+        if (mc.player.onGround() && !mc.options.keyJump.isDown())
             return true;
 
         // jumping: wait for the way down, where the hit is a crit
-        return !mc.player.isOnGround() && mc.player.fallDistance > 0.0f;
+        return !mc.player.onGround() && mc.player.fallDistance > 0.0f;
     }
 
     // ---------------------------------------------------------------- Auto Lock
@@ -144,14 +144,14 @@ public class AutoAttack extends Module {
         LivingEntity best = null;
         double bestAngle = lockFov.getValue().doubleValue() / 2.0;
         double range = lockRange.getValue().doubleValue();
-        Vec3d eye = mc.player.getEyePos();
-        Vec3d look = mc.player.getRotationVec(1.0f);
-        for (Entity entity : mc.world.getEntities()) {
-            if (!(entity instanceof LivingEntity living) || living == mc.player || !living.isAlive() || living instanceof ArmorStandEntity) continue;
+        Vec3 eye = mc.player.getEyePosition();
+        Vec3 look = mc.player.getViewVector(1.0f);
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity living) || living == mc.player || !living.isAlive() || living instanceof ArmorStand) continue;
             if (!isLockTarget(living)) continue;
-            if (eye.squaredDistanceTo(closestPoint(eye, living.getBoundingBox())) > range * range) continue;
-            if (!mc.player.canSee(living)) continue;
-            double angle = Math.toDegrees(Math.acos(MathHelper.clamp(look.dotProduct(aimPoint(living).subtract(eye).normalize()), -1.0, 1.0)));
+            if (eye.distanceToSqr(closestPoint(eye, living.getBoundingBox())) > range * range) continue;
+            if (!mc.player.hasLineOfSight(living)) continue;
+            double angle = Math.toDegrees(Math.acos(Mth.clamp(look.dot(aimPoint(living).subtract(eye).normalize()), -1.0, 1.0)));
             if (angle < bestAngle) {
                 bestAngle = angle;
                 best = living;
@@ -163,21 +163,21 @@ public class AutoAttack extends Module {
     private boolean isLockTarget(LivingEntity entity) {
         if (Minced.getInstance().getPartnerHandler().isFriend(entity)) return false;
         if (Minced.getInstance().getModuleHandler().get(AntiBot.class).isEnabled() && AntiBot.isBot(entity)) return false;
-        return (entity instanceof PlayerEntity && lockTargets.get("Players").isEnabled())
-                || (entity instanceof Monster && lockTargets.get("Mobs").isEnabled())
-                || (entity instanceof AnimalEntity && lockTargets.get("Animals").isEnabled());
+        return (entity instanceof Player && lockTargets.get("Players").isEnabled())
+                || (entity instanceof Enemy && lockTargets.get("Mobs").isEnabled())
+                || (entity instanceof Animal && lockTargets.get("Animals").isEnabled());
     }
 
     /** Upper body: the middle of the hitbox, as close to your eye height as the hitbox allows. */
-    private static Vec3d aimPoint(LivingEntity entity) {
-        Box box = entity.getBoundingBox();
+    private static Vec3 aimPoint(LivingEntity entity) {
+        AABB box = entity.getBoundingBox();
         double height = box.maxY - box.minY;
-        double y = MathHelper.clamp(mc.player.getEyeY(), box.minY + height * 0.4, box.maxY - height * 0.15);
-        return new Vec3d((box.minX + box.maxX) / 2.0, y, (box.minZ + box.maxZ) / 2.0);
+        double y = Mth.clamp(mc.player.getEyeY(), box.minY + height * 0.4, box.maxY - height * 0.15);
+        return new Vec3((box.minX + box.maxX) / 2.0, y, (box.minZ + box.maxZ) / 2.0);
     }
 
-    private static Vec3d closestPoint(Vec3d from, Box box) {
-        return new Vec3d(MathHelper.clamp(from.x, box.minX, box.maxX), MathHelper.clamp(from.y, box.minY, box.maxY), MathHelper.clamp(from.z, box.minZ, box.maxZ));
+    private static Vec3 closestPoint(Vec3 from, AABB box) {
+        return new Vec3(Mth.clamp(from.x, box.minX, box.maxX), Mth.clamp(from.y, box.minY, box.maxY), Mth.clamp(from.z, box.minZ, box.maxZ));
     }
 
     /** Runs every frame: eases the view toward the target through the game's own mouse-look method. */
@@ -185,18 +185,18 @@ public class AutoAttack extends Module {
         long now = System.nanoTime();
         double frameSeconds = lastLockFrame == 0 ? 0.0 : Math.min((now - lastLockFrame) / 1.0E9, 0.1);
         lastLockFrame = now;
-        if (lockTarget == null || mc.player == null || mc.currentScreen != null || !lockTarget.isAlive()) return;
+        if (lockTarget == null || mc.player == null || mc.screen != null || !lockTarget.isAlive()) return;
 
         float[] angles = PlayerHandler.calcAngle(aimPoint(lockTarget));
         if (angles == null) return;
-        float yawDelta = MathHelper.wrapDegrees(angles[0] - mc.player.getYaw());
-        float pitchDelta = angles[1] - mc.player.getPitch();
+        float yawDelta = Mth.wrapDegrees(angles[0] - mc.player.getYRot());
+        float pitchDelta = angles[1] - mc.player.getXRot();
         if (Math.abs(yawDelta) < 0.5f && Math.abs(pitchDelta) < 0.5f) return;
 
         // fraction of the remaining turn covered per tick (speed 1 = 8%, 10 = 80%), scaled to this frame's length
         double perTick = lockSpeed.getValue().doubleValue() * 0.08;
         double fraction = 1.0 - Math.pow(1.0 - perTick, frameSeconds * 20.0);
         // changeLookDirection takes mouse movement and multiplies it by 0.15 to get degrees
-        mc.player.changeLookDirection(yawDelta * fraction / 0.15, pitchDelta * fraction / 0.15);
+        mc.player.turn(yawDelta * fraction / 0.15, pitchDelta * fraction / 0.15);
     }
 }

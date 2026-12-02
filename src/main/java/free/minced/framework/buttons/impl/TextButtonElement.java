@@ -1,11 +1,11 @@
 package free.minced.framework.buttons.impl;
 
 import lombok.Getter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.framework.buttons.ButtonElement;
 import free.minced.framework.render.DrawHandler;
 import free.minced.framework.color.ClientColors;
 import free.minced.framework.font.Fonts;
-import net.minecraft.client.gui.DrawContext;
 import org.joml.Matrix3x2fStack;
 /**
  * @author jbk
@@ -46,8 +46,8 @@ public class TextButtonElement extends ButtonElement {
         Fonts.SEMI_16.drawCenteredString(pPoseStack, displayName, getX() + getWidth() / 2f, getY() + 7.5f, ClientColors.getFontColor().withAlpha(alpha).getRGB());
     }
 
-    public void draw(DrawContext context, int mouseX, int mouseY) {
-        super.draw(context.getMatrices(), mouseX, mouseY);
+    public void draw(GuiGraphics context, int mouseX, int mouseY) {
+        super.draw(context.pose(), mouseX, mouseY);
 
         int alpha = (int) Math.max(185.0f, getHoverAnimation().getValue());
         int borderColor = ClientColors.getBackgroundColor().withAlpha(alpha).getRGB();
@@ -61,6 +61,6 @@ public class TextButtonElement extends ButtonElement {
 
         context.fill(x1 - 1, y1 - 1, x2 + 1, y2 + 1, borderColor);
         context.fill(x1, y1, x2, y2, fillColor);
-        context.drawCenteredTextWithShadow(mc.textRenderer, displayName, Math.round(getX() + getWidth() / 2f), Math.round(getY() + getHeight() / 2f - 4), textColor);
+        context.drawCenteredString(mc.font, displayName, Math.round(getX() + getWidth() / 2f), Math.round(getY() + getHeight() / 2f - 4), textColor);
     }
 }

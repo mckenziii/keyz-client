@@ -2,21 +2,6 @@ package free.minced.modules.impl.display.hud.impl;
 
 
 import free.minced.modules.impl.misc.NameProtect;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.AirBlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.scoreboard.ReadableScoreboardScore;
-import net.minecraft.scoreboard.ScoreboardDisplaySlot;
-import net.minecraft.scoreboard.ScoreboardObjective;
-import net.minecraft.scoreboard.number.StyledNumberFormat;
-import net.minecraft.text.MutableText;
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.render.Render2DEvent;
@@ -41,6 +26,16 @@ import org.lwjgl.opengl.GL11;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.AirItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.scores.DisplaySlot;
 
 @ModuleDescriptor(name = "TargetHUD", category = ModuleCategory.DISPLAY)
 
@@ -60,7 +55,7 @@ public class TargetHUD extends Module {
             float margin = 4; // отступ
             float headScale = 25;
             LivingEntity shown = getTarget();
-            if (shown == null || (!(shown instanceof PlayerEntity) && !showMobs.isEnabled()))
+            if (shown == null || (!(shown instanceof Player) && !showMobs.isEnabled()))
                 return;
 
             float x = draggable.getX();
@@ -71,7 +66,7 @@ public class TargetHUD extends Module {
             float width = draggable.getWidth();
             float height = draggable.getHeight();
             // обновляем анимации
-            alphaAnimation.run(getTarget() != null || mc.currentScreen instanceof ChatScreen ? 1 : 0);
+            alphaAnimation.run(getTarget() != null || mc.screen instanceof ChatScreen ? 1 : 0);
             alphaAnimation.setDuration(300);
 
 
@@ -123,16 +118,16 @@ public class TargetHUD extends Module {
 
                 List<ItemStack> stacks = new ArrayList<>();
 
-                stacks.add(getTarget().getMainHandStack());
+                stacks.add(getTarget().getMainHandItem());
 
-                stacks.add(getTarget().getOffHandStack());
+                stacks.add(getTarget().getOffhandItem());
 
-                stacks.add(getTarget().getEquippedStack(EquipmentSlot.HEAD));
-                stacks.add(getTarget().getEquippedStack(EquipmentSlot.CHEST));
-                stacks.add(getTarget().getEquippedStack(EquipmentSlot.LEGS));
-                stacks.add(getTarget().getEquippedStack(EquipmentSlot.FEET));
+                stacks.add(getTarget().getItemBySlot(EquipmentSlot.HEAD));
+                stacks.add(getTarget().getItemBySlot(EquipmentSlot.CHEST));
+                stacks.add(getTarget().getItemBySlot(EquipmentSlot.LEGS));
+                stacks.add(getTarget().getItemBySlot(EquipmentSlot.FEET));
 
-                stacks.removeIf(w -> w.getItem() instanceof AirBlockItem);
+                stacks.removeIf(w -> w.getItem() instanceof AirItem);
 
                 float offset = -2;
                 Collections.reverse(stacks);
@@ -146,28 +141,28 @@ public class TargetHUD extends Module {
             }
         }
     }
-    public static void drawItemStack(DrawContext poseStack, ItemStack stack, double x, double y) {
+    public static void drawItemStack(GuiGraphics poseStack, ItemStack stack, double x, double y) {
         drawItemStack(poseStack, stack,x,y,0.6f);
     }
 
-    public static void drawItemStack(DrawContext poseStack, ItemStack stack, double x, double y, float scale) {
-        GLHandler.scaleStart(poseStack.getMatrices(), (float) (x + 8), (float) (y + 8), scale);
-        poseStack.getMatrices().scale(-0.01f * -200, -0.01f * -200);
+    public static void drawItemStack(GuiGraphics poseStack, ItemStack stack, double x, double y, float scale) {
+        GLHandler.scaleStart(poseStack.pose(), (float) (x + 8), (float) (y + 8), scale);
+        poseStack.pose().scale(-0.01f * -200, -0.01f * -200);
         // (no raw glEnable/glDisable(GL_DEPTH_TEST): DrawContext draws later, and raw GL state desyncs Minecraft's cache)
-        poseStack.getMatrices().scale(0.5f, 0.5f);
+        poseStack.pose().scale(0.5f, 0.5f);
        // mc.getItemRenderer().renderGuiItem(poseStack, stack, (int) x, (int) y);
-        poseStack.drawItem(stack, (int) x, (int) y);
+        poseStack.renderItem(stack, (int) x, (int) y);
 
 
         String count = "";
         if (stack.getCount() > 1) {
             count = stack.getCount() + "";
         }
-        poseStack.drawStackOverlay(mc.textRenderer, stack, (int) x, (int) y, count);
+        poseStack.renderItemDecorations(mc.font, stack, (int) x, (int) y, count);
 
         //mc.getItemRenderer().renderGuiItemDecorations(poseStack,mc.font, stack, (int) x, (int) y, count);
 
-        GLHandler.scaleEnd(poseStack.getMatrices());
+        GLHandler.scaleEnd(poseStack.pose());
     }
     public void renderHead(Object poseStack, Entity entity, float x, float y, float scale, float alpha) {
 
@@ -175,8 +170,8 @@ public class TargetHUD extends Module {
 
         free.minced.framework.render.RenderSystemCompat.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-         if (entity instanceof PlayerEntity) {
-                if (!(entity instanceof AbstractClientPlayerEntity clientPlayer)) return;
+         if (entity instanceof Player) {
+                if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
                 free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, clientPlayer.getSkin().body().texturePath());
             } else {
                 return;
@@ -192,14 +187,14 @@ public class TargetHUD extends Module {
 
         LivingEntity target = getTarget();
 
-        if (target instanceof PlayerEntity ent && (ServerHandler.isOnFT())) {
+        if (target instanceof Player ent && (ServerHandler.isOnFT())) {
             String resolvedHp = "";
             try {
-                var sb = mc.world.getScoreboard();
-                var obj = sb.getObjectiveForSlot(ScoreboardDisplaySlot.BELOW_NAME);
+                var sb = mc.level.getScoreboard();
+                var obj = sb.getDisplayObjective(DisplaySlot.BELOW_NAME);
                 if (obj != null) {
-                    var score = sb.getScore(ent, obj);
-                    resolvedHp = String.valueOf(score.getScore());
+                    var score = sb.getPlayerScoreInfo(ent, obj);
+                    resolvedHp = String.valueOf(score.value());
                 }
             } catch (Throwable ignored) {
             }
@@ -221,7 +216,7 @@ public class TargetHUD extends Module {
 
     /** Called by the attackEntity hook for every hit you make (your clicks, AutoAttack, AttackAura...). */
     public static void onAttack(Entity target) {
-        if (target instanceof LivingEntity living && !(target instanceof net.minecraft.entity.decoration.ArmorStandEntity) && target != mc.player) {
+        if (target instanceof LivingEntity living && !(target instanceof net.minecraft.world.entity.decoration.ArmorStand) && target != mc.player) {
             lastAttacked = living;
             lastAttackTime = System.currentTimeMillis();
         }
@@ -240,7 +235,7 @@ public class TargetHUD extends Module {
             if (recent && lastAttacked.isAlive() && !lastAttacked.isRemoved() && mc.player.distanceTo(lastAttacked) < 10) return lastAttacked;
             if (!recent) lastAttacked = null;
         }
-        if (mc.currentScreen instanceof ChatScreen) {
+        if (mc.screen instanceof ChatScreen) {
             return mc.player;
         }
         return null;

@@ -2,60 +2,60 @@
 package free.minced.crystal.util;
 
 import java.util.function.BiFunction;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.damagesource.CombatRules;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import free.minced.crystal.CrystalPvP;
-import net.minecraft.entity.DamageUtil;
-import net.minecraft.entity.damage.DamageSource;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.GameMode;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.BlockState;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.world.Heightmap;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
 
 public class DamageUtils {
    public static final DamageUtils.RaycastFactory HIT_FACTORY = (context, blockPos) -> {
-      BlockState blockState = CrystalPvP.mc.world.getBlockState(blockPos);
-      return blockState.getBlock().getBlastResistance() < 600.0F
+      BlockState blockState = CrystalPvP.mc.level.getBlockState(blockPos);
+      return blockState.getBlock().getExplosionResistance() < 600.0F
          ? null
-         : blockState.getCollisionShape(CrystalPvP.mc.world, blockPos).raycast(context.start(), context.end(), blockPos);
+         : blockState.getCollisionShape(CrystalPvP.mc.level, blockPos).clip(context.start(), context.end(), blockPos);
    };
 
    private DamageUtils() {
    }
 
    public static float crystalDamage(
-      LivingEntity target, Vec3d targetPos, Box targetBox, Vec3d explosionPos, DamageUtils.RaycastFactory raycastFactory
+      LivingEntity target, Vec3 targetPos, AABB targetBox, Vec3 explosionPos, DamageUtils.RaycastFactory raycastFactory
    ) {
       return explosionDamage(target, targetPos, targetBox, explosionPos, 12.0F, raycastFactory);
    }
 
-   public static float bedDamage(LivingEntity target, Vec3d targetPos, Box targetBox, Vec3d explosionPos, DamageUtils.RaycastFactory raycastFactory) {
+   public static float bedDamage(LivingEntity target, Vec3 targetPos, AABB targetBox, Vec3 explosionPos, DamageUtils.RaycastFactory raycastFactory) {
       return explosionDamage(target, targetPos, targetBox, explosionPos, 10.0F, raycastFactory);
    }
 
    public static float anchorDamage(
-      LivingEntity target, Vec3d targetPos, Box targetBox, Vec3d explosionPos, DamageUtils.RaycastFactory raycastFactory
+      LivingEntity target, Vec3 targetPos, AABB targetBox, Vec3 explosionPos, DamageUtils.RaycastFactory raycastFactory
    ) {
       return explosionDamage(target, targetPos, targetBox, explosionPos, 10.0F, raycastFactory);
    }
 
    public static float explosionDamage(
-      LivingEntity target, Vec3d targetPos, Box targetBox, Vec3d explosionPos, float power, DamageUtils.RaycastFactory raycastFactory
+      LivingEntity target, Vec3 targetPos, AABB targetBox, Vec3 explosionPos, float power, DamageUtils.RaycastFactory raycastFactory
    ) {
       double modDistance = distance(
          targetPos.x, targetPos.y, targetPos.z, explosionPos.x, explosionPos.y, explosionPos.z
@@ -67,7 +67,7 @@ public class DamageUtils {
       double exposure = getExposure(explosionPos, targetBox, raycastFactory);
       double impact = (1.0 - modDistance / power) * exposure;
       float damage = (int)((impact * impact + impact) / 2.0 * 7.0 * 12.0 + 1.0);
-      return calculateReductions(damage, target, CrystalPvP.mc.world.getDamageSources().explosion(null));
+      return calculateReductions(damage, target, CrystalPvP.mc.level.damageSources().explosion(null));
    }
 
    public static double distance(double x1, double y1, double z1, double x2, double y2, double z2) {
@@ -82,8 +82,8 @@ public class DamageUtils {
       return distanceTo(blockPos.getX(), blockPos.getY(), blockPos.getZ());
    }
 
-   public static double distanceTo(Vec3d vec3d) {
-      return distanceTo(vec3d.getX(), vec3d.getY(), vec3d.getZ());
+   public static double distanceTo(Vec3 vec3d) {
+      return distanceTo(vec3d.x(), vec3d.y(), vec3d.z());
    }
 
    public static double distanceTo(double x, double y, double z) {
@@ -109,49 +109,49 @@ public class DamageUtils {
       return org.joml.Math.fma(f, f, org.joml.Math.fma(g, g, h * h));
    }
 
-   public static float crystalDamage(LivingEntity target, Vec3d crystal, boolean predictMovement, BlockPos obsidianPos) {
-      return overridingExplosionDamage(target, crystal, 12.0F, predictMovement, obsidianPos, Blocks.OBSIDIAN.getDefaultState());
+   public static float crystalDamage(LivingEntity target, Vec3 crystal, boolean predictMovement, BlockPos obsidianPos) {
+      return overridingExplosionDamage(target, crystal, 12.0F, predictMovement, obsidianPos, Blocks.OBSIDIAN.defaultBlockState());
    }
 
-   public static float crystalDamage(LivingEntity target, Vec3d crystal) {
+   public static float crystalDamage(LivingEntity target, Vec3 crystal) {
       return explosionDamage(target, crystal, 12.0F, false);
    }
 
-   public static float bedDamage(LivingEntity target, Vec3d bed) {
+   public static float bedDamage(LivingEntity target, Vec3 bed) {
       return explosionDamage(target, bed, 10.0F, false);
    }
 
-   public static float anchorDamage(LivingEntity target, Vec3d anchor) {
-      return overridingExplosionDamage(target, anchor, 10.0F, false, BlockPos.ofFloored(anchor), Blocks.AIR.getDefaultState());
+   public static float anchorDamage(LivingEntity target, Vec3 anchor) {
+      return overridingExplosionDamage(target, anchor, 10.0F, false, BlockPos.containing(anchor), Blocks.AIR.defaultBlockState());
    }
 
    private static float overridingExplosionDamage(
-      LivingEntity target, Vec3d explosionPos, float power, boolean predictMovement, BlockPos overridePos, BlockState overrideState
+      LivingEntity target, Vec3 explosionPos, float power, boolean predictMovement, BlockPos overridePos, BlockState overrideState
    ) {
       return explosionDamage(target, explosionPos, power, predictMovement, getOverridingHitFactory(overridePos, overrideState));
    }
 
-   private static float explosionDamage(LivingEntity target, Vec3d explosionPos, float power, boolean predictMovement) {
+   private static float explosionDamage(LivingEntity target, Vec3 explosionPos, float power, boolean predictMovement) {
       return explosionDamage(target, explosionPos, power, predictMovement, HIT_FACTORY);
    }
 
-   public static GameMode getGameMode(PlayerEntity player) {
-      PlayerListEntry playerListEntry = CrystalPvP.mc.getNetworkHandler().getPlayerListEntry(player.getUuid());
-      return playerListEntry == null ? GameMode.SPECTATOR : playerListEntry.getGameMode();
+   public static GameType getGameMode(Player player) {
+      PlayerInfo playerListEntry = CrystalPvP.mc.getConnection().getPlayerInfo(player.getUUID());
+      return playerListEntry == null ? GameType.SPECTATOR : playerListEntry.getGameMode();
    }
 
    private static float explosionDamage(
-      LivingEntity target, Vec3d explosionPos, float power, boolean predictMovement, DamageUtils.RaycastFactory raycastFactory
+      LivingEntity target, Vec3 explosionPos, float power, boolean predictMovement, DamageUtils.RaycastFactory raycastFactory
    ) {
       if (target == null) {
          return 0.0F;
-      } else if (target instanceof PlayerEntity player && getGameMode(player) == GameMode.CREATIVE) {
+      } else if (target instanceof Player player && getGameMode(player) == GameType.CREATIVE) {
          return 0.0F;
       } else {
-         Vec3d position = predictMovement ? target.getEntityPos().add(target.getVelocity()) : target.getEntityPos();
-         Box box = target.getBoundingBox();
+         Vec3 position = predictMovement ? target.position().add(target.getDeltaMovement()) : target.position();
+         AABB box = target.getBoundingBox();
          if (predictMovement) {
-            box = box.offset(target.getVelocity());
+            box = box.move(target.getDeltaMovement());
          }
 
          return explosionDamage(target, position, box, explosionPos, power, raycastFactory);
@@ -164,34 +164,34 @@ public class DamageUtils {
          if (blockPos.equals(overridePos)) {
             blockState = overrideState;
          } else {
-            blockState = CrystalPvP.mc.world.getBlockState(blockPos);
-            if (blockState.getBlock().getBlastResistance() < 600.0F) {
+            blockState = CrystalPvP.mc.level.getBlockState(blockPos);
+            if (blockState.getBlock().getExplosionResistance() < 600.0F) {
                return null;
             }
          }
 
-         return blockState.getCollisionShape(CrystalPvP.mc.world, blockPos).raycast(context.start(), context.end(), blockPos);
+         return blockState.getCollisionShape(CrystalPvP.mc.level, blockPos).clip(context.start(), context.end(), blockPos);
       };
    }
 
    public static float getAttackDamage(LivingEntity attacker, LivingEntity target) {
-      float itemDamage = (float)attacker.getAttributeValue(EntityAttributes.ATTACK_DAMAGE);
-      DamageSource damageSource = attacker instanceof PlayerEntity player
-         ? CrystalPvP.mc.world.getDamageSources().playerAttack(player)
-         : CrystalPvP.mc.world.getDamageSources().mobAttack(attacker);
-      ItemStack stack = attacker.getWeaponStack();
+      float itemDamage = (float)attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
+      DamageSource damageSource = attacker instanceof Player player
+         ? CrystalPvP.mc.level.damageSources().playerAttack(player)
+         : CrystalPvP.mc.level.damageSources().mobAttack(attacker);
+      ItemStack stack = attacker.getWeaponItem();
       float enchantDamage = 0.0F;
-      if (attacker instanceof PlayerEntity playerEntity) {
-         float charge = playerEntity.getAttackCooldownProgress(0.5F);
+      if (attacker instanceof Player playerEntity) {
+         float charge = playerEntity.getAttackStrengthScale(0.5F);
          itemDamage *= 0.2F + charge * charge * 0.8F;
          enchantDamage *= charge;
          if (charge > 0.9F
             && attacker.fallDistance > 0.0
-            && !attacker.isOnGround()
-            && !attacker.isClimbing()
-            && !attacker.isTouchingWater()
-            && !attacker.hasStatusEffect(StatusEffects.BLINDNESS)
-            && !attacker.hasVehicle()) {
+            && !attacker.onGround()
+            && !attacker.onClimbable()
+            && !attacker.isInWater()
+            && !attacker.hasEffect(MobEffects.BLINDNESS)
+            && !attacker.isPassenger()) {
             itemDamage *= 1.5F;
          }
       }
@@ -201,26 +201,26 @@ public class DamageUtils {
    }
 
    public static float fallDamage(LivingEntity entity) {
-      if (entity instanceof PlayerEntity player && player.getAbilities().flying) {
+      if (entity instanceof Player player && player.getAbilities().flying) {
          return 0.0F;
-      } else if (!entity.hasStatusEffect(StatusEffects.SLOW_FALLING) && !entity.hasStatusEffect(StatusEffects.LEVITATION)) {
+      } else if (!entity.hasEffect(MobEffects.SLOW_FALLING) && !entity.hasEffect(MobEffects.LEVITATION)) {
          int surface = CrystalPvP.mc
-            .world
-            .getWorldChunk(entity.getBlockPos())
-            .getHeightmap(Heightmap.Type.MOTION_BLOCKING)
-            .get(entity.getBlockX() & 15, entity.getBlockZ() & 15);
+            .level
+            .getChunkAt(entity.blockPosition())
+            .getOrCreateHeightmapUnprimed(Heightmap.Types.MOTION_BLOCKING)
+            .getFirstAvailable(entity.getBlockX() & 15, entity.getBlockZ() & 15);
          if (entity.getBlockY() >= surface) {
             return fallDamageReductions(entity, surface);
          }
 
          BlockHitResult raycastResult = CrystalPvP.mc
-            .world
-            .raycast(
-               new RaycastContext(
-                  entity.getEntityPos(),
-                  new Vec3d(entity.getX(), CrystalPvP.mc.world.getBottomY(), entity.getZ()),
-                  ShapeType.COLLIDER,
-                  FluidHandling.WATER,
+            .level
+            .clip(
+               new ClipContext(
+                  entity.position(),
+                  new Vec3(entity.getX(), CrystalPvP.mc.level.getMinY(), entity.getZ()),
+                  Block.COLLIDER,
+                  Fluid.WATER,
                   entity
                )
             );
@@ -232,17 +232,17 @@ public class DamageUtils {
 
    private static float fallDamageReductions(LivingEntity entity, int surface) {
       int fallHeight = (int)(entity.getY() - surface + entity.fallDistance - 3.0);
-      StatusEffectInstance jumpBoostInstance = entity.getStatusEffect(StatusEffects.JUMP_BOOST);
+      MobEffectInstance jumpBoostInstance = entity.getEffect(MobEffects.JUMP_BOOST);
       if (jumpBoostInstance != null) {
          fallHeight -= jumpBoostInstance.getAmplifier() + 1;
       }
 
-      return calculateReductions(fallHeight, entity, CrystalPvP.mc.world.getDamageSources().fall());
+      return calculateReductions(fallHeight, entity, CrystalPvP.mc.level.damageSources().fall());
    }
 
    public static float calculateReductions(float damage, LivingEntity entity, DamageSource damageSource) {
-      if (damageSource.isScaledWithDifficulty()) {
-         switch (CrystalPvP.mc.world.getDifficulty()) {
+      if (damageSource.scalesWithDifficulty()) {
+         switch (CrystalPvP.mc.level.getDifficulty()) {
             case EASY:
                damage = Math.min(damage / 2.0F + 1.0F, damage);
                break;
@@ -251,22 +251,22 @@ public class DamageUtils {
          }
       }
 
-      damage = DamageUtil.getDamageLeft(entity, damage, damageSource, getArmor(entity), (float)entity.getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS));
+      damage = CombatRules.getDamageAfterAbsorb(entity, damage, damageSource, getArmor(entity), (float)entity.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
       damage = resistanceReduction(entity, damage);
       damage = protectionReduction(entity, damage, damageSource);
       return Math.max(damage, 0.0F);
    }
 
    private static float getArmor(LivingEntity entity) {
-      return (float)Math.floor(entity.getAttributeValue(EntityAttributes.ARMOR));
+      return (float)Math.floor(entity.getAttributeValue(Attributes.ARMOR));
    }
 
    private static float protectionReduction(LivingEntity player, float damage, DamageSource source) {
-      return DamageUtil.getInflictedDamage(damage, 0.0F);
+      return CombatRules.getDamageAfterMagicAbsorb(damage, 0.0F);
    }
 
    private static float resistanceReduction(LivingEntity player, float damage) {
-      StatusEffectInstance resistance = player.getStatusEffect(StatusEffects.RESISTANCE);
+      MobEffectInstance resistance = player.getEffect(MobEffects.RESISTANCE);
       if (resistance != null) {
          int lvl = resistance.getAmplifier() + 1;
          damage *= 1.0F - lvl * 0.2F;
@@ -275,7 +275,7 @@ public class DamageUtils {
       return Math.max(damage, 0.0F);
    }
 
-   private static float getExposure(Vec3d source, Box box, DamageUtils.RaycastFactory raycastFactory) {
+   private static float getExposure(Vec3 source, AABB box, DamageUtils.RaycastFactory raycastFactory) {
       double xDiff = box.maxX - box.minX;
       double yDiff = box.maxY - box.minY;
       double zDiff = box.maxZ - box.minZ;
@@ -300,7 +300,7 @@ public class DamageUtils {
          for (double x = startX; x <= endX; x += xStep) {
             for (double y = startY; y <= endY; y += yStep) {
                for (double z = startZ; z <= endZ; z += zStep) {
-                  Vec3d position = new Vec3d(x, y, z);
+                  Vec3 position = new Vec3(x, y, z);
                   if (raycast(new DamageUtils.ExposureRaycastContext(position, source), raycastFactory) == null) {
                      misses++;
                   }
@@ -317,10 +317,10 @@ public class DamageUtils {
    }
 
    private static BlockHitResult raycast(DamageUtils.ExposureRaycastContext context, DamageUtils.RaycastFactory raycastFactory) {
-      return (BlockHitResult)BlockView.raycast(context.start, context.end, context, raycastFactory, ctx -> null);
+      return (BlockHitResult)BlockGetter.traverseBlocks(context.start, context.end, context, raycastFactory, ctx -> null);
    }
 
-   public record ExposureRaycastContext(Vec3d start, Vec3d end) {
+   public record ExposureRaycastContext(Vec3 start, Vec3 end) {
    }
 
    @FunctionalInterface

@@ -1,7 +1,6 @@
 package free.minced.framework.interfaces.impl.window;
 
 
-import net.minecraft.client.gui.DrawContext;
 import free.minced.Minced;
 import free.minced.framework.interfaces.api.CustomElement;
 import free.minced.framework.animation.normal.Animation;
@@ -10,6 +9,7 @@ import free.minced.framework.render.DrawHandler;
 import free.minced.framework.color.ClientColors;
 import free.minced.framework.color.ColorHandler;
 import free.minced.systems.theme.PrimaryTheme;
+import net.minecraft.client.gui.GuiGraphics;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -35,16 +35,16 @@ public class StyleSelectorElement extends CustomElement {
         super.init();
     }
 
-    public void render(DrawContext DrawContext, float x, float y, float alpha) {
+    public void render(GuiGraphics DrawContext, float x, float y, float alpha) {
         this.x = x;
         this.y = y;
 
         // обновляем анимации
         selectedAnimation.run(Minced.getInstance().getThemeHandler().getPrimaryTheme().equals(theme) ? 1 : 0);
 
-        DrawHandler.drawRound(DrawContext.getMatrices(), x - 0.5f, y  - 0.5f, width + 1, height + 1,  5,  ClientColors.getFirstColor().withAlpha(((255 * selectedAnimation.getValue()) * alpha) * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(DrawContext.pose(), x - 0.5f, y  - 0.5f, width + 1, height + 1,  5,  ClientColors.getFirstColor().withAlpha(((255 * selectedAnimation.getValue()) * alpha) * getClickGUI().getAlpha().getValue()));
 
-        DrawHandler.drawRound(DrawContext.getMatrices(), x, y, width, height, 5, ColorHandler.applyOpacity(theme.getBackgroundColor().brighter(), (255 * alpha) * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(DrawContext.pose(), x, y, width, height, 5, ColorHandler.applyOpacity(theme.getBackgroundColor().brighter(), (255 * alpha) * getClickGUI().getAlpha().getValue()));
     }
     @Override
     public void mouseClicked(double mouseX, double mouseY, int button) {

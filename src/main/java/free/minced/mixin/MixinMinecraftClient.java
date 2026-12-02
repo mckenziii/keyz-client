@@ -1,12 +1,11 @@
 package free.minced.mixin;
 
 import free.minced.framework.render.shaders.WindowResizeCallback;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.RunArgs;
+import com.mojang.blaze3d.platform.Window;
 import free.minced.framework.font.Fonts;
 import free.minced.primary.game.KeyPresser;
-
-import net.minecraft.client.util.Window;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.main.GameConfig;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -14,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(MinecraftClient.class)
+@Mixin(Minecraft.class)
 public abstract class MixinMinecraftClient {
 
     @Shadow
@@ -22,7 +21,7 @@ public abstract class MixinMinecraftClient {
     private Window window;
 
     @Inject(method = "<init>", at = @At("TAIL"))
-    void postWindowInit(RunArgs args, CallbackInfo ci) {
+    void postWindowInit(GameConfig args, CallbackInfo ci) {
         // Forge/NeoForge have no Fabric-style entrypoint: the client starts here there (no-op on Fabric)
         free.minced.platform.Platform.onClientConstructed();
         try {
@@ -31,14 +30,14 @@ public abstract class MixinMinecraftClient {
             e.printStackTrace();
         }
     }
-    @Inject(method = "onResolutionChanged", at = @At("TAIL"))
+    @Inject(method = "resizeDisplay", at = @At("TAIL"))
     private void captureResize(CallbackInfo ci) {
-        WindowResizeCallback.EVENT.invoker().onResized((MinecraftClient) (Object) this, this.window);
+        WindowResizeCallback.EVENT.invoker().onResized((Minecraft) (Object) this, this.window);
     }
 
     /** PlayerESP / MobESP glow outlines. */
-    @Inject(method = "hasOutline", at = @At("HEAD"), cancellable = true)
-    private void espOutline(net.minecraft.entity.Entity entity, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
+    @Inject(method = "shouldEntityAppearGlowing", at = @At("HEAD"), cancellable = true)
+    private void espOutline(net.minecraft.world.entity.Entity entity, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
         if (free.minced.modules.impl.render.EspGlow.color(entity) != -1) cir.setReturnValue(true);
     }
 
@@ -47,12 +46,12 @@ public abstract class MixinMinecraftClient {
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void crystalTick(CallbackInfo ci) {
-        if (((MinecraftClient) (Object) this).world != null) {
+        if (((Minecraft) (Object) this).level != null) {
             free.minced.events.EventCollects.call(new free.minced.events.impl.crystal.EventClientTick());
         }
     }
 
-    @Inject(method = "doItemUse", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void crystalItemUse(CallbackInfo ci) {
         free.minced.events.impl.crystal.EventItemUse event = new free.minced.events.impl.crystal.EventItemUse();
         free.minced.events.EventCollects.call(event);
@@ -64,7 +63,7 @@ public abstract class MixinMinecraftClient {
         }
     }
 
-    @Inject(method = "doAttack", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void crystalAttack(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
         free.minced.events.impl.crystal.EventAttackKey event = new free.minced.events.impl.crystal.EventAttackKey();
         free.minced.events.EventCollects.call(event);
@@ -76,7 +75,7 @@ public abstract class MixinMinecraftClient {
         }
     }
 
-    @Inject(method = "handleBlockBreaking", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void crystalBlockBreaking(boolean breaking, CallbackInfo ci) {
         free.minced.events.impl.crystal.EventBlockBreaking event = new free.minced.events.impl.crystal.EventBlockBreaking();
         free.minced.events.EventCollects.call(event);
@@ -89,27 +88,27 @@ public abstract class MixinMinecraftClient {
     }
 
     /** Key-press clicks aimed at a chosen block/entity (KeyPresser.pressUseOn / pressAttackOn). */
-    @Inject(method = "doItemUse", at = @At("HEAD"))
+    @Inject(method = "startUseItem", at = @At("HEAD"))
     private void aimUseClick(CallbackInfo ci) {
         KeyPresser.beginClick(false);
     }
 
-    @Inject(method = "doItemUse", at = @At("RETURN"))
+    @Inject(method = "startUseItem", at = @At("RETURN"))
     private void endUseClick(CallbackInfo ci) {
         KeyPresser.endClick();
     }
 
-    @Inject(method = "doAttack", at = @At("HEAD"))
+    @Inject(method = "startAttack", at = @At("HEAD"))
     private void aimAttackClick(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
         KeyPresser.beginClick(true);
     }
 
-    @Inject(method = "doAttack", at = @At("RETURN"))
+    @Inject(method = "startAttack", at = @At("RETURN"))
     private void endAttackClick(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir) {
         KeyPresser.endClick();
     }
 
-    @Inject(method = "handleInputEvents", at = @At("RETURN"))
+    @Inject(method = "handleKeybinds", at = @At("RETURN"))
     private void afterInputEvents(CallbackInfo ci) {
         KeyPresser.onInputHandled();
     }

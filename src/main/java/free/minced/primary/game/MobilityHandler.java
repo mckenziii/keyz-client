@@ -1,11 +1,11 @@
 package free.minced.primary.game;
 
 
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.util.math.MathHelper;
 import free.minced.framework.render.InputCompat;
 import free.minced.primary.IHolder;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.phys.Vec3;
 
 public class MobilityHandler implements IHolder {
 
@@ -22,23 +22,23 @@ public class MobilityHandler implements IHolder {
     }
 
     public static double getSpeed() {
-        return Math.hypot(mc.player.getVelocity().x, mc.player.getVelocity().z);
+        return Math.hypot(mc.player.getDeltaMovement().x, mc.player.getDeltaMovement().z);
     }
 
-    public static Vec3d getRotationVector(float pitch, float yaw) {
+    public static Vec3 getRotationVector(float pitch, float yaw) {
         float f = pitch * 0.017453292F;
         float g = -yaw * 0.017453292F;
-        float h = MathHelper.cos(g);
-        float i = MathHelper.sin(g);
-        float j = MathHelper.cos(f);
-        float k = MathHelper.sin(f);
-        return new Vec3d(i * j, -k, h * j);
+        float h = Mth.cos(g);
+        float i = Mth.sin(g);
+        float j = Mth.cos(f);
+        float k = Mth.sin(f);
+        return new Vec3(i * j, -k, h * j);
     }
 
     public static double[] forward(final double d) {
         float f = getMovementForward();
         float f2 = getMovementSideways();
-        float f3 = mc.player.getYaw();
+        float f3 = mc.player.getYRot();
         if (f != 0.0f) {
             if (f2 > 0.0f) {
                 f3 += ((f > 0.0f) ? -45 : 45);
@@ -65,9 +65,9 @@ public class MobilityHandler implements IHolder {
     public static void setMotion(double speed) {
         double forward = getMovementForward();
         double strafe = getMovementSideways();
-        float yaw = mc.player.getYaw();
+        float yaw = mc.player.getYRot();
         if (forward == 0 && strafe == 0) {
-            mc.player.setVelocity(0, mc.player.getVelocity().y, 0);
+            mc.player.setDeltaMovement(0, mc.player.getDeltaMovement().y, 0);
         } else {
             if (forward != 0) {
                 if (strafe > 0) {
@@ -82,9 +82,9 @@ public class MobilityHandler implements IHolder {
                     forward = -1;
                 }
             }
-            double sin = MathHelper.sin((float) Math.toRadians(yaw + 90));
-            double cos = MathHelper.cos((float) Math.toRadians(yaw + 90));
-            mc.player.setVelocity(forward * speed * cos + strafe * speed * sin, mc.player.getVelocity().y, forward * speed * sin - strafe * speed * cos);
+            double sin = Mth.sin((float) Math.toRadians(yaw + 90));
+            double cos = Mth.cos((float) Math.toRadians(yaw + 90));
+            mc.player.setDeltaMovement(forward * speed * cos + strafe * speed * sin, mc.player.getDeltaMovement().y, forward * speed * sin - strafe * speed * cos);
         }
     }
 
@@ -98,7 +98,7 @@ public class MobilityHandler implements IHolder {
             strafe = -1;
         }
 
-        float yaw = mc.player.getYaw();
+        float yaw = mc.player.getYRot();
         if (forward == 0 && strafe == 0) {
             return yaw;
         } else {
@@ -124,8 +124,8 @@ public class MobilityHandler implements IHolder {
 
     public static double getJumpSpeed() {
         double jumpSpeed = 0.3999999463558197;
-        if (mc.player.hasStatusEffect(StatusEffects.JUMP_BOOST)) {
-            double amplifier = mc.player.getStatusEffect(StatusEffects.JUMP_BOOST).getAmplifier();
+        if (mc.player.hasEffect(MobEffects.JUMP_BOOST)) {
+            double amplifier = mc.player.getEffect(MobEffects.JUMP_BOOST).getAmplifier();
             jumpSpeed += (amplifier + 1) * 0.1;
         }
         return jumpSpeed;

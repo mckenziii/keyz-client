@@ -1,15 +1,15 @@
 package free.minced.framework.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 
 public final class MatrixCompat {
 
     public static Matrix4f getMatrix4f(Object obj) {
-        if (obj instanceof MatrixStack ms) {
-            return ms.peek().getPositionMatrix();
+        if (obj instanceof PoseStack ms) {
+            return ms.last().pose();
         } else if (obj instanceof Matrix3x2fStack st) {
             Matrix4f m = new Matrix4f();
             m.m00(st.m00());
@@ -35,16 +35,16 @@ public final class MatrixCompat {
     }
 
     public static void push(Object obj) {
-        if (obj instanceof MatrixStack ms) {
-            ms.push();
+        if (obj instanceof PoseStack ms) {
+            ms.pushPose();
         } else if (obj instanceof Matrix3x2fStack st) {
             st.pushMatrix();
         }
     }
 
     public static void pop(Object obj) {
-        if (obj instanceof MatrixStack ms) {
-            ms.pop();
+        if (obj instanceof PoseStack ms) {
+            ms.popPose();
         } else if (obj instanceof Matrix3x2fStack st) {
             st.popMatrix();
         }

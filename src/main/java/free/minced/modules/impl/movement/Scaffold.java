@@ -10,18 +10,17 @@ import free.minced.primary.game.InventoryHandler;
 import free.minced.primary.game.MobilityHandler;
 import free.minced.primary.time.TimerHandler;
 import free.minced.systems.setting.impl.BooleanSetting;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,42 +56,42 @@ public class Scaffold extends Module {
 
         if (prePlace(false) == -1) return;
 
-        if (mc.options.jumpKey.isPressed() && !MobilityHandler.isMoving())
+        if (mc.options.keyJump.isDown() && !MobilityHandler.isMoving())
             prevY = (int) (Math.floor(mc.player.getY() - 1));
 
         if (MobilityHandler.isMoving()) {
-            if (mc.options.jumpKey.isPressed()) {
+            if (mc.options.keyJump.isDown()) {
                 prevY = (int) (Math.floor(mc.player.getY() - 1));
-            } else if (mc.player.isOnGround()) {
-                mc.player.jump();
+            } else if (mc.player.onGround()) {
+                mc.player.jumpFromGround();
             }
         }
 
         BlockPos blockPos2 = prevY != -999 ?
-                BlockPos.ofFloored(mc.player.getX(), prevY, mc.player.getZ())
+                BlockPos.containing(mc.player.getX(), prevY, mc.player.getZ())
                 : new BlockPos((int) Math.floor(mc.player.getX()), (int) (Math.floor(mc.player.getY() - 1)), (int) Math.floor(mc.player.getZ()));
 
-        if (!mc.world.getBlockState(blockPos2).isReplaceable()) return;
+        if (!mc.level.getBlockState(blockPos2).canBeReplaced()) return;
 
         currentblock = checkNearBlocksExtended(blockPos2);
     }
 
-    public static Vec3d getEyesPos(@NotNull Entity entity) {
-        return new Vec3d(entity.getX(), entity.getY(), entity.getZ()).add(0, entity.getEyeHeight(entity.getPose()), 0);
+    public static Vec3 getEyesPos(@NotNull Entity entity) {
+        return new Vec3(entity.getX(), entity.getY(), entity.getZ()).add(0, entity.getEyeHeight(entity.getPose()), 0);
     }
 
-    public static float @NotNull [] calculateAngle(Vec3d to) {
+    public static float @NotNull [] calculateAngle(Vec3 to) {
         return calculateAngle(getEyesPos(mc.player), to);
     }
 
-    public static float @NotNull [] calculateAngle(@NotNull Vec3d from, @NotNull Vec3d to) {
+    public static float @NotNull [] calculateAngle(@NotNull Vec3 from, @NotNull Vec3 to) {
         double difX = to.x - from.x;
         double difY = (to.y - from.y) * -1.0;
         double difZ = to.z - from.z;
-        double dist = MathHelper.sqrt((float) (difX * difX + difZ * difZ));
+        double dist = Mth.sqrt((float) (difX * difX + difZ * difZ));
 
-        float yD = (float) MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(difZ, difX)) - 90.0);
-        float pD = (float) MathHelper.clamp(MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(difY, dist))), -90f, 90f);
+        float yD = (float) Mth.wrapDegrees(Math.toDegrees(Math.atan2(difZ, difX)) - 90.0);
+        float pD = (float) Mth.clamp(Mth.wrapDegrees(Math.toDegrees(Math.atan2(difY, dist))), -90f, 90f);
 
         return new float[]{yD, pD};
     }
@@ -100,7 +99,7 @@ public class Scaffold extends Module {
     public void postAction() {
         float offset = 0.3f;
 
-        if (mc.world.getBlockCollisions(mc.player, mc.player.getBoundingBox().expand(-offset, 0, -offset).offset(0, -0.5, 0)).iterator().hasNext())
+        if (mc.level.getBlockCollisions(mc.player, mc.player.getBoundingBox().inflate(-offset, 0, -offset).move(0, -0.5, 0)).iterator().hasNext())
             return;
 
         if (currentblock == null) return;
@@ -111,20 +110,20 @@ public class Scaffold extends Module {
         if (prevItem != -1) {
             timer.reset();
 
-            BlockHitResult bhr = new BlockHitResult(new Vec3d((double) currentblock.position().getX() + Math.random(), currentblock.position().getY() + 0.99f, (double) currentblock.position().getZ() + Math.random()), currentblock.facing(), currentblock.position(), false);
+            BlockHitResult bhr = new BlockHitResult(new Vec3((double) currentblock.position().getX() + Math.random(), currentblock.position().getY() + 0.99f, (double) currentblock.position().getZ() + Math.random()), currentblock.facing(), currentblock.position(), false);
 
 
-            float[] rotations = calculateAngle(bhr.getPos());
-            IHolder.sendPacket(new PlayerMoveC2SPacket.Full(mc.player.getX(), mc.player.getY(), mc.player.getZ(), rotations[0], rotations[1], mc.player.isOnGround(), false));
+            float[] rotations = calculateAngle(bhr.getLocation());
+            IHolder.sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), rotations[0], rotations[1], mc.player.onGround(), false));
 
 
-            mc.interactionManager.interactBlock(mc.player, prevItem == -2 ? Hand.OFF_HAND : Hand.MAIN_HAND, bhr);
+            mc.gameMode.useItemOn(mc.player, prevItem == -2 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, bhr);
 
-            free.minced.primary.IHolder.sendPacket(new HandSwingC2SPacket(prevItem == -2 ? Hand.OFF_HAND : Hand.MAIN_HAND));
+            free.minced.primary.IHolder.sendPacket(new ServerboundSwingPacket(prevItem == -2 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND));
 
             prevY = currentblock.position().getY();
 
-            IHolder.sendPacket(new PlayerMoveC2SPacket.Full(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYaw(), mc.player.getPitch(), mc.player.isOnGround(), false));
+            IHolder.sendPacket(new ServerboundMovePlayerPacket.PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), false));
 
 
 
@@ -137,20 +136,20 @@ public class Scaffold extends Module {
     }
 
     public static @Nullable BlockPosWithFacing checkNearBlocks(@NotNull BlockPos blockPos) {
-        if (mc.world.getBlockState(blockPos.add(0, -1, 0)).isSolid())
-            return new BlockPosWithFacing(blockPos.add(0, -1, 0), Direction.UP);
+        if (mc.level.getBlockState(blockPos.offset(0, -1, 0)).isSolid())
+            return new BlockPosWithFacing(blockPos.offset(0, -1, 0), Direction.UP);
 
-        else if (mc.world.getBlockState(blockPos.add(-1, 0, 0)).isSolid())
-            return new BlockPosWithFacing(blockPos.add(-1, 0, 0), Direction.EAST);
+        else if (mc.level.getBlockState(blockPos.offset(-1, 0, 0)).isSolid())
+            return new BlockPosWithFacing(blockPos.offset(-1, 0, 0), Direction.EAST);
 
-        else if (mc.world.getBlockState(blockPos.add(1, 0, 0)).isSolid())
-            return new BlockPosWithFacing(blockPos.add(1, 0, 0), Direction.WEST);
+        else if (mc.level.getBlockState(blockPos.offset(1, 0, 0)).isSolid())
+            return new BlockPosWithFacing(blockPos.offset(1, 0, 0), Direction.WEST);
 
-        else if (mc.world.getBlockState(blockPos.add(0, 0, 1)).isSolid())
-            return new BlockPosWithFacing(blockPos.add(0, 0, 1), Direction.NORTH);
+        else if (mc.level.getBlockState(blockPos.offset(0, 0, 1)).isSolid())
+            return new BlockPosWithFacing(blockPos.offset(0, 0, 1), Direction.NORTH);
 
-        else if (mc.world.getBlockState(blockPos.add(0, 0, -1)).isSolid())
-            return new BlockPosWithFacing(blockPos.add(0, 0, -1), Direction.SOUTH);
+        else if (mc.level.getBlockState(blockPos.offset(0, 0, -1)).isSolid())
+            return new BlockPosWithFacing(blockPos.offset(0, 0, -1), Direction.SOUTH);
         return null;
     }
 
@@ -160,49 +159,49 @@ public class Scaffold extends Module {
         ret = checkNearBlocks(blockPos);
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(-1, 0, 0));
+        ret = checkNearBlocks(blockPos.offset(-1, 0, 0));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(1, 0, 0));
+        ret = checkNearBlocks(blockPos.offset(1, 0, 0));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(0, 0, 1));
+        ret = checkNearBlocks(blockPos.offset(0, 0, 1));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(0, 0, -1));
+        ret = checkNearBlocks(blockPos.offset(0, 0, -1));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(-2, 0, 0));
+        ret = checkNearBlocks(blockPos.offset(-2, 0, 0));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(2, 0, 0));
+        ret = checkNearBlocks(blockPos.offset(2, 0, 0));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(0, 0, 2));
+        ret = checkNearBlocks(blockPos.offset(0, 0, 2));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(0, 0, -2));
+        ret = checkNearBlocks(blockPos.offset(0, 0, -2));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(0, -1, 0));
+        ret = checkNearBlocks(blockPos.offset(0, -1, 0));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(1, -1, 0));
+        ret = checkNearBlocks(blockPos.offset(1, -1, 0));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(-1, -1, 0));
+        ret = checkNearBlocks(blockPos.offset(-1, -1, 0));
         if (ret != null) return ret;
 
-        ret = checkNearBlocks(blockPos.add(0, -1, 1));
+        ret = checkNearBlocks(blockPos.offset(0, -1, 1));
         if (ret != null) return ret;
 
-        return checkNearBlocks(blockPos.add(0, -1, -1));
+        return checkNearBlocks(blockPos.offset(0, -1, -1));
     }
 
     public static SearchInvResult findInHotBar(Searcher searcher) {
         if (mc.player != null) {
             for (int i = 0; i < 9; ++i) {
-                ItemStack stack = mc.player.getInventory().getStack(i);
+                ItemStack stack = mc.player.getInventory().getItem(i);
                 if (searcher.isValid(stack)) {
                     return new SearchInvResult(i, true, stack);
                 }
@@ -213,18 +212,18 @@ public class Scaffold extends Module {
     }
 
     private int prePlace(boolean swap) {
-        if (mc.player == null || mc.world == null)
+        if (mc.player == null || mc.level == null)
             return -1;
 
-        if (mc.player.getOffHandStack().getItem() instanceof BlockItem bi && !bi.getBlock().getDefaultState().isReplaceable())
+        if (mc.player.getOffhandItem().getItem() instanceof BlockItem bi && !bi.getBlock().defaultBlockState().canBeReplaced())
             return -2;
 
-        if (mc.player.getMainHandStack().getItem() instanceof BlockItem bi && !bi.getBlock().getDefaultState().isReplaceable())
+        if (mc.player.getMainHandItem().getItem() instanceof BlockItem bi && !bi.getBlock().defaultBlockState().canBeReplaced())
             return mc.player.getInventory().getSelectedSlot();
 
         int prevSlot = mc.player.getInventory().getSelectedSlot();
 
-        SearchInvResult hotbarResult = findInHotBar(i -> i.getItem() instanceof BlockItem bi && !bi.getBlock().getDefaultState().isReplaceable());
+        SearchInvResult hotbarResult = findInHotBar(i -> i.getItem() instanceof BlockItem bi && !bi.getBlock().defaultBlockState().canBeReplaced());
 
         if (swap) hotbarResult.switchTo();
 

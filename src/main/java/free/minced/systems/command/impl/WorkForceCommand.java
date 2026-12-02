@@ -5,7 +5,7 @@ import free.minced.primary.chat.ChatHandler;
 import free.minced.systems.WorkForceHandler;
 import free.minced.systems.command.Command;
 import free.minced.systems.command.api.CommandInfo;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
 
 @CommandInfo(name = "staff", aliases = {"staffs", "staff"}, description = "Server staff management")
 public class WorkForceCommand extends Command {
@@ -59,17 +59,17 @@ public class WorkForceCommand extends Command {
         } else {
             ChatHandler.display("Staff: ");
             for (String staff : manager.getStaff()) {
-                ChatHandler.display(Formatting.GRAY + String.valueOf(Formatting.BOLD) + "> " + Formatting.WHITE + staff);
+                ChatHandler.display(ChatFormatting.GRAY + String.valueOf(ChatFormatting.BOLD) + "> " + ChatFormatting.WHITE + staff);
             }
         }
     }
 
     public void sendErrorMessage() {
         error();
-        ChatHandler.display(Formatting.GRAY + ".staff add " + Formatting.WHITE + "<name or prefix>");
-        ChatHandler.display(Formatting.GRAY + ".staff remove/del/delete " + Formatting.WHITE + "<name or prefix>");
-        ChatHandler.display(Formatting.GRAY + ".staff list");
-        ChatHandler.display(Formatting.GRAY + ".staff clear");
+        ChatHandler.display(ChatFormatting.GRAY + ".staff add " + ChatFormatting.WHITE + "<name or prefix>");
+        ChatHandler.display(ChatFormatting.GRAY + ".staff remove/del/delete " + ChatFormatting.WHITE + "<name or prefix>");
+        ChatHandler.display(ChatFormatting.GRAY + ".staff list");
+        ChatHandler.display(ChatFormatting.GRAY + ".staff clear");
     }
 }
 

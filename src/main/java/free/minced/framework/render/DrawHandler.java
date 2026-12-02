@@ -1,6 +1,7 @@
 package free.minced.framework.render;
 
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import free.minced.Minced;
 import free.minced.framework.color.ClientColors;
@@ -10,28 +11,8 @@ import free.minced.framework.font.Fonts;
 import free.minced.modules.impl.display.hud.HUD;
 import free.minced.systems.SharedClass;
 import free.minced.systems.theme.Theme;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexFormats;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.*;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.RotationAxis;
+import com.mojang.math.Axis;
 import free.minced.framework.font.Texture;
 import free.minced.framework.render.shaders.ShaderHandler;
 import free.minced.primary.IHolder;
@@ -44,6 +25,18 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import javax.imageio.ImageIO;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -71,18 +64,18 @@ public class DrawHandler implements IHolder {
     private static float prevCircleStep;
     private static float circleStep;
 
-    public static void onRender3D(MatrixStack stack) {
+    public static void onRender3D(PoseStack stack) {
         RenderSystemCompat.reset();
         if (!FILLED_QUEUE.isEmpty() || !FADE_QUEUE.isEmpty() || !FILLED_SIDE_QUEUE.isEmpty()) {
-            BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            BufferBuilder BUILDER = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
-            FILLED_QUEUE.forEach(action -> setFilledBoxVertexes(BUILDER, stack.peek().getPositionMatrix(), action.box(), action.color()));
+            FILLED_QUEUE.forEach(action -> setFilledBoxVertexes(BUILDER, stack.last().pose(), action.box(), action.color()));
 
-            FADE_QUEUE.forEach(action -> setFilledFadePoints(action.box(), BUILDER, stack.peek().getPositionMatrix(), action.color(), action.color2()));
+            FADE_QUEUE.forEach(action -> setFilledFadePoints(action.box(), BUILDER, stack.last().pose(), action.color(), action.color2()));
 
-            FILLED_SIDE_QUEUE.forEach(action -> setFilledSidePoints(BUILDER, stack.peek().getPositionMatrix(), action.box, action.color(), action.side()));
+            FILLED_SIDE_QUEUE.forEach(action -> setFilledSidePoints(BUILDER, stack.last().pose(), action.box, action.color(), action.side()));
 
-            free.minced.framework.render.RendererCompat.draw(BUILDER.end());
+            free.minced.framework.render.RendererCompat.draw(BUILDER.buildOrThrow());
 
             FADE_QUEUE.clear();
             FILLED_SIDE_QUEUE.clear();
@@ -92,21 +85,21 @@ public class DrawHandler implements IHolder {
         // Lines go through Minecraft's line shader (thick, LINE_WIDTH pixels) without a depth test.
         // (Plain DEBUG_LINES were 1px wide and nearly invisible, e.g. Trajectories' arc.)
         if (!OUTLINE_QUEUE.isEmpty() || !OUTLINE_SIDE_QUEUE.isEmpty() || !DEBUG_LINE_QUEUE.isEmpty() || !LINE_QUEUE.isEmpty()) {
-            VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
+            MultiBufferSource.BufferSource immediate = mc.renderBuffers().bufferSource();
             VertexConsumer lines = immediate.getBuffer(linesThroughWalls());
 
             OUTLINE_QUEUE.forEach(action -> setOutlinePoints(action.box(), matrixFrom(action.box().minX, action.box().minY, action.box().minZ), lines, action.color()));
             OUTLINE_SIDE_QUEUE.forEach(action -> setSideOutlinePoints(action.box, matrixFrom(action.box().minX, action.box().minY, action.box().minZ), lines, action.color(), action.side()));
             DEBUG_LINE_QUEUE.forEach(action -> {
-                MatrixStack matrices = matrixFrom(action.start.getX(), action.start.getY(), action.start.getZ());
-                vertexLine(matrices, lines, 0f, 0f, 0f, (float) (action.end.getX() - action.start.getX()), (float) (action.end.getY() - action.start.getY()), (float) (action.end.getZ() - action.start.getZ()), action.color);
+                PoseStack matrices = matrixFrom(action.start.x(), action.start.y(), action.start.z());
+                vertexLine(matrices, lines, 0f, 0f, 0f, (float) (action.end.x() - action.start.x()), (float) (action.end.y() - action.start.y()), (float) (action.end.z() - action.start.z()), action.color);
             });
             LINE_QUEUE.forEach(action -> {
-                MatrixStack matrices = matrixFrom(action.start.getX(), action.start.getY(), action.start.getZ());
-                vertexLine(matrices, lines, 0f, 0f, 0f, (float) (action.end.getX() - action.start.getX()), (float) (action.end.getY() - action.start.getY()), (float) (action.end.getZ() - action.start.getZ()), action.color);
+                PoseStack matrices = matrixFrom(action.start.x(), action.start.y(), action.start.z());
+                vertexLine(matrices, lines, 0f, 0f, 0f, (float) (action.end.x() - action.start.x()), (float) (action.end.y() - action.start.y()), (float) (action.end.z() - action.start.z()), action.color);
             });
 
-            immediate.draw();
+            immediate.endBatch();
             OUTLINE_QUEUE.clear();
             OUTLINE_SIDE_QUEUE.clear();
             DEBUG_LINE_QUEUE.clear();
@@ -117,8 +110,8 @@ public class DrawHandler implements IHolder {
     /** Width in pixels of the 3D lines drawn by DrawHandler (trajectory arcs, ESP and block outlines). */
     private static final float LINE_WIDTH = 2.5f;
 
-    public static void setOutlinePoints(Box box, MatrixStack matrices, VertexConsumer buffer, Color color) {
-        box = box.offset(new Vec3d(box.minX, box.minY, box.minZ).negate());
+    public static void setOutlinePoints(AABB box, PoseStack matrices, VertexConsumer buffer, Color color) {
+        box = box.move(new Vec3(box.minX, box.minY, box.minZ).reverse());
 
         float x1 = (float) box.minX;
         float y1 = (float) box.minY;
@@ -141,20 +134,20 @@ public class DrawHandler implements IHolder {
         vertexLine(matrices, buffer, x1, y2, z2, x1, y2, z1, color);
     }
     /** The entity's hitbox at its smoothed (render) position this frame, so ESP boxes don't jitter. */
-    public static Box interpolatedBox(Entity e) {
-        float delta = mc.getRenderTickCounter().getTickProgress(false);
-        double x = e.lastRenderX + (e.getX() - e.lastRenderX) * delta;
-        double y = e.lastRenderY + (e.getY() - e.lastRenderY) * delta;
-        double z = e.lastRenderZ + (e.getZ() - e.lastRenderZ) * delta;
-        return e.getBoundingBox().offset(x - e.getX(), y - e.getY(), z - e.getZ());
+    public static AABB interpolatedBox(Entity e) {
+        float delta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        double x = e.xOld + (e.getX() - e.xOld) * delta;
+        double y = e.yOld + (e.getY() - e.yOld) * delta;
+        double z = e.zOld + (e.getZ() - e.zOld) * delta;
+        return e.getBoundingBox().move(x - e.getX(), y - e.getY(), z - e.getZ());
     }
 
-    public static void drawLine(@NotNull Vec3d start, @NotNull Vec3d end, @NotNull Color color) {
+    public static void drawLine(@NotNull Vec3 start, @NotNull Vec3 end, @NotNull Color color) {
         LINE_QUEUE.add(new LineAction(start, end, color));
     }
 
-    public static void setSideOutlinePoints(Box box, MatrixStack matrices, VertexConsumer buffer, Color color, Direction dir) {
-        box = box.offset(new Vec3d(box.minX, box.minY, box.minZ).negate());
+    public static void setSideOutlinePoints(AABB box, PoseStack matrices, VertexConsumer buffer, Color color, Direction dir) {
+        box = box.move(new Vec3(box.minX, box.minY, box.minZ).reverse());
 
         float x1 = (float) box.minX;
         float y1 = (float) box.minY;
@@ -203,161 +196,161 @@ public class DrawHandler implements IHolder {
         }
     }
 
-    public static void setFilledSidePoints(BufferBuilder buffer, Matrix4f matrix, Box box, Color c, Direction dir) {
+    public static void setFilledSidePoints(BufferBuilder buffer, Matrix4f matrix, AABB box, Color c, Direction dir) {
         Object cam = mc.getEntityRenderDispatcher().camera;
-        float minX = (float) (box.minX - CameraCompat.getPos(cam).getX());
-        float minY = (float) (box.minY - CameraCompat.getPos(cam).getY());
-        float minZ = (float) (box.minZ - CameraCompat.getPos(cam).getZ());
-        float maxX = (float) (box.maxX - CameraCompat.getPos(cam).getX());
-        float maxY = (float) (box.maxY - CameraCompat.getPos(cam).getY());
-        float maxZ = (float) (box.maxZ - CameraCompat.getPos(cam).getZ());
+        float minX = (float) (box.minX - CameraCompat.getPos(cam).x());
+        float minY = (float) (box.minY - CameraCompat.getPos(cam).y());
+        float minZ = (float) (box.minZ - CameraCompat.getPos(cam).z());
+        float maxX = (float) (box.maxX - CameraCompat.getPos(cam).x());
+        float maxY = (float) (box.maxY - CameraCompat.getPos(cam).y());
+        float maxZ = (float) (box.maxZ - CameraCompat.getPos(cam).z());
 
         if (dir == Direction.DOWN) {
-            buffer.vertex(matrix, minX, minY, minZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, minY, minZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, minY, maxZ).color(c.getRGB());
-            buffer.vertex(matrix, minX, minY, maxZ).color(c.getRGB());
+            buffer.addVertex(matrix, minX, minY, minZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, minY, minZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, minY, maxZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, minX, minY, maxZ).setColor(c.getRGB());
         }
 
         if (dir == Direction.NORTH) {
-            buffer.vertex(matrix, minX, minY, minZ).color(c.getRGB());
-            buffer.vertex(matrix, minX, maxY, minZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, maxY, minZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, minY, minZ).color(c.getRGB());
+            buffer.addVertex(matrix, minX, minY, minZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, minX, maxY, minZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, maxY, minZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, minY, minZ).setColor(c.getRGB());
         }
 
         if (dir == Direction.EAST) {
-            buffer.vertex(matrix, maxX, minY, minZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, maxY, minZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, maxY, maxZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, minY, maxZ).color(c.getRGB());
+            buffer.addVertex(matrix, maxX, minY, minZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, maxY, minZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, maxY, maxZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, minY, maxZ).setColor(c.getRGB());
         }
         if (dir == Direction.SOUTH) {
-            buffer.vertex(matrix, minX, minY, maxZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, minY, maxZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, maxY, maxZ).color(c.getRGB());
-            buffer.vertex(matrix, minX, maxY, maxZ).color(c.getRGB());
+            buffer.addVertex(matrix, minX, minY, maxZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, minY, maxZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, maxY, maxZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, minX, maxY, maxZ).setColor(c.getRGB());
         }
 
         if (dir == Direction.WEST) {
-            buffer.vertex(matrix, minX, minY, minZ).color(c.getRGB());
-            buffer.vertex(matrix, minX, minY, maxZ).color(c.getRGB());
-            buffer.vertex(matrix, minX, maxY, maxZ).color(c.getRGB());
-            buffer.vertex(matrix, minX, maxY, minZ).color(c.getRGB());
+            buffer.addVertex(matrix, minX, minY, minZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, minX, minY, maxZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, minX, maxY, maxZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, minX, maxY, minZ).setColor(c.getRGB());
         }
 
         if (dir == Direction.UP) {
-            buffer.vertex(matrix, minX, maxY, minZ).color(c.getRGB());
-            buffer.vertex(matrix, minX, maxY, maxZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, maxY, maxZ).color(c.getRGB());
-            buffer.vertex(matrix, maxX, maxY, minZ).color(c.getRGB());
+            buffer.addVertex(matrix, minX, maxY, minZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, minX, maxY, maxZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, maxY, maxZ).setColor(c.getRGB());
+            buffer.addVertex(matrix, maxX, maxY, minZ).setColor(c.getRGB());
         }
     }
 
 
-    public static void setFilledBoxVertexes(@NotNull BufferBuilder bufferBuilder, Matrix4f m, @NotNull Box box, @NotNull Color c) {
+    public static void setFilledBoxVertexes(@NotNull BufferBuilder bufferBuilder, Matrix4f m, @NotNull AABB box, @NotNull Color c) {
         Object cam = mc.getEntityRenderDispatcher().camera;
-        float minX = (float) (box.minX - CameraCompat.getPos(cam).getX());
-        float minY = (float) (box.minY - CameraCompat.getPos(cam).getY());
-        float minZ = (float) (box.minZ - CameraCompat.getPos(cam).getZ());
-        float maxX = (float) (box.maxX - CameraCompat.getPos(cam).getX());
-        float maxY = (float) (box.maxY - CameraCompat.getPos(cam).getY());
-        float maxZ = (float) (box.maxZ - CameraCompat.getPos(cam).getZ());
+        float minX = (float) (box.minX - CameraCompat.getPos(cam).x());
+        float minY = (float) (box.minY - CameraCompat.getPos(cam).y());
+        float minZ = (float) (box.minZ - CameraCompat.getPos(cam).z());
+        float maxX = (float) (box.maxX - CameraCompat.getPos(cam).x());
+        float maxY = (float) (box.maxY - CameraCompat.getPos(cam).y());
+        float maxZ = (float) (box.maxZ - CameraCompat.getPos(cam).z());
 
-        bufferBuilder.vertex(m, minX, minY, minZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, minY, minZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, minY, maxZ).color(c.getRGB());
-        bufferBuilder.vertex(m, minX, minY, maxZ).color(c.getRGB());
+        bufferBuilder.addVertex(m, minX, minY, minZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, minY, minZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, minY, maxZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, minX, minY, maxZ).setColor(c.getRGB());
 
-        bufferBuilder.vertex(m, minX, minY, minZ).color(c.getRGB());
-        bufferBuilder.vertex(m, minX, maxY, minZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, maxY, minZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, minY, minZ).color(c.getRGB());
+        bufferBuilder.addVertex(m, minX, minY, minZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, minX, maxY, minZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, maxY, minZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, minY, minZ).setColor(c.getRGB());
 
-        bufferBuilder.vertex(m, maxX, minY, minZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, maxY, minZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, maxY, maxZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, minY, maxZ).color(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, minY, minZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, maxY, minZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, maxY, maxZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, minY, maxZ).setColor(c.getRGB());
 
-        bufferBuilder.vertex(m, minX, minY, maxZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, minY, maxZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, maxY, maxZ).color(c.getRGB());
-        bufferBuilder.vertex(m, minX, maxY, maxZ).color(c.getRGB());
+        bufferBuilder.addVertex(m, minX, minY, maxZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, minY, maxZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, maxY, maxZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, minX, maxY, maxZ).setColor(c.getRGB());
 
-        bufferBuilder.vertex(m, minX, minY, minZ).color(c.getRGB());
-        bufferBuilder.vertex(m, minX, minY, maxZ).color(c.getRGB());
-        bufferBuilder.vertex(m, minX, maxY, maxZ).color(c.getRGB());
-        bufferBuilder.vertex(m, minX, maxY, minZ).color(c.getRGB());
+        bufferBuilder.addVertex(m, minX, minY, minZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, minX, minY, maxZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, minX, maxY, maxZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, minX, maxY, minZ).setColor(c.getRGB());
 
-        bufferBuilder.vertex(m, minX, maxY, minZ).color(c.getRGB());
-        bufferBuilder.vertex(m, minX, maxY, maxZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, maxY, maxZ).color(c.getRGB());
-        bufferBuilder.vertex(m, maxX, maxY, minZ).color(c.getRGB());
+        bufferBuilder.addVertex(m, minX, maxY, minZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, minX, maxY, maxZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, maxY, maxZ).setColor(c.getRGB());
+        bufferBuilder.addVertex(m, maxX, maxY, minZ).setColor(c.getRGB());
     }
 
-    public static void setFilledFadePoints(Box box, BufferBuilder buffer, Matrix4f posMatrix, Color c, Color c1) {
+    public static void setFilledFadePoints(AABB box, BufferBuilder buffer, Matrix4f posMatrix, Color c, Color c1) {
         Object cam = mc.getEntityRenderDispatcher().camera;
-        float minX = (float) (box.minX - CameraCompat.getPos(cam).getX());
-        float minY = (float) (box.minY - CameraCompat.getPos(cam).getY());
-        float minZ = (float) (box.minZ - CameraCompat.getPos(cam).getZ());
-        float maxX = (float) (box.maxX - CameraCompat.getPos(cam).getX());
-        float maxY = (float) (box.maxY - CameraCompat.getPos(cam).getY());
-        float maxZ = (float) (box.maxZ - CameraCompat.getPos(cam).getZ());
+        float minX = (float) (box.minX - CameraCompat.getPos(cam).x());
+        float minY = (float) (box.minY - CameraCompat.getPos(cam).y());
+        float minZ = (float) (box.minZ - CameraCompat.getPos(cam).z());
+        float maxX = (float) (box.maxX - CameraCompat.getPos(cam).x());
+        float maxY = (float) (box.maxY - CameraCompat.getPos(cam).y());
+        float maxZ = (float) (box.maxZ - CameraCompat.getPos(cam).z());
 
         free.minced.framework.render.RenderSystemCompat.enableCull();
 
-        buffer.vertex(posMatrix, minX, minY, minZ).color(c.getRGB());
-        buffer.vertex(posMatrix, minX, maxY, minZ).color(c1.getRGB());
-        buffer.vertex(posMatrix, maxX, maxY, minZ).color(c1.getRGB());
-        buffer.vertex(posMatrix, maxX, minY, minZ).color(c.getRGB());
+        buffer.addVertex(posMatrix, minX, minY, minZ).setColor(c.getRGB());
+        buffer.addVertex(posMatrix, minX, maxY, minZ).setColor(c1.getRGB());
+        buffer.addVertex(posMatrix, maxX, maxY, minZ).setColor(c1.getRGB());
+        buffer.addVertex(posMatrix, maxX, minY, minZ).setColor(c.getRGB());
 
-        buffer.vertex(posMatrix, maxX, minY, minZ).color(c.getRGB());
-        buffer.vertex(posMatrix, maxX, maxY, minZ).color(c1.getRGB());
-        buffer.vertex(posMatrix, maxX, maxY, maxZ).color(c1.getRGB());
-        buffer.vertex(posMatrix, maxX, minY, maxZ).color(c.getRGB());
+        buffer.addVertex(posMatrix, maxX, minY, minZ).setColor(c.getRGB());
+        buffer.addVertex(posMatrix, maxX, maxY, minZ).setColor(c1.getRGB());
+        buffer.addVertex(posMatrix, maxX, maxY, maxZ).setColor(c1.getRGB());
+        buffer.addVertex(posMatrix, maxX, minY, maxZ).setColor(c.getRGB());
 
-        buffer.vertex(posMatrix, minX, minY, maxZ).color(c.getRGB());
-        buffer.vertex(posMatrix, maxX, minY, maxZ).color(c.getRGB());
-        buffer.vertex(posMatrix, maxX, maxY, maxZ).color(c1.getRGB());
-        buffer.vertex(posMatrix, minX, maxY, maxZ).color(c1.getRGB());
+        buffer.addVertex(posMatrix, minX, minY, maxZ).setColor(c.getRGB());
+        buffer.addVertex(posMatrix, maxX, minY, maxZ).setColor(c.getRGB());
+        buffer.addVertex(posMatrix, maxX, maxY, maxZ).setColor(c1.getRGB());
+        buffer.addVertex(posMatrix, minX, maxY, maxZ).setColor(c1.getRGB());
 
-        buffer.vertex(posMatrix, minX, minY, minZ).color(c.getRGB());
-        buffer.vertex(posMatrix, minX, minY, maxZ).color(c.getRGB());
-        buffer.vertex(posMatrix, minX, maxY, maxZ).color(c1.getRGB());
-        buffer.vertex(posMatrix, minX, maxY, minZ).color(c1.getRGB());
+        buffer.addVertex(posMatrix, minX, minY, minZ).setColor(c.getRGB());
+        buffer.addVertex(posMatrix, minX, minY, maxZ).setColor(c.getRGB());
+        buffer.addVertex(posMatrix, minX, maxY, maxZ).setColor(c1.getRGB());
+        buffer.addVertex(posMatrix, minX, maxY, minZ).setColor(c1.getRGB());
 
-        buffer.vertex(posMatrix, minX, maxY, minZ).color(c1.getRGB());
-        buffer.vertex(posMatrix, minX, maxY, maxZ).color(c1.getRGB());
-        buffer.vertex(posMatrix, maxX, maxY, maxZ).color(c1.getRGB());
-        buffer.vertex(posMatrix, maxX, maxY, minZ).color(c1.getRGB());
+        buffer.addVertex(posMatrix, minX, maxY, minZ).setColor(c1.getRGB());
+        buffer.addVertex(posMatrix, minX, maxY, maxZ).setColor(c1.getRGB());
+        buffer.addVertex(posMatrix, maxX, maxY, maxZ).setColor(c1.getRGB());
+        buffer.addVertex(posMatrix, maxX, maxY, minZ).setColor(c1.getRGB());
 
         free.minced.framework.render.RenderSystemCompat.disableCull();
     }
 
     /** One line segment for the line shader: position, colour, direction (normal) and width. */
-    public static void vertexLine(@NotNull MatrixStack matrices, @NotNull VertexConsumer buffer, float x1, float y1, float z1, float x2, float y2, float z2, @NotNull Color lineColor) {
-        MatrixStack.Entry entry = matrices.peek();
+    public static void vertexLine(@NotNull PoseStack matrices, @NotNull VertexConsumer buffer, float x1, float y1, float z1, float x2, float y2, float z2, @NotNull Color lineColor) {
+        PoseStack.Pose entry = matrices.last();
         Vector3f normalVec = getNormal(x1, y1, z1, x2, y2, z2);
-        buffer.vertex(entry, x1, y1, z1).color(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).normal(entry, normalVec).lineWidth(LINE_WIDTH);
-        buffer.vertex(entry, x2, y2, z2).color(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).normal(entry, normalVec).lineWidth(LINE_WIDTH);
+        buffer.addVertex(entry, x1, y1, z1).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec).setLineWidth(LINE_WIDTH);
+        buffer.addVertex(entry, x2, y2, z2).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec).setLineWidth(LINE_WIDTH);
     }
 
     public static @NotNull Vector3f getNormal(float x1, float y1, float z1, float x2, float y2, float z2) {
         float xNormal = x2 - x1;
         float yNormal = y2 - y1;
         float zNormal = z2 - z1;
-        float normalSqrt = MathHelper.sqrt(xNormal * xNormal + yNormal * yNormal + zNormal * zNormal);
+        float normalSqrt = Mth.sqrt(xNormal * xNormal + yNormal * yNormal + zNormal * zNormal);
 
         return new Vector3f(xNormal / normalSqrt, yNormal / normalSqrt, zNormal / normalSqrt);
     }
-    public static @NotNull MatrixStack matrixFrom(double x, double y, double z) {
-        MatrixStack matrices = new MatrixStack();
+    public static @NotNull PoseStack matrixFrom(double x, double y, double z) {
+        PoseStack matrices = new PoseStack();
 
-        net.minecraft.client.render.Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
+        net.minecraft.client.Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+        matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
 
-        Vec3d cameraPos = CameraCompat.getPos(camera);
+        Vec3 cameraPos = CameraCompat.getPos(camera);
         matrices.translate(x - cameraPos.x, y - cameraPos.y, z - cameraPos.z);
 
         return matrices;
@@ -368,7 +361,7 @@ public class DrawHandler implements IHolder {
     public static void endRender() {
     }
     public static double getScaleFactor() {
-        return mc.getWindow().getScaleFactor();
+        return mc.getWindow().getGuiScale();
     }
     public static double interpolate(double oldValue, double newValue, double interpolationValue) {
         return (oldValue + (newValue - oldValue) * interpolationValue);
@@ -381,75 +374,75 @@ public class DrawHandler implements IHolder {
         Render2D.rect(x, y, width, height, c.getRGB());
     }
 
-    public static void drawGPS(DrawContext poseStack) {
+    public static void drawGPS(GuiGraphics poseStack) {
 
         if (SharedClass.GPS_POSITION != null) {
             float dst = getDistance(SharedClass.GPS_POSITION);
-            float xOffset = mc.getWindow().getScaledWidth() / 2f;
-            float yOffset = mc.getWindow().getScaledHeight() / 2f;
-            float yaw = getRotations(new Vec2f(SharedClass.GPS_POSITION.getX(), SharedClass.GPS_POSITION.getZ())) - mc.player.getYaw();
-            poseStack.getMatrices().translate(xOffset, yOffset);
-            poseStack.getMatrices().rotate(yaw * (float) Math.PI / 180.0F);
-            poseStack.getMatrices().translate(-xOffset, -yOffset);
+            float xOffset = mc.getWindow().getGuiScaledWidth() / 2f;
+            float yOffset = mc.getWindow().getGuiScaledHeight() / 2f;
+            float yaw = getRotations(new Vec2(SharedClass.GPS_POSITION.getX(), SharedClass.GPS_POSITION.getZ())) - mc.player.getYRot();
+            poseStack.pose().translate(xOffset, yOffset);
+            poseStack.pose().rotate(yaw * (float) Math.PI / 180.0F);
+            poseStack.pose().translate(-xOffset, -yOffset);
             drawTracerPointer(poseStack, xOffset, yOffset - 50, 0.5F, Minced.getInstance().getThemeHandler().getTheme().getFirstColor().getRGB());
-            poseStack.getMatrices().translate(xOffset, yOffset);
-            poseStack.getMatrices().rotate(-yaw * (float) Math.PI / 180.0F);
-            poseStack.getMatrices().translate(-xOffset, -yOffset);
+            poseStack.pose().translate(xOffset, yOffset);
+            poseStack.pose().rotate(-yaw * (float) Math.PI / 180.0F);
+            poseStack.pose().translate(-xOffset, -yOffset);
 
-            Fonts.SEMI_15.drawCenteredString(poseStack.getMatrices(), "GPS (" + (int) dst + " blocks)", (float) (Math.sin(Math.toRadians(yaw)) * 50f) + xOffset, (float) (yOffset - (Math.cos(Math.toRadians(yaw)) * 50f)) - 23, -1);
+            Fonts.SEMI_15.drawCenteredString(poseStack.pose(), "GPS (" + (int) dst + " blocks)", (float) (Math.sin(Math.toRadians(yaw)) * 50f) + xOffset, (float) (yOffset - (Math.cos(Math.toRadians(yaw)) * 50f)) - 23, -1);
 
             if (dst < 10)
                 SharedClass.GPS_POSITION = null;
         }
     }
-    public static void drawTracerPointer(DrawContext matrices, float x, float y, float size, int color) {
+    public static void drawTracerPointer(GuiGraphics matrices, float x, float y, float size, int color) {
         drawArrow(matrices, x, y, size + 8, new Color(color));
     }
     public static double absSinAnimation(double input) {
         return Math.abs(1 + Math.sin(input)) / 2;
     }
-    private static net.minecraft.client.render.RenderLayer linesThroughWalls;
+    private static net.minecraft.client.renderer.rendertype.RenderType linesThroughWalls;
 
     /**
      * Vanilla's line layer (normals + line width) without the depth test, so rings show through walls.
      * The RenderSystemCompat depth calls don't affect vanilla layers, which is why this needs its own pipeline.
      */
-    public static net.minecraft.client.render.RenderLayer linesThroughWalls() {
+    public static net.minecraft.client.renderer.rendertype.RenderType linesThroughWalls() {
         if (linesThroughWalls == null) {
-            com.mojang.blaze3d.pipeline.RenderPipeline pipeline = net.minecraft.client.gl.RenderPipelines.register(
-                    com.mojang.blaze3d.pipeline.RenderPipeline.builder(net.minecraft.client.gl.RenderPipelines.RENDERTYPE_LINES_SNIPPET)
-                            .withLocation(Identifier.of("minced", "pipeline/lines_through_walls"))
+            com.mojang.blaze3d.pipeline.RenderPipeline pipeline = net.minecraft.client.renderer.RenderPipelines.register(
+                    com.mojang.blaze3d.pipeline.RenderPipeline.builder(net.minecraft.client.renderer.RenderPipelines.LINES_SNIPPET)
+                            .withLocation(Identifier.fromNamespaceAndPath("minced", "pipeline/lines_through_walls"))
                             .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST)
                             .withDepthWrite(false)
                             .build());
-            linesThroughWalls = net.minecraft.client.render.RenderLayer.of("minced_lines_through_walls",
-                    net.minecraft.client.render.RenderSetup.builder(pipeline).build());
+            linesThroughWalls = net.minecraft.client.renderer.rendertype.RenderType.create("minced_lines_through_walls",
+                    net.minecraft.client.renderer.rendertype.RenderSetup.builder(pipeline).createRenderSetup());
         }
         return linesThroughWalls;
     }
 
-    public static void drawTargetEsp(MatrixStack stack, Entity target) {
-        float tickDelta = mc.getRenderTickCounter().getTickProgress(false);
+    public static void drawTargetEsp(PoseStack stack, Entity target) {
+        float tickDelta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         double cs = prevCircleStep + (circleStep - prevCircleStep) * tickDelta;
         double prevX = getEntityPrevX(target);
         double prevY = getEntityPrevY(target);
         double prevZ = getEntityPrevZ(target);
         Object cam = mc.getEntityRenderDispatcher().camera;
-        Vec3d camPos = CameraCompat.getPos(cam);
-        double x = prevX + (target.getX() - prevX) * tickDelta - camPos.getX();
-        double y = prevY + (target.getY() - prevY) * tickDelta - camPos.getY();
-        double z = prevZ + (target.getZ() - prevZ) * tickDelta - camPos.getZ();
+        Vec3 camPos = CameraCompat.getPos(cam);
+        double x = prevX + (target.getX() - prevX) * tickDelta - camPos.x();
+        double y = prevY + (target.getY() - prevY) * tickDelta - camPos.y();
+        double z = prevZ + (target.getZ() - prevZ) * tickDelta - camPos.z();
 
-        double radius = Math.max(target.getWidth() * 0.8, 0.65);
+        double radius = Math.max(target.getBbWidth() * 0.8, 0.65);
         double baseY = y + 0.06;
         double wave = Math.sin(cs) * 0.03;
         double ringY = baseY + wave;
 
         Color ringColor = ColorHandler.applyOpacity(ClientColors.getTheme().getAccentColor(), 190);
         int points = 64;
-        VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
+        MultiBufferSource.BufferSource immediate = mc.renderBuffers().bufferSource();
         VertexConsumer buffer = immediate.getBuffer(linesThroughWalls());
-        MatrixStack.Entry entry = stack.peek();
+        PoseStack.Pose entry = stack.last();
 
         for (int i = 0; i < points; i++) {
             double angle = Math.PI * 2.0 * i / points;
@@ -460,11 +453,11 @@ public class DrawHandler implements IHolder {
             float z2 = (float) (z + Math.sin(nextAngle) * radius);
             Vector3f normal = getNormal(x1, (float) ringY, z1, x2, (float) ringY, z2);
 
-            buffer.vertex(entry, x1, (float) ringY, z1).color(ringColor.getRGB()).normal(entry, normal).lineWidth(2.0f);
-            buffer.vertex(entry, x2, (float) ringY, z2).color(ringColor.getRGB()).normal(entry, normal).lineWidth(2.0f);
+            buffer.addVertex(entry, x1, (float) ringY, z1).setColor(ringColor.getRGB()).setNormal(entry, normal).setLineWidth(2.0f);
+            buffer.addVertex(entry, x2, (float) ringY, z2).setColor(ringColor.getRGB()).setNormal(entry, normal).setLineWidth(2.0f);
         }
 
-        immediate.draw();
+        immediate.endBatch();
     }
     public static void updateTargetESP() {
         prevCircleStep = circleStep;
@@ -475,15 +468,15 @@ public class DrawHandler implements IHolder {
      * (Render2D ignores the matrix stack, so this applies position and angle itself; it used to draw a plain,
      * unrotated square at the same spot for every target.)
      */
-    public static void drawArrow(DrawContext matrices, float x, float y, float size1, Color color) {
-        org.joml.Matrix3x2f m = matrices.getMatrices();
+    public static void drawArrow(GuiGraphics matrices, float x, float y, float size1, Color color) {
+        org.joml.Matrix3x2f m = matrices.pose();
         org.joml.Vector2f center = m.transformPosition(x, y + size1 / 2f, new org.joml.Vector2f());
         float degrees = (float) Math.toDegrees(Math.atan2(m.m01, m.m00));
         Minced.getInstance().getRenderCore().getTexturePipeline().drawTexture(SharedClass.ARROW_LOCATION,
                 center.x - size1 / 2f, center.y - size1 / 2f, size1, size1, 0f, 0f, 1f, 1f,
                 free.minced.framework.render2.ColorUtil.textureColors(color.getRGB()), new float[4], 1f, degrees);
     }
-    public static float getRotations(Vec2f vec) {
+    public static float getRotations(Vec2 vec) {
         if (mc.player == null) return 0;
         double x = vec.x - mc.player.getX();
         double z = vec.y - mc.player.getZ();
@@ -493,7 +486,7 @@ public class DrawHandler implements IHolder {
     public static int getDistance(BlockPos bp) {
         double d0 = mc.player.getX() - bp.getX();
         double d2 = mc.player.getZ() - bp.getZ();
-        return (int) (MathHelper.sqrt((float) (d0 * d0 + d2 * d2)));
+        return (int) (Mth.sqrt((float) (d0 * d0 + d2 * d2)));
     }
     public static void drawRound(Object matrices, float x, float y, float width, float height, float radius, Color color) {
         ShaderHandler.drawRound(matrices, x, y, width, height, radius, color);
@@ -591,10 +584,10 @@ public class DrawHandler implements IHolder {
         try {
             ByteBuffer data = BufferUtils.createByteBuffer(content.length).put(content);
             data.flip();
-            NativeImageBackedTexture tex = new NativeImageBackedTexture(() -> "texture", NativeImage.read(data));
+            DynamicTexture tex = new DynamicTexture(() -> "texture", NativeImage.read(data));
             // register right away on the render thread, so the next draw doesn't load a missing texture under this id
-            if (RenderSystem.isOnRenderThread()) mc.getTextureManager().registerTexture(i, tex);
-            else mc.execute(() -> mc.getTextureManager().registerTexture(i, tex));
+            if (RenderSystem.isOnRenderThread()) mc.getTextureManager().register(i, tex);
+            else mc.execute(() -> mc.getTextureManager().register(i, tex));
         } catch (Exception ignored) {
         }
     }
@@ -609,15 +602,15 @@ public class DrawHandler implements IHolder {
         drawRoundGradient(pPoseStack, x, y, width, height, 1, startColor, startColor, endColor, endColor);
     }
 
-    public static @NotNull Vec3d projectCoordinates(@NotNull Vec3d pos) {
+    public static @NotNull Vec3 projectCoordinates(@NotNull Vec3 pos) {
         Object camera = mc.getEntityRenderDispatcher().camera;
-        if (camera == null) return new Vec3d(0, 0, 0);
-        int displayHeight = mc.getWindow().getHeight();
+        if (camera == null) return new Vec3(0, 0, 0);
+        int displayHeight = mc.getWindow().getScreenHeight();
         int[] viewport = new int[4];
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
         Vector3f target = new Vector3f();
 
-        Vec3d cameraPos = CameraCompat.getPos(camera);
+        Vec3 cameraPos = CameraCompat.getPos(camera);
         double deltaX = pos.x - cameraPos.x;
         double deltaY = pos.y - cameraPos.y;
         double deltaZ = pos.z - cameraPos.z;
@@ -627,41 +620,41 @@ public class DrawHandler implements IHolder {
         Matrix4f matrixModel = new Matrix4f(lastModMat);
         matrixProj.mul(matrixModel).project(transformedCoordinates.x(), transformedCoordinates.y(), transformedCoordinates.z(), viewport, target);
 
-        return new Vec3d(target.x / mc.getWindow().getScaleFactor(), (displayHeight - target.y) / mc.getWindow().getScaleFactor(), target.z);
+        return new Vec3(target.x / mc.getWindow().getGuiScale(), (displayHeight - target.y) / mc.getWindow().getGuiScale(), target.z);
     }
-    public static void drawLineDebug(Vec3d start, Vec3d end, Color color) {
+    public static void drawLineDebug(Vec3 start, Vec3 end, Color color) {
         DEBUG_LINE_QUEUE.add(new DebugLineAction(start, end, color));
     }
 
     private static double getEntityPrevX(Entity entity) {
-        return entity.lastRenderX;
+        return entity.xOld;
     }
     private static double getEntityPrevY(Entity entity) {
-        return entity.lastRenderY;
+        return entity.yOld;
     }
     private static double getEntityPrevZ(Entity entity) {
-        return entity.lastRenderZ;
+        return entity.zOld;
     }
 
-    public record FillAction(Box box, Color color) {
+    public record FillAction(AABB box, Color color) {
     }
 
-    public record OutlineAction(Box box, Color color, float lineWidth) {
+    public record OutlineAction(AABB box, Color color, float lineWidth) {
     }
 
-    public record FadeAction(Box box, Color color, Color color2) {
+    public record FadeAction(AABB box, Color color, Color color2) {
     }
 
-    public record FillSideAction(Box box, Color color, Direction side) {
+    public record FillSideAction(AABB box, Color color, Direction side) {
     }
 
-    public record OutlineSideAction(Box box, Color color, float lineWidth, Direction side) {
+    public record OutlineSideAction(AABB box, Color color, float lineWidth, Direction side) {
     }
 
-    public record DebugLineAction(Vec3d start, Vec3d end, Color color) {
+    public record DebugLineAction(Vec3 start, Vec3 end, Color color) {
     }
 
-    public record LineAction(Vec3d start, Vec3d end, Color color) {
+    public record LineAction(Vec3 start, Vec3 end, Color color) {
     }
 
     public static class BlurredShadow {

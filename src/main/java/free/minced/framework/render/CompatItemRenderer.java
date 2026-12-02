@@ -1,12 +1,12 @@
 package free.minced.framework.render;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.item.ItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 /** Held-item rendering through the 1.21.11 HeldItemRenderer (ModelTransformationMode is now ItemDisplayContext). */
 public final class CompatItemRenderer {
@@ -21,8 +21,8 @@ public final class CompatItemRenderer {
         }
     }
 
-    public static void renderItem(ItemRenderer unused, LivingEntity entity, ItemStack stack, Object renderMode, boolean leftHanded, MatrixStack matrices, Object queue, int light) {
-        if (stack.isEmpty() || !(renderMode instanceof ItemDisplayContext context) || !(queue instanceof OrderedRenderCommandQueue commandQueue)) return;
-        MinecraftClient.getInstance().gameRenderer.firstPersonRenderer.renderItem(entity, stack, context, matrices, commandQueue, light);
+    public static void renderItem(ItemRenderer unused, LivingEntity entity, ItemStack stack, Object renderMode, boolean leftHanded, PoseStack matrices, Object queue, int light) {
+        if (stack.isEmpty() || !(renderMode instanceof ItemDisplayContext context) || !(queue instanceof SubmitNodeCollector commandQueue)) return;
+        Minecraft.getInstance().gameRenderer.itemInHandRenderer.renderItem(entity, stack, context, matrices, commandQueue, light);
     }
 }

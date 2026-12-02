@@ -1,8 +1,8 @@
 package free.minced.framework.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 
 /**
  * Stand-in for the RenderSystem state switches that Minecraft 1.21.5 removed (depth test, cull,
@@ -102,6 +102,6 @@ public final class RenderSystemCompat {
     }
 
     public static void recordRenderCall(Runnable runnable) {
-        MinecraftClient.getInstance().execute(runnable);
+        Minecraft.getInstance().execute(runnable);
     }
 }

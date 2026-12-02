@@ -1,8 +1,8 @@
 package free.minced.framework.interfaces.api;
 
-import net.minecraft.client.gui.DrawContext;
 import lombok.Getter;
 import lombok.Setter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.primary.IHolder;
 import free.minced.framework.render.GuiHandler;
 
@@ -18,7 +18,7 @@ public class CustomElement extends GuiHandler implements IHolder {
 
     }
 
-    public void render(DrawContext pDrawContextint, int mouseX, int mouseY) {
+    public void render(GuiGraphics pDrawContextint, int mouseX, int mouseY) {
     }
 
 

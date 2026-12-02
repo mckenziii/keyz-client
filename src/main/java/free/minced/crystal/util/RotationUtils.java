@@ -3,19 +3,19 @@ package free.minced.crystal.util;
 
 import free.minced.crystal.CrystalPvP;
 import free.minced.crystal.rotation.Rotation;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public final class RotationUtils {
-   public static Vec3d getEyesPos(PlayerEntity player) {
-      return player.getCameraPosVec(RenderUtils.tickProgress());
+   public static Vec3 getEyesPos(Player player) {
+      return player.getEyePosition(RenderUtils.tickProgress());
    }
 
    public static BlockPos getCameraBlockPos() {
-      return CrystalPvP.mc.gameRenderer.getCamera().getBlockPos();
+      return CrystalPvP.mc.gameRenderer.getMainCamera().blockPosition();
    }
 
    public static BlockPos getEyesBlockPos() {
@@ -26,18 +26,18 @@ public final class RotationUtils {
       );
    }
 
-   public static Vec3d getPlayerLookVec(float yaw, float pitch) {
+   public static Vec3 getPlayerLookVec(float yaw, float pitch) {
       float f = pitch * (float) (Math.PI / 180.0);
       float g = -yaw * (float) (Math.PI / 180.0);
-      float h = MathHelper.cos(g);
-      float i = MathHelper.sin(g);
-      float j = MathHelper.cos(f);
-      float k = MathHelper.sin(f);
-      return new Vec3d(i * j, -k, h * j);
+      float h = Mth.cos(g);
+      float i = Mth.sin(g);
+      float j = Mth.cos(f);
+      float k = Mth.sin(f);
+      return new Vec3(i * j, -k, h * j);
    }
 
-   public static Vec3d getPlayerLookVec(PlayerEntity player) {
-      return getPlayerLookVec(player.getYaw(), player.getPitch());
+   public static Vec3 getPlayerLookVec(Player player) {
+      return getPlayerLookVec(player.getYRot(), player.getXRot());
    }
 
    public static Rotation getDiff(Rotation rotation1, Rotation rotation2) {
@@ -48,8 +48,8 @@ public final class RotationUtils {
 
    public static Rotation getSmoothRotation(Rotation from, Rotation to, double speed) {
       return new Rotation(
-         MathHelper.lerpAngleDegrees((float)speed, (float)from.yaw(), (float)to.yaw()),
-         MathHelper.lerpAngleDegrees((float)speed, (float)from.pitch(), (float)to.pitch())
+         Mth.rotLerp((float)speed, (float)from.yaw(), (float)to.yaw()),
+         Mth.rotLerp((float)speed, (float)from.pitch(), (float)to.pitch())
       );
    }
 
@@ -58,23 +58,23 @@ public final class RotationUtils {
       return diff.yaw() + diff.pitch();
    }
 
-   public static Vec3d getClientLookVec() {
+   public static Vec3 getClientLookVec() {
       return getPlayerLookVec(CrystalPvP.mc.player);
    }
 
-   public static Rotation getDirection(Entity entity, Vec3d vec) {
+   public static Rotation getDirection(Entity entity, Vec3 vec) {
       double dx = vec.x - entity.getX();
       double dy = vec.y - entity.getY();
       double dz = vec.z - entity.getZ();
-      double dist = MathHelper.sqrt((float)(dx * dx + dz * dz));
-      return new Rotation(MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(dz, dx)) - 90.0), -MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(dy, dist))));
+      double dist = Mth.sqrt((float)(dx * dx + dz * dz));
+      return new Rotation(Mth.wrapDegrees(Math.toDegrees(Math.atan2(dz, dx)) - 90.0), -Mth.wrapDegrees(Math.toDegrees(Math.atan2(dy, dist))));
    }
 
    public static double getAngleToRotation(Rotation rotation) {
-      double currentYaw = MathHelper.wrapDegrees(CrystalPvP.mc.player.getYaw());
-      double currentPitch = MathHelper.wrapDegrees(CrystalPvP.mc.player.getPitch());
-      double diffYaw = MathHelper.wrapDegrees(currentYaw - rotation.yaw());
-      double diffPitch = MathHelper.wrapDegrees(currentPitch - rotation.pitch());
+      double currentYaw = Mth.wrapDegrees(CrystalPvP.mc.player.getYRot());
+      double currentPitch = Mth.wrapDegrees(CrystalPvP.mc.player.getXRot());
+      double diffYaw = Mth.wrapDegrees(currentYaw - rotation.yaw());
+      double diffPitch = Mth.wrapDegrees(currentPitch - rotation.pitch());
       return Math.sqrt(diffYaw * diffYaw + diffPitch * diffPitch);
    }
 }

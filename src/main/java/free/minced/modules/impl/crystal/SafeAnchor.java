@@ -3,6 +3,24 @@ package free.minced.modules.impl.crystal;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 import free.minced.crystal.event.GameRenderListener;
 import free.minced.crystal.event.TickListener;
 import free.minced.crystal.Category;
@@ -17,24 +35,6 @@ import free.minced.crystal.util.KeyUtils;
 import free.minced.crystal.util.RenderUtils;
 import free.minced.crystal.util.WorldUtils;
 import free.minced.crystal.rotation.RotationHandler;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.block.BlockState;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
 
 @ModuleDescriptor(name = "SafeAnchor", category = ModuleCategory.CRYSTAL)
 public final class SafeAnchor extends CrystalModule implements TickListener, GameRenderListener {
@@ -95,8 +95,8 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
       if (this.mc.player != null && this.isActive && this.mode.isMode(SafeAnchor.Mode.CAMERA) && this.hasRotationTarget) {
          long now = System.nanoTime();
          if (!this.cameraInitialized) {
-            this.cameraYaw = this.mc.player.getYaw();
-            this.cameraPitch = this.mc.player.getPitch();
+            this.cameraYaw = this.mc.player.getYRot();
+            this.cameraPitch = this.mc.player.getXRot();
             this.lastFrameTime = now;
             this.cameraInitialized = true;
          } else {
@@ -105,31 +105,31 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
             deltaTime = Math.min(deltaTime, 0.1F);
             float speed = this.rotationSpeed.getValueFloat() * 3.0F;
             float factor = 1.0F - (float)Math.exp(-speed * deltaTime);
-            float yawDiff = MathHelper.wrapDegrees(this.targetYaw - this.cameraYaw);
+            float yawDiff = Mth.wrapDegrees(this.targetYaw - this.cameraYaw);
             float pitchDiff = this.targetPitch - this.cameraPitch;
             this.cameraYaw += yawDiff * factor;
             this.cameraPitch += pitchDiff * factor;
-            this.cameraPitch = MathHelper.clamp(this.cameraPitch, -90.0F, 90.0F);
-            if (this.mc.options != null && this.mc.options.getMouseSensitivity() != null) {
-               float sens = ((Double)this.mc.options.getMouseSensitivity().getValue()).floatValue() * 0.6F + 0.2F;
+            this.cameraPitch = Mth.clamp(this.cameraPitch, -90.0F, 90.0F);
+            if (this.mc.options != null && this.mc.options.sensitivity() != null) {
+               float sens = ((Double)this.mc.options.sensitivity().get()).floatValue() * 0.6F + 0.2F;
                float gcd = sens * sens * sens * 1.2F;
-               float finalYawDiff = this.cameraYaw - this.mc.player.getYaw();
-               float finalPitchDiff = this.cameraPitch - this.mc.player.getPitch();
+               float finalYawDiff = this.cameraYaw - this.mc.player.getYRot();
+               float finalPitchDiff = this.cameraPitch - this.mc.player.getXRot();
                float yawGridDiff = Math.round(finalYawDiff / gcd) * gcd;
                float pitchGridDiff = Math.round(finalPitchDiff / gcd) * gcd;
-               this.cameraYaw = this.mc.player.getYaw() + yawGridDiff;
-               this.cameraPitch = MathHelper.clamp(this.mc.player.getPitch() + pitchGridDiff, -90.0F, 90.0F);
+               this.cameraYaw = this.mc.player.getYRot() + yawGridDiff;
+               this.cameraPitch = Mth.clamp(this.mc.player.getXRot() + pitchGridDiff, -90.0F, 90.0F);
             }
 
-            this.mc.player.setYaw(this.cameraYaw);
-            this.mc.player.setPitch(this.cameraPitch);
+            this.mc.player.setYRot(this.cameraYaw);
+            this.mc.player.setXRot(this.cameraPitch);
          }
       }
    }
 
    @Override
    public void onTick() {
-      if (this.mc.currentScreen == null && this.mc.player != null && this.mc.world != null) {
+      if (this.mc.screen == null && this.mc.player != null && this.mc.level != null) {
          if (this.finishCooldown > 0) {
             this.finishCooldown--;
          } else {
@@ -197,14 +197,14 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
          this.fullReset();
       } else {
          BlockPos hitPos = hitResult.getBlockPos();
-         BlockState hitState = this.mc.world.getBlockState(hitPos);
-         if (hitState.isOf(Blocks.RESPAWN_ANCHOR)) {
+         BlockState hitState = this.mc.level.getBlockState(hitPos);
+         if (hitState.is(Blocks.RESPAWN_ANCHOR)) {
             this.targetAnchorPos = hitPos;
-            if (this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(this.targetAnchorPos)) > this.range.getValue()) {
+            if (this.mc.player.position().distanceTo(Vec3.atCenterOf(this.targetAnchorPos)) > this.range.getValue()) {
                this.fullReset();
             } else {
                this.computeProtectionPos();
-               Vec3d chargeTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
+               Vec3 chargeTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
                this.setRotationTarget(chargeTarget);
                if (BlockUtils.isAnchorCharged(this.targetAnchorPos)) {
                   this.advanceTo(SafeAnchor.Step.PLACE_SHIELD);
@@ -216,14 +216,14 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
             if (this.isReplaceable(hitPos)) {
                this.targetAnchorPos = hitPos;
             } else {
-               this.targetAnchorPos = hitPos.offset(hitResult.getSide());
+               this.targetAnchorPos = hitPos.relative(hitResult.getDirection());
             }
 
-            if (this.mc.player.getEntityPos().distanceTo(Vec3d.ofCenter(this.targetAnchorPos)) > this.range.getValue()) {
+            if (this.mc.player.position().distanceTo(Vec3.atCenterOf(this.targetAnchorPos)) > this.range.getValue()) {
                this.fullReset();
-            } else if (this.mc.world.getBlockState(this.targetAnchorPos).isOf(Blocks.RESPAWN_ANCHOR)) {
+            } else if (this.mc.level.getBlockState(this.targetAnchorPos).is(Blocks.RESPAWN_ANCHOR)) {
                this.computeProtectionPos();
-               Vec3d chargeTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
+               Vec3 chargeTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
                this.setRotationTarget(chargeTarget);
                if (BlockUtils.isAnchorCharged(this.targetAnchorPos)) {
                   this.advanceTo(SafeAnchor.Step.PLACE_SHIELD);
@@ -234,7 +234,7 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
                this.computeProtectionPos();
                BlockHitResult placementHit = this.findPlacementSide(this.targetAnchorPos);
                if (placementHit != null) {
-                  Vec3d aimTarget = this.calculateMinimalAngleTarget(placementHit.getBlockPos(), placementHit.getSide());
+                  Vec3 aimTarget = this.calculateMinimalAngleTarget(placementHit.getBlockPos(), placementHit.getDirection());
                   this.setRotationTarget(aimTarget);
                }
 
@@ -247,8 +247,8 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
    private void executePlaceAnchor() {
       if (this.targetAnchorPos == null) {
          this.fullReset();
-      } else if (this.mc.world.getBlockState(this.targetAnchorPos).isOf(Blocks.RESPAWN_ANCHOR)) {
-         Vec3d chargeTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
+      } else if (this.mc.level.getBlockState(this.targetAnchorPos).is(Blocks.RESPAWN_ANCHOR)) {
+         Vec3 chargeTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
          this.setRotationTarget(chargeTarget);
          this.advanceTo(SafeAnchor.Step.CHARGE_ANCHOR);
       } else if (!this.isReplaceable(this.targetAnchorPos)) {
@@ -260,16 +260,16 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
          if (hit == null) {
             this.fullReset();
          } else {
-            Vec3d aimTarget = this.calculateMinimalAngleTarget(hit.getBlockPos(), hit.getSide());
+            Vec3 aimTarget = this.calculateMinimalAngleTarget(hit.getBlockPos(), hit.getDirection());
             this.setRotationTarget(aimTarget);
             this.applyRotation(this.targetYaw, this.targetPitch);
             if (this.isRotationClose()) {
                if (!this.swapTo(Items.RESPAWN_ANCHOR)) {
                   this.fullReset();
                } else {
-                  BlockHitResult placementHit = new BlockHitResult(aimTarget, hit.getSide(), hit.getBlockPos(), false);
+                  BlockHitResult placementHit = new BlockHitResult(aimTarget, hit.getDirection(), hit.getBlockPos(), false);
                   this.performBlockInteraction(placementHit);
-                  Vec3d chargeTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
+                  Vec3 chargeTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
                   this.setRotationTarget(chargeTarget);
                   this.advanceTo(SafeAnchor.Step.CHARGE_ANCHOR);
                }
@@ -286,7 +286,7 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
       } else if (!this.hasItem(Items.GLOWSTONE)) {
          this.fullReset();
       } else {
-         Vec3d aimTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
+         Vec3 aimTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
          this.setRotationTarget(aimTarget);
          this.applyRotation(this.targetYaw, this.targetPitch);
          if (this.isRotationClose()) {
@@ -307,7 +307,7 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
          if (hit == null) {
             this.skipShield();
          } else {
-            Vec3d aimTarget = this.calculateMinimalAngleTarget(hit.getBlockPos(), hit.getSide());
+            Vec3 aimTarget = this.calculateMinimalAngleTarget(hit.getBlockPos(), hit.getDirection());
             if (aimTarget == null) {
                this.skipShield();
             } else {
@@ -315,7 +315,7 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
                this.applyRotation(this.targetYaw, this.targetPitch);
                if (this.isRotationClose()) {
                   if (this.hasItem(Items.GLOWSTONE) && this.swapTo(Items.GLOWSTONE)) {
-                     BlockHitResult placementHit = new BlockHitResult(aimTarget, hit.getSide(), hit.getBlockPos(), false);
+                     BlockHitResult placementHit = new BlockHitResult(aimTarget, hit.getDirection(), hit.getBlockPos(), false);
                      this.performBlockInteraction(placementHit);
                      this.skipShield();
                   } else {
@@ -331,7 +331,7 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
 
    private void skipShield() {
       if (this.targetAnchorPos != null) {
-         Vec3d explodeTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
+         Vec3 explodeTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
          this.setRotationTarget(explodeTarget);
       }
 
@@ -343,7 +343,7 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
          boolean foundInHotbar = false;
 
          for (int i = 0; i < 9; i++) {
-            if (this.mc.player.getInventory().getStack(i).isOf(Items.TOTEM_OF_UNDYING)) {
+            if (this.mc.player.getInventory().getItem(i).is(Items.TOTEM_OF_UNDYING)) {
                InventoryUtils.setInvSlot(i);
                foundInHotbar = true;
                break;
@@ -354,8 +354,8 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
             int safeSlot = this.findSafeSlotForExplode();
             InventoryUtils.setInvSlot(safeSlot);
          } else {
-            ItemStack mainHandItem = this.mc.player.getMainHandStack();
-            if (mainHandItem.isOf(Items.GLOWSTONE) || mainHandItem.isOf(Items.RESPAWN_ANCHOR)) {
+            ItemStack mainHandItem = this.mc.player.getMainHandItem();
+            if (mainHandItem.is(Items.GLOWSTONE) || mainHandItem.is(Items.RESPAWN_ANCHOR)) {
                int safeSlot = this.findSafeSlotForExplode();
                InventoryUtils.setInvSlot(safeSlot);
             }
@@ -375,7 +375,7 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
       } else if (this.checkLoot.getValue() && this.hasLootNearby(this.targetAnchorPos)) {
          this.fullReset();
       } else {
-         Vec3d aimTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
+         Vec3 aimTarget = this.calculateMinimalAngleTarget(this.targetAnchorPos, Direction.UP);
          this.setRotationTarget(aimTarget);
          this.applyRotation(this.targetYaw, this.targetPitch);
          if (this.isRotationClose()) {
@@ -402,14 +402,14 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
       this.cameraInitialized = false;
       RotationHandler.clearSilent();
       if (this.mc.player != null) {
-         this.targetYaw = this.mc.player.getYaw();
-         this.targetPitch = this.mc.player.getPitch();
+         this.targetYaw = this.mc.player.getYRot();
+         this.targetPitch = this.mc.player.getXRot();
       }
    }
 
-   private void setRotationTarget(Vec3d worldPos) {
+   private void setRotationTarget(Vec3 worldPos) {
       if (this.mc.player != null) {
-         Vec3d eyes = this.mc.player.getCameraPosVec(RenderUtils.tickProgress());
+         Vec3 eyes = this.mc.player.getEyePosition(RenderUtils.tickProgress());
          double dx = worldPos.x - eyes.x;
          double dy = worldPos.y - eyes.y;
          double dz = worldPos.z - eyes.z;
@@ -427,7 +427,7 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
             RotationHandler.setSilent(yaw, pitch, speed);
          } else if (this.mode.isMode(SafeAnchor.Mode.CAMERA)) {
             float speed = Math.min(9.5F, Math.max(1.0F, this.rotationSpeed.getValueFloat()));
-            RotationHandler.setSilent(this.mc.player.getYaw(), this.mc.player.getPitch(), speed);
+            RotationHandler.setSilent(this.mc.player.getYRot(), this.mc.player.getXRot(), speed);
          }
       }
    }
@@ -447,50 +447,50 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
          currentYaw = RotationHandler.getSilentYaw();
          currentPitch = RotationHandler.getSilentPitch();
       } else {
-         currentYaw = this.mc.player.getYaw();
-         currentPitch = this.mc.player.getPitch();
+         currentYaw = this.mc.player.getYRot();
+         currentPitch = this.mc.player.getXRot();
       }
 
-      float yawDiff = Math.abs(MathHelper.wrapDegrees(this.targetYaw - currentYaw));
+      float yawDiff = Math.abs(Mth.wrapDegrees(this.targetYaw - currentYaw));
       float pitchDiff = Math.abs(this.targetPitch - currentPitch);
       return yawDiff < 5.0F && pitchDiff < 5.0F;
    }
 
-   private Vec3d calculateMinimalAngleTarget(BlockPos pos, Direction side) {
-      if (this.mc.player != null && this.mc.world != null) {
+   private Vec3 calculateMinimalAngleTarget(BlockPos pos, Direction side) {
+      if (this.mc.player != null && this.mc.level != null) {
          float currentYaw = this.mode.isMode(SafeAnchor.Mode.SILENT) && RotationHandler.isSilentActive()
             ? RotationHandler.getSilentYaw()
-            : this.mc.player.getYaw();
+            : this.mc.player.getYRot();
          float currentPitch = this.mode.isMode(SafeAnchor.Mode.SILENT) && RotationHandler.isSilentActive()
             ? RotationHandler.getSilentPitch()
-            : this.mc.player.getPitch();
+            : this.mc.player.getXRot();
          BlockHitResult currentHit = this.rayTraceBlocks(currentYaw, currentPitch, this.range.getValue());
          if (currentHit != null && currentHit.getType() == Type.BLOCK && currentHit.getBlockPos().equals(pos)) {
-            return currentHit.getPos();
+            return currentHit.getLocation();
          }
 
-         Vec3d bestTarget = Vec3d.ofCenter(pos);
+         Vec3 bestTarget = Vec3.atCenterOf(pos);
          double minAngleDelta = Double.MAX_VALUE;
-         Box box = new Box(pos);
+         AABB box = new AABB(pos);
          double[] xSamples = new double[]{box.minX + 0.1, box.minX + 0.3, box.minX + 0.5, box.maxX - 0.3, box.maxX - 0.1};
          double[] ySamples = new double[]{box.minY + 0.1, box.minY + 0.3, box.minY + 0.5, box.maxY - 0.3, box.maxY - 0.1};
          double[] zSamples = new double[]{box.minZ + 0.1, box.minZ + 0.3, box.minZ + 0.5, box.maxZ - 0.3, box.maxZ - 0.1};
-         Vec3d eyes = this.mc.player.getCameraPosVec(RenderUtils.tickProgress());
+         Vec3 eyes = this.mc.player.getEyePosition(RenderUtils.tickProgress());
 
          for (double x : xSamples) {
             for (double y : ySamples) {
                for (double z : zSamples) {
-                  Vec3d sample = new Vec3d(x, y, z);
-                  RaycastContext clipContext = new RaycastContext(eyes, sample, ShapeType.COLLIDER, FluidHandling.NONE, this.mc.player);
-                  BlockHitResult blockCheck = this.mc.world.raycast(clipContext);
-                  if (blockCheck.getType() == Type.MISS || !(blockCheck.getPos().squaredDistanceTo(eyes) < sample.squaredDistanceTo(eyes) - 0.05)) {
+                  Vec3 sample = new Vec3(x, y, z);
+                  ClipContext clipContext = new ClipContext(eyes, sample, Block.COLLIDER, Fluid.NONE, this.mc.player);
+                  BlockHitResult blockCheck = this.mc.level.clip(clipContext);
+                  if (blockCheck.getType() == Type.MISS || !(blockCheck.getLocation().distanceToSqr(eyes) < sample.distanceToSqr(eyes) - 0.05)) {
                      double dx = sample.x - eyes.x;
                      double dy = sample.y - eyes.y;
                      double dz = sample.z - eyes.z;
                      double distXZ = Math.sqrt(dx * dx + dz * dz);
                      float yRot = (float)Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
                      float xRot = (float)(-Math.toDegrees(Math.atan2(dy, distXZ)));
-                     float yDiff = Math.abs(MathHelper.wrapDegrees(yRot - currentYaw));
+                     float yDiff = Math.abs(Mth.wrapDegrees(yRot - currentYaw));
                      float xDiff = Math.abs(xRot - currentPitch);
                      double delta = yDiff + xDiff;
                      if (delta < minAngleDelta) {
@@ -504,32 +504,32 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
 
          return bestTarget;
       } else {
-         return Vec3d.ofCenter(pos);
+         return Vec3.atCenterOf(pos);
       }
    }
 
    private BlockHitResult rayTraceBlocks(float yaw, float pitch, double reach) {
-      if (this.mc.player != null && this.mc.world != null) {
-         Vec3d src = this.mc.player.getCameraPosVec(RenderUtils.tickProgress());
+      if (this.mc.player != null && this.mc.level != null) {
+         Vec3 src = this.mc.player.getEyePosition(RenderUtils.tickProgress());
          float yawRad = (float)Math.toRadians(yaw);
          float pitchRad = (float)Math.toRadians(pitch);
-         double f = -MathHelper.sin(yawRad) * MathHelper.cos(pitchRad);
-         double g = -MathHelper.sin(pitchRad);
-         double h = MathHelper.cos(yawRad) * MathHelper.cos(pitchRad);
-         Vec3d end = src.add(f * reach, g * reach, h * reach);
-         return this.mc.world.raycast(new RaycastContext(src, end, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+         double f = -Mth.sin(yawRad) * Mth.cos(pitchRad);
+         double g = -Mth.sin(pitchRad);
+         double h = Mth.cos(yawRad) * Mth.cos(pitchRad);
+         Vec3 end = src.add(f * reach, g * reach, h * reach);
+         return this.mc.level.clip(new ClipContext(src, end, Block.OUTLINE, Fluid.NONE, this.mc.player));
       } else {
          return null;
       }
    }
 
    private void performBlockInteraction(BlockHitResult hit) {
-      if (this.mc.player != null && this.mc.interactionManager != null && hit != null) {
+      if (this.mc.player != null && this.mc.gameMode != null && hit != null) {
          if (this.mode.isMode(SafeAnchor.Mode.CAMERA)) {
-            if (this.mc.interactionManager.interactBlock(this.mc.player, Hand.MAIN_HAND, hit).isAccepted()) {
-               this.mc.player.swingHand(Hand.MAIN_HAND);
+            if (this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit).consumesAction()) {
+               this.mc.player.swing(InteractionHand.MAIN_HAND);
             } else {
-               this.mc.interactionManager.interactItem(this.mc.player, Hand.MAIN_HAND);
+               this.mc.gameMode.useItem(this.mc.player, InteractionHand.MAIN_HAND);
             }
          } else {
             WorldUtils.placeBlock(hit, true);
@@ -538,16 +538,16 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
    }
 
    private BlockHitResult getTargetBlockHitResult() {
-      if (this.mc.player != null && this.mc.world != null) {
-         if (this.mc.crosshairTarget instanceof BlockHitResult hitResult && hitResult.getType() == Type.BLOCK) {
+      if (this.mc.player != null && this.mc.level != null) {
+         if (this.mc.hitResult instanceof BlockHitResult hitResult && hitResult.getType() == Type.BLOCK) {
             return hitResult;
          } else {
-            Vec3d src = this.mc.player.getCameraPosVec(RenderUtils.tickProgress());
-            Vec3d look = this.mc.player.getRotationVector();
-            Vec3d end = src.add(look.multiply(this.range.getValue()));
+            Vec3 src = this.mc.player.getEyePosition(RenderUtils.tickProgress());
+            Vec3 look = this.mc.player.getLookAngle();
+            Vec3 end = src.add(look.scale(this.range.getValue()));
             BlockHitResult blockRaytrace = this.mc
-               .world
-               .raycast(new RaycastContext(src, end, ShapeType.OUTLINE, FluidHandling.NONE, this.mc.player));
+               .level
+               .clip(new ClipContext(src, end, Block.OUTLINE, Fluid.NONE, this.mc.player));
             return blockRaytrace != null && blockRaytrace.getType() == Type.BLOCK ? blockRaytrace : null;
          }
       } else {
@@ -561,11 +561,11 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
       };
 
       for (Direction dir : directions) {
-         BlockPos neighbor = pos.offset(dir);
+         BlockPos neighbor = pos.relative(dir);
          if (!this.isReplaceable(neighbor)) {
             return new BlockHitResult(
-               Vec3d.ofCenter(neighbor)
-                  .add(dir.getOpposite().getOffsetX() * 0.5, dir.getOpposite().getOffsetY() * 0.5, dir.getOpposite().getOffsetZ() * 0.5),
+               Vec3.atCenterOf(neighbor)
+                  .add(dir.getOpposite().getStepX() * 0.5, dir.getOpposite().getStepY() * 0.5, dir.getOpposite().getStepZ() * 0.5),
                dir.getOpposite(),
                neighbor,
                false
@@ -578,26 +578,26 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
 
    private void computeProtectionPos() {
       if (this.mc.player != null && this.targetAnchorPos != null) {
-         Vec3d playerPos = this.mc.player.getEntityPos();
-         Vec3d anchorPos = Vec3d.ofCenter(this.targetAnchorPos);
-         Vec3d midpoint = playerPos.add(0.0, 0.5, 0.0).add(anchorPos).multiply(0.5);
-         BlockPos protPos = BlockPos.ofFloored(midpoint.x, midpoint.y, midpoint.z);
-         if (this.mc.player.getBlockPos().getY() > this.targetAnchorPos.getY()) {
-            int playerY = this.mc.player.getBlockPos().getY();
+         Vec3 playerPos = this.mc.player.position();
+         Vec3 anchorPos = Vec3.atCenterOf(this.targetAnchorPos);
+         Vec3 midpoint = playerPos.add(0.0, 0.5, 0.0).add(anchorPos).scale(0.5);
+         BlockPos protPos = BlockPos.containing(midpoint.x, midpoint.y, midpoint.z);
+         if (this.mc.player.blockPosition().getY() > this.targetAnchorPos.getY()) {
+            int playerY = this.mc.player.blockPosition().getY();
             int anchorY = this.targetAnchorPos.getY();
             int targetY = (playerY + anchorY) / 2;
             protPos = new BlockPos((int)Math.floor(midpoint.x), targetY, (int)Math.floor(midpoint.z));
          }
 
-         if (protPos.equals(this.targetAnchorPos) || protPos.equals(this.mc.player.getBlockPos())) {
-            Direction facing = Direction.fromHorizontalDegrees(this.mc.player.getYaw());
-            protPos = this.mc.player.getBlockPos().offset(facing);
-            if (this.mc.player.getBlockPos().getY() > this.targetAnchorPos.getY()) {
-               protPos = protPos.down();
+         if (protPos.equals(this.targetAnchorPos) || protPos.equals(this.mc.player.blockPosition())) {
+            Direction facing = Direction.fromYRot(this.mc.player.getYRot());
+            protPos = this.mc.player.blockPosition().relative(facing);
+            if (this.mc.player.blockPosition().getY() > this.targetAnchorPos.getY()) {
+               protPos = protPos.below();
             }
 
             if (protPos.equals(this.targetAnchorPos)) {
-               protPos = this.targetAnchorPos.up();
+               protPos = this.targetAnchorPos.above();
             }
          }
 
@@ -606,25 +606,25 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
    }
 
    private boolean isReplaceable(BlockPos pos) {
-      if (this.mc.world != null && pos != null) {
-         BlockState blockState = this.mc.world.getBlockState(pos);
+      if (this.mc.level != null && pos != null) {
+         BlockState blockState = this.mc.level.getBlockState(pos);
          return blockState.isAir()
             ? true
-            : blockState.isOf(Blocks.SHORT_GRASS)
-               || blockState.isOf(Blocks.TALL_GRASS)
-               || blockState.isOf(Blocks.FERN)
-               || blockState.isOf(Blocks.LARGE_FERN)
-               || blockState.isOf(Blocks.DEAD_BUSH)
-               || blockState.isOf(Blocks.VINE)
-               || blockState.isOf(Blocks.FIRE)
-               || blockState.isOf(Blocks.SOUL_FIRE)
-               || blockState.isOf(Blocks.WATER)
-               || blockState.isOf(Blocks.LAVA)
-               || blockState.isOf(Blocks.SNOW)
-               || blockState.isOf(Blocks.SEAGRASS)
-               || blockState.isOf(Blocks.TALL_SEAGRASS)
-               || blockState.isOf(Blocks.KELP)
-               || blockState.isReplaceable();
+            : blockState.is(Blocks.SHORT_GRASS)
+               || blockState.is(Blocks.TALL_GRASS)
+               || blockState.is(Blocks.FERN)
+               || blockState.is(Blocks.LARGE_FERN)
+               || blockState.is(Blocks.DEAD_BUSH)
+               || blockState.is(Blocks.VINE)
+               || blockState.is(Blocks.FIRE)
+               || blockState.is(Blocks.SOUL_FIRE)
+               || blockState.is(Blocks.WATER)
+               || blockState.is(Blocks.LAVA)
+               || blockState.is(Blocks.SNOW)
+               || blockState.is(Blocks.SEAGRASS)
+               || blockState.is(Blocks.TALL_SEAGRASS)
+               || blockState.is(Blocks.KELP)
+               || blockState.canBeReplaced();
       } else {
          return false;
       }
@@ -636,12 +636,12 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
       }
 
       for (int i = 0; i < 9; i++) {
-         if (this.mc.player.getInventory().getStack(i).isOf(item)) {
+         if (this.mc.player.getInventory().getItem(i).is(item)) {
             return true;
          }
       }
 
-      return this.mc.player.getOffHandStack().isOf(item);
+      return this.mc.player.getOffhandItem().is(item);
    }
 
    private int findSafeSlotForExplode() {
@@ -650,14 +650,14 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
       }
 
       int preferredSlot = this.totemSlot.getValueInt() - 1;
-      ItemStack preferredStack = this.mc.player.getInventory().getStack(preferredSlot);
-      if (!preferredStack.isOf(Items.GLOWSTONE) && !preferredStack.isOf(Items.RESPAWN_ANCHOR)) {
+      ItemStack preferredStack = this.mc.player.getInventory().getItem(preferredSlot);
+      if (!preferredStack.is(Items.GLOWSTONE) && !preferredStack.is(Items.RESPAWN_ANCHOR)) {
          return preferredSlot;
       }
 
       for (int i = 0; i < 9; i++) {
-         ItemStack stack = this.mc.player.getInventory().getStack(i);
-         if (!stack.isOf(Items.GLOWSTONE) && !stack.isOf(Items.RESPAWN_ANCHOR)) {
+         ItemStack stack = this.mc.player.getInventory().getItem(i);
+         if (!stack.is(Items.GLOWSTONE) && !stack.is(Items.RESPAWN_ANCHOR)) {
             return i;
          }
       }
@@ -670,12 +670,12 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
          return false;
       }
 
-      if (this.mc.player.getMainHandStack().isOf(item)) {
+      if (this.mc.player.getMainHandItem().is(item)) {
          return true;
       }
 
       for (int i = 0; i < 9; i++) {
-         if (this.mc.player.getInventory().getStack(i).isOf(item)) {
+         if (this.mc.player.getInventory().getItem(i).is(item)) {
             InventoryUtils.setInvSlot(i);
             return true;
          }
@@ -685,15 +685,15 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
    }
 
    private boolean hasLootNearby(BlockPos anchorPos) {
-      if (this.mc.world == null) {
+      if (this.mc.level == null) {
          return false;
       }
 
-      Box searchBox = new Box(anchorPos).expand(3.5);
+      AABB searchBox = new AABB(anchorPos).inflate(3.5);
 
-      for (Entity entity : this.mc.world.getOtherEntities(null, searchBox)) {
+      for (Entity entity : this.mc.level.getEntities(null, searchBox)) {
          if (entity instanceof ItemEntity itemEntity) {
-            ItemStack stack = itemEntity.getStack();
+            ItemStack stack = itemEntity.getItem();
             if (this.isHighValueLoot(stack)) {
                return true;
             }

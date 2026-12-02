@@ -12,14 +12,14 @@ import free.minced.primary.game.PlayerHandler;
 import free.minced.systems.setting.impl.BindSetting;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 @ModuleDescriptor(name = "AutoSwap", category = ModuleCategory.COMBAT)
 public class AutoSwap extends Module {
@@ -43,7 +43,7 @@ public class AutoSwap extends Module {
                     return;
                 }
 
-                Item item = mc.player.getOffHandStack().getItem();
+                Item item = mc.player.getOffhandItem().getItem();
 
                 if (item == getItem(firstItem.getCurrentMode())) {
                     swapItem(getItem(secondItem.getCurrentMode()));
@@ -75,7 +75,7 @@ public class AutoSwap extends Module {
             return;
         }
 
-        if (mc.player.getOffHandStack().getItem() != item) {
+        if (mc.player.getOffhandItem().getItem() != item) {
             swapItem(itemSlot);
         }
     }
@@ -94,19 +94,19 @@ public class AutoSwap extends Module {
             AutoTotem.windowSwapToOffhand(slot);
         }
         if (swapMode.is("ViaVersion 1.17+")) {
-            mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, slot, 40, SlotActionType.SWAP, mc.player);
-            IHolder.sendPacket(new CloseHandledScreenC2SPacket(mc.player.currentScreenHandler.syncId));
+            mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot, 40, ClickType.SWAP, mc.player);
+            IHolder.sendPacket(new ServerboundContainerClosePacket(mc.player.containerMenu.containerId));
         }
         if (swapMode.is("Pick")) {
             int nearestSlot = findNearestCurrentItem();
 
             int prevCurrentItem = mc.player.getInventory().getSelectedSlot();
 
-            mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, slot, nearestSlot, SlotActionType.SWAP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot, nearestSlot, ClickType.SWAP, mc.player);
 
-            IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(nearestSlot));
-            IHolder.sendPacket(new PlayerActionC2SPacket(PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN));
-            IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(prevCurrentItem));
+            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(nearestSlot));
+            IHolder.sendPacket(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
+            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(prevCurrentItem));
 
         }
     }
@@ -121,13 +121,13 @@ public class AutoSwap extends Module {
         } else {
             // in the main inventory: a swap click moves it to the hotbar, like pressing that number over it
             hotbarSlot = findNearestCurrentItem();
-            mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, slot, hotbarSlot, SlotActionType.SWAP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, slot, hotbarSlot, ClickType.SWAP, mc.player);
         }
         // F goes one tick after the hotbar key: the game sends the swap at once but tells the server
         // about the new slot only at the start of the next tick, so the same tick would swap the old slot
         KeyPresser.sequence(
                 () -> KeyPresser.selectHotbar(hotbarSlot),
-                () -> KeyPresser.press(mc.options.swapHandsKey),
+                () -> KeyPresser.press(mc.options.keySwapOffhand),
                 () -> KeyPresser.selectHotbar(prevSlot));
     }
 

@@ -1,8 +1,8 @@
 package free.minced.framework.interfaces.impl.settings.mode;
 
 
-import net.minecraft.client.gui.DrawContext;
 import lombok.Getter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.framework.interfaces.api.SettingComponent;
 import free.minced.framework.interfaces.impl.module.ModuleComponent;
 import free.minced.framework.animation.normal.Animation;
@@ -70,7 +70,7 @@ public class ModeSettingComponent extends SettingComponent {
     }
 
     @Override
-    public void render(DrawContext pDrawContext, float x, float y, int mouseX, int mouseY) {
+    public void render(GuiGraphics pDrawContext, float x, float y, int mouseX, int mouseY) {
 
         float leftMargin = 5;
 
@@ -79,12 +79,12 @@ public class ModeSettingComponent extends SettingComponent {
         rotateAnimation.run(expanded ? 180 : 0);
 
         // бг
-        DrawHandler.drawRound(pDrawContext.getMatrices(), x + getModuleComponent().width - width - 10, y, width, height, 3, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(pDrawContext.pose(), x + getModuleComponent().width - width - 10, y, width, height, 3, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
 
 
         if (getClickGUI().getAlpha().getValue() > 0.05f) {
-            Fonts.SEMI_13.drawString(pDrawContext.getMatrices(), modeSetting.getName(), x, y + 5, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
-            Fonts.SEMI_13.drawString(pDrawContext.getMatrices(), modeSetting.getCurrentMode(), x + getModuleComponent().width - width - 10 + leftMargin, y + 6, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(pDrawContext.pose(), modeSetting.getName(), x, y + 5, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(pDrawContext.pose(), modeSetting.getCurrentMode(), x + getModuleComponent().width - width - 10 + leftMargin, y + 6, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
 
         }
 

@@ -13,8 +13,8 @@ import free.minced.primary.math.MathHandler;
 import free.minced.primary.math.ScrollHandler;
 import free.minced.systems.Generator;
 import lombok.Getter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.framework.screens.elements.util.AltManagerConfig;
-import net.minecraft.client.gui.DrawContext;
 import org.apache.commons.lang3.RandomStringUtils;
 import org.lwjgl.glfw.GLFW;
 
@@ -81,7 +81,7 @@ public class AltManagerElement extends CustomElement {
     }
 
     @Override
-    public void render(DrawContext pPoseStack, int mouseX, int mouseY) {
+    public void render(GuiGraphics pPoseStack, int mouseX, int mouseY) {
 
         // обновляем список с аккаунтами
         ACCOUNTS.removeIf(element -> element.isRemoving() && element.getAlphaAnimation().getValue() == 0);
@@ -98,20 +98,20 @@ public class AltManagerElement extends CustomElement {
         // бэкграунд
 
 
-        DrawHandler.drawRound(pPoseStack.getMatrices(), x, y, width, height + 4,3, ClientColors.getBrighterBackgroundColor().withAlpha(255 * openAndCloseAnimation.getValue()));
+        DrawHandler.drawRound(pPoseStack.pose(), x, y, width, height + 4,3, ClientColors.getBrighterBackgroundColor().withAlpha(255 * openAndCloseAnimation.getValue()));
 
 
         // рендерим само поле
         textField.render(pPoseStack, mouseX, mouseY);
 
-        randomButton.draw(pPoseStack.getMatrices(), mouseX, mouseY);
+        randomButton.draw(pPoseStack.pose(), mouseX, mouseY);
 
         ScissorHandler.doScissor(x, y, width, height);
         float offset = 0;
         for (AccountElement element : ACCOUNTS) {
             float leftPadding = 10;
             float rightPadding = 10;
-            element.render(pPoseStack.getMatrices(), this, x + width / 2f - element.getWidth() / 2f, y + 5 + offset, width - leftPadding - rightPadding, 20, mouseX, mouseY);
+            element.render(pPoseStack.pose(), this, x + width / 2f - element.getWidth() / 2f, y + 5 + offset, width - leftPadding - rightPadding, 20, mouseX, mouseY);
             offset += element.getHeight() + 5;
         }
         ScissorHandler.end();

@@ -3,7 +3,7 @@ package free.minced.events.impl.render;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.PoseStack;
 import free.minced.events.Event;
 
 @Getter
@@ -11,7 +11,7 @@ import free.minced.events.Event;
 @AllArgsConstructor
 public class Render3DEvent extends Event {
 
-    private final MatrixStack stack;
+    private final PoseStack stack;
 
     private final float partialTicks;
 

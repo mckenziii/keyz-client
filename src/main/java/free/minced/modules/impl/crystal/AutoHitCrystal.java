@@ -3,6 +3,12 @@ package free.minced.modules.impl.crystal;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import free.minced.crystal.CrystalPvP;
 import free.minced.crystal.event.AttackListener;
 import free.minced.crystal.event.ItemUseListener;
@@ -18,12 +24,6 @@ import free.minced.crystal.util.KeyUtils;
 import free.minced.crystal.util.MathUtils;
 import free.minced.crystal.util.MouseSimulation;
 import free.minced.crystal.util.WorldUtils;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
 import org.lwjgl.glfw.GLFW;
 
 @ModuleDescriptor(name = "AutoHitCrystal", category = ModuleCategory.CRYSTAL)
@@ -80,34 +80,34 @@ public final class AutoHitCrystal extends CrystalModule implements TickListener,
    @Override
    public void onTick() {
       int randomNum = MathUtils.randomInt(1, 100);
-      if (this.mc.currentScreen == null) {
+      if (this.mc.screen == null) {
          if (KeyUtils.isKeyPressed(this.activateKey.getKey())) {
-            if (this.mc.crosshairTarget instanceof BlockHitResult hitResult
-               && this.mc.crosshairTarget.getType() == Type.BLOCK
+            if (this.mc.hitResult instanceof BlockHitResult hitResult
+               && this.mc.hitResult.getType() == Type.BLOCK
                && !this.active
                && !BlockUtils.canPlaceBlockClient(hitResult.getBlockPos())
                && this.checkPlace.getValue()) {
                return;
             }
 
-            ItemStack mainHandStack = this.mc.player.getMainHandStack();
+            ItemStack mainHandStack = this.mc.player.getMainHandItem();
             if (!WorldUtils.isSword(mainHandStack)
-               && (!this.workWithTotem.getValue() || !mainHandStack.isOf(Items.TOTEM_OF_UNDYING))
-               && (!this.workWithCrystal.getValue() || !mainHandStack.isOf(Items.END_CRYSTAL))
+               && (!this.workWithTotem.getValue() || !mainHandStack.is(Items.TOTEM_OF_UNDYING))
+               && (!this.workWithCrystal.getValue() || !mainHandStack.is(Items.END_CRYSTAL))
                && !this.active) {
                return;
             }
 
-            if (this.mc.crosshairTarget instanceof BlockHitResult hitResult
+            if (this.mc.hitResult instanceof BlockHitResult hitResult
                && !this.active
                && this.swordSwap.getValue()
-               && this.mc.crosshairTarget.getType() == Type.BLOCK) {
-               Block block = this.mc.world.getBlockState(hitResult.getBlockPos()).getBlock();
+               && this.mc.hitResult.getType() == Type.BLOCK) {
+               Block block = this.mc.level.getBlockState(hitResult.getBlockPos()).getBlock();
                this.crystalling = block == Blocks.OBSIDIAN || block == Blocks.BEDROCK;
             }
 
             this.active = true;
-            if (!this.crystalling && this.mc.crosshairTarget instanceof BlockHitResult hit) {
+            if (!this.crystalling && this.mc.hitResult instanceof BlockHitResult hit) {
                if (hit.getType() == Type.MISS) {
                   return;
                }
@@ -117,7 +117,7 @@ public final class AutoHitCrystal extends CrystalModule implements TickListener,
                      return;
                   }
 
-                  this.mc.options.useKey.setPressed(false);
+                  this.mc.options.keyUse.setDown(false);
                   if (!this.mc.player.isHolding(Items.OBSIDIAN)) {
                      if (this.switchClock > 0) {
                         this.switchClock--;
@@ -179,9 +179,9 @@ public final class AutoHitCrystal extends CrystalModule implements TickListener,
 
    @Override
    public void onItemUse(ItemUseListener.ItemUseEvent event) {
-      ItemStack mainHandStack = this.mc.player.getMainHandStack();
-      if ((mainHandStack.isOf(Items.END_CRYSTAL) || mainHandStack.isOf(Items.OBSIDIAN))
-         && GLFW.glfwGetMouseButton(this.mc.getWindow().getHandle(), 1) != 1) {
+      ItemStack mainHandStack = this.mc.player.getMainHandItem();
+      if ((mainHandStack.is(Items.END_CRYSTAL) || mainHandStack.is(Items.OBSIDIAN))
+         && GLFW.glfwGetMouseButton(this.mc.getWindow().handle(), 1) != 1) {
          event.cancel();
       }
    }
@@ -196,7 +196,7 @@ public final class AutoHitCrystal extends CrystalModule implements TickListener,
 
    @Override
    public void onAttack(AttackListener.AttackEvent event) {
-      if (this.mc.player.getMainHandStack().isOf(Items.END_CRYSTAL) && GLFW.glfwGetMouseButton(this.mc.getWindow().getHandle(), 0) != 1) {
+      if (this.mc.player.getMainHandItem().is(Items.END_CRYSTAL) && GLFW.glfwGetMouseButton(this.mc.getWindow().handle(), 0) != 1) {
          event.cancel();
       }
    }

@@ -6,6 +6,17 @@ import free.minced.modules.api.ModuleDescriptor;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import free.minced.crystal.CrystalPvP;
 import free.minced.crystal.event.HudListener;
 import free.minced.crystal.Category;
@@ -17,17 +28,6 @@ import free.minced.crystal.util.CrystalUtils;
 import free.minced.crystal.util.DamageUtils;
 import free.minced.crystal.util.InventoryUtils;
 import free.minced.crystal.util.RotationUtils;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
 
 @ModuleDescriptor(name = "AutoDoubleHand", category = ModuleCategory.CRYSTAL)
 public final class AutoDoubleHand extends CrystalModule implements HudListener {
@@ -85,14 +85,14 @@ public final class AutoDoubleHand extends CrystalModule implements HudListener {
       if (this.mc.player != null) {
          if (!CrystalPvP.module(AutoCrystal.class).crystalling || !this.stopOnCrystal.getValue()) {
             double squaredDistance = this.distance.getValue() * this.distance.getValue();
-            PlayerInventory inventory = this.mc.player.getInventory();
+            Inventory inventory = this.mc.player.getInventory();
             if (!this.checkShield.getValue() || !this.mc.player.isBlocking()) {
-               if (this.mc.player.getOffHandStack().getItem() != Items.TOTEM_OF_UNDYING && this.onPop.getValue() && !this.offhandHasNoTotem) {
+               if (this.mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING && this.onPop.getValue() && !this.offhandHasNoTotem) {
                   this.offhandHasNoTotem = true;
                   InventoryUtils.selectItemFromHotbar(Items.TOTEM_OF_UNDYING);
                }
 
-               if (this.mc.player.getOffHandStack().getItem() == Items.TOTEM_OF_UNDYING) {
+               if (this.mc.player.getOffhandItem().getItem() == Items.TOTEM_OF_UNDYING) {
                   this.offhandHasNoTotem = false;
                }
 
@@ -107,38 +107,38 @@ public final class AutoDoubleHand extends CrystalModule implements HudListener {
 
                if (this.predict.getValue()) {
                   if (!(this.mc.player.getHealth() > 19.0F)) {
-                     if (this.onGround.getValue() || !this.mc.player.isOnGround()) {
+                     if (this.onGround.getValue() || !this.mc.player.onGround()) {
                         if (!this.checkPlayers.getValue()
                            || !this.mc
-                              .world
-                              .getPlayers()
+                              .level
+                              .players()
                               .parallelStream()
                               .filter(e -> e != this.mc.player)
-                              .noneMatch(p -> this.mc.player.squaredDistanceTo(p) <= squaredDistance)) {
+                              .noneMatch(p -> this.mc.player.distanceToSqr(p) <= squaredDistance)) {
                            double above = this.activatesAbove.getValue();
                            int floor = (int)Math.floor(above);
 
                            for (int i = 1; i <= floor; i++) {
-                              if (!this.mc.world.getBlockState(this.mc.player.getBlockPos().add(0, -i, 0)).isAir()) {
+                              if (!this.mc.level.getBlockState(this.mc.player.blockPosition().offset(0, -i, 0)).isAir()) {
                                  return;
                               }
                            }
 
-                           Vec3d playerPos = this.mc.player.getEntityPos();
+                           Vec3 playerPos = this.mc.player.position();
                            BlockPos playerBlockPos = new BlockPos(
                               (int)playerPos.x, (int)playerPos.y - (int)above, (int)playerPos.z
                            );
-                           if (this.mc.world.getBlockState(new BlockPos(playerBlockPos)).isAir()) {
-                              List<EndCrystalEntity> crystals = this.nearbyCrystals();
-                              ArrayList<Vec3d> pos = new ArrayList<>();
-                              crystals.forEach(e -> pos.add(e.getEntityPos()));
+                           if (this.mc.level.getBlockState(new BlockPos(playerBlockPos)).isAir()) {
+                              List<EndCrystal> crystals = this.nearbyCrystals();
+                              ArrayList<Vec3> pos = new ArrayList<>();
+                              crystals.forEach(e -> pos.add(e.position()));
                               if (this.predictCrystals.getValue()) {
                                  Stream<BlockPos> s = BlockUtils.getAllInBoxStream(
-                                       this.mc.player.getBlockPos().add(-6, -8, -6), this.mc.player.getBlockPos().add(6, 2, 6)
+                                       this.mc.player.blockPosition().offset(-6, -8, -6), this.mc.player.blockPosition().offset(6, 2, 6)
                                     )
                                     .filter(
-                                       e -> this.mc.world.getBlockState(e).getBlock() == Blocks.OBSIDIAN
-                                          || this.mc.world.getBlockState(e).getBlock() == Blocks.BEDROCK
+                                       e -> this.mc.level.getBlockState(e).getBlock() == Blocks.OBSIDIAN
+                                          || this.mc.level.getBlockState(e).getBlock() == Blocks.BEDROCK
                                     )
                                     .filter(CrystalUtils::canPlaceCrystalClient);
                                  if (this.checkAim.getValue()) {
@@ -149,10 +149,10 @@ public final class AutoDoubleHand extends CrystalModule implements HudListener {
                                     }
                                  }
 
-                                 s.forEachOrdered(e -> pos.add(Vec3d.ofBottomCenter(e).add(0.0, 1.0, 0.0)));
+                                 s.forEachOrdered(e -> pos.add(Vec3.atBottomCenterOf(e).add(0.0, 1.0, 0.0)));
                               }
 
-                              for (Vec3d crys : pos) {
+                              for (Vec3 crys : pos) {
                                  double damage = DamageUtils.crystalDamage(this.mc.player, crys);
                                  if (damage >= this.mc.player.getHealth() + this.mc.player.getAbsorptionAmount()) {
                                     InventoryUtils.selectItemFromHotbar(Items.TOTEM_OF_UNDYING);
@@ -169,27 +169,27 @@ public final class AutoDoubleHand extends CrystalModule implements HudListener {
       }
    }
 
-   private List<EndCrystalEntity> nearbyCrystals() {
-      Vec3d pos = this.mc.player.getEntityPos();
-      return this.mc.world.getEntitiesByClass(EndCrystalEntity.class, new Box(pos.add(-6.0, -6.0, -6.0), pos.add(6.0, 6.0, 6.0)), e -> true);
+   private List<EndCrystal> nearbyCrystals() {
+      Vec3 pos = this.mc.player.position();
+      return this.mc.level.getEntitiesOfClass(EndCrystal.class, new AABB(pos.add(-6.0, -6.0, -6.0), pos.add(6.0, 6.0, 6.0)), e -> true);
    }
 
    private boolean arePeopleAimingAtBlock(BlockPos block) {
-      Vec3d[] eyesPos = new Vec3d[1];
+      Vec3[] eyesPos = new Vec3[1];
       BlockHitResult[] hitResult = new BlockHitResult[1];
       return this.mc
-         .world
-         .getPlayers()
+         .level
+         .players()
          .parallelStream()
          .filter(e -> e != this.mc.player)
          .anyMatch(
             e -> {
                eyesPos[0] = RotationUtils.getEyesPos(e);
                hitResult[0] = this.mc
-                  .world
-                  .raycast(
-                     new RaycastContext(
-                        eyesPos[0], eyesPos[0].add(RotationUtils.getPlayerLookVec(e).multiply(4.5)), ShapeType.COLLIDER, FluidHandling.NONE, e
+                  .level
+                  .clip(
+                     new ClipContext(
+                        eyesPos[0], eyesPos[0].add(RotationUtils.getPlayerLookVec(e).scale(4.5)), Block.COLLIDER, Fluid.NONE, e
                      )
                   );
                return hitResult[0] != null && hitResult[0].getBlockPos().equals(block);
@@ -198,11 +198,11 @@ public final class AutoDoubleHand extends CrystalModule implements HudListener {
    }
 
    private boolean arePeopleAimingAtBlockAndHoldingCrystals(BlockPos block) {
-      Vec3d[] eyesPos = new Vec3d[1];
+      Vec3[] eyesPos = new Vec3[1];
       BlockHitResult[] hitResult = new BlockHitResult[1];
       return this.mc
-         .world
-         .getPlayers()
+         .level
+         .players()
          .parallelStream()
          .filter(e -> e != this.mc.player)
          .filter(e -> e.isHolding(Items.END_CRYSTAL))
@@ -210,10 +210,10 @@ public final class AutoDoubleHand extends CrystalModule implements HudListener {
             e -> {
                eyesPos[0] = RotationUtils.getEyesPos(e);
                hitResult[0] = this.mc
-                  .world
-                  .raycast(
-                     new RaycastContext(
-                        eyesPos[0], eyesPos[0].add(RotationUtils.getPlayerLookVec(e).multiply(4.5)), ShapeType.COLLIDER, FluidHandling.NONE, e
+                  .level
+                  .clip(
+                     new ClipContext(
+                        eyesPos[0], eyesPos[0].add(RotationUtils.getPlayerLookVec(e).scale(4.5)), Block.COLLIDER, Fluid.NONE, e
                      )
                   );
                return hitResult[0] != null && hitResult[0].getBlockPos().equals(block);

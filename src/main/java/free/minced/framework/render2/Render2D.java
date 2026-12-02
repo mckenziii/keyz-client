@@ -2,9 +2,9 @@ package free.minced.framework.render2;
 
 import free.minced.Minced;
 import free.minced.framework.render2.shader.RenderCore;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.resources.Identifier;
 
 public class Render2D {
 
@@ -51,7 +51,7 @@ public class Render2D {
         getCore().getTexturePipeline().drawTexture(id, x, y, width, height, u0, v0, u1, v1, colors, radii, smoothness);
     }
 
-    public static void drawTexture(DrawContext context, Identifier id, float x, float y, float width, float height, float u, float v, float regionWidth, float regionHeight, float textureWidth, float textureHeight, int color) {
+    public static void drawTexture(GuiGraphics context, Identifier id, float x, float y, float width, float height, float u, float v, float regionWidth, float regionHeight, float textureWidth, float textureHeight, int color) {
         float u0 = u / textureWidth;
         float v0 = v / textureHeight;
         float u1 = (u + regionWidth) / textureWidth;
@@ -59,7 +59,7 @@ public class Render2D {
         texture(id, x, y, width, height, u0, v0, u1, v1, color, 1.0f, 0.0f);
     }
 
-    public static void drawTexture(DrawContext context, Identifier id, float x, float y, float width, float height, float u, float v, float regionWidth, float regionHeight, float textureWidth, float textureHeight, int color, float radius) {
+    public static void drawTexture(GuiGraphics context, Identifier id, float x, float y, float width, float height, float u, float v, float regionWidth, float regionHeight, float textureWidth, float textureHeight, int color, float radius) {
         float u0 = u / textureWidth;
         float v0 = v / textureHeight;
         float u1 = (u + regionWidth) / textureWidth;
@@ -67,19 +67,19 @@ public class Render2D {
         texture(id, x, y, width, height, u0, v0, u1, v1, color, 1.0f, radius);
     }
 
-    public static void drawSprite(Sprite sprite, float x, float y, float width, float height, int color) {
+    public static void drawSprite(TextureAtlasSprite sprite, float x, float y, float width, float height, int color) {
         drawSprite(sprite, x, y, width, height, color, true);
     }
 
-    public static void drawSprite(Sprite sprite, float x, float y, float width, float height, int color, boolean pixelPerfect) {
+    public static void drawSprite(TextureAtlasSprite sprite, float x, float y, float width, float height, int color, boolean pixelPerfect) {
         if (sprite == null || width == 0.0f || height == 0.0f) {
             return;
         }
         float smoothness = pixelPerfect ? 1.0f : 0.0f;
-        texture(sprite.getAtlasId(), x, y, width, height, sprite.getMinU(), sprite.getMinV(), sprite.getMaxU(), sprite.getMaxV(), color, smoothness, 0.0f);
+        texture(sprite.atlasLocation(), x, y, width, height, sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1(), color, smoothness, 0.0f);
     }
 
-    public static void drawSpriteSmooth(Sprite sprite, float x, float y, float width, float height, int color) {
+    public static void drawSpriteSmooth(TextureAtlasSprite sprite, float x, float y, float width, float height, int color) {
         drawSprite(sprite, x, y, width, height, color, false);
     }
 

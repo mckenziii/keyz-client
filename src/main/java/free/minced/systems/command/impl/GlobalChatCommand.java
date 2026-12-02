@@ -5,7 +5,7 @@ import free.minced.modules.impl.misc.GlobalChatModule;
 import free.minced.systems.command.Command;
 import free.minced.systems.command.api.CommandInfo;
 import free.minced.systems.globalchat.GlobalChat;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
 
 @CommandInfo(name = "GlobalChat", description = "KeYZ global chat status, or turn it on/off (.gc [on|off]); talk with ,message",
         aliases = {"gc", "globalchat"})
@@ -15,10 +15,10 @@ public class GlobalChatCommand extends Command {
         GlobalChatModule module = Minced.getInstance().getModuleHandler().get(GlobalChatModule.class);
         if (args.length >= 2 && args[1].equalsIgnoreCase("on")) {
             if (!module.isEnabled()) module.enable();
-            send(Formatting.GREEN + "Global chat on." + Formatting.RESET);
+            send(ChatFormatting.GREEN + "Global chat on." + ChatFormatting.RESET);
         } else if (args.length >= 2 && args[1].equalsIgnoreCase("off")) {
             if (module.isEnabled()) module.disable();
-            send(Formatting.GRAY + "Global chat off." + Formatting.RESET);
+            send(ChatFormatting.GRAY + "Global chat off." + ChatFormatting.RESET);
         } else {
             GlobalChat.get().status();
         }

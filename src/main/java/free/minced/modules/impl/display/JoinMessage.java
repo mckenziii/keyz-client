@@ -9,8 +9,8 @@ import free.minced.modules.api.ModuleDescriptor;
 import free.minced.modules.impl.misc.GlobalChatModule;
 import free.minced.primary.chat.ChatHandler;
 import free.minced.systems.globalchat.GlobalChat;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 /**
  * A short getting-started note each time you join a world or server: the menu key, the basic commands,
@@ -43,9 +43,9 @@ public class JoinMessage extends Module {
         // the cat, in your theme color, without the [KeYZ Client] prefix so the picture stays lined up
         int color = getTheme().getAccentColor().getRGB() & 0xFFFFFF;
         for (String line : JoinArt.LINES) {
-            ChatHandler.show(Text.literal(line).styled(style -> style.withColor(color)));
+            ChatHandler.show(Component.literal(line).withStyle(style -> style.withColor(color)));
         }
-        ChatHandler.display(Text.empty().append(ChatHandler.themeGradient("Welcome to KeYZ Client!"))
+        ChatHandler.display(Component.empty().append(ChatHandler.themeGradient("Welcome to KeYZ Client!"))
                 .append(ChatHandler.line(ChatHandler.NOTE, " Press ", ChatHandler.KEY, "Right Shift", ChatHandler.NOTE, " for the menu.")));
         ChatHandler.display(ChatHandler.line(ChatHandler.CMD, ".help", ChatHandler.NOTE, " all commands  ",
                 ChatHandler.CMD, ".info <player>", ChatHandler.NOTE, " rank & game mode  ",
@@ -53,10 +53,10 @@ public class JoinMessage extends Module {
         boolean chatOn = Minced.getInstance().getModuleHandler().get(GlobalChatModule.class).isEnabled();
         if (chatOn) {
             GlobalChat chat = GlobalChat.get();
-            MutableText line = ChatHandler.line(ChatHandler.NOTE, "Type ", ChatHandler.CMD, ",message", ChatHandler.NOTE, " to talk in ",
+            MutableComponent line = ChatHandler.line(ChatHandler.NOTE, "Type ", ChatHandler.CMD, ",message", ChatHandler.NOTE, " to talk in ",
                     ChatHandler.ACCENT, "KeYZ global chat", ChatHandler.NOTE, " with every KeYZ user");
             if (chat.isConnected()) line.append(ChatHandler.line(ChatHandler.NOTE, " (", ChatHandler.VALUE, chat.online() + " online", ChatHandler.NOTE, ")"));
-            ChatHandler.display(line.append(Text.literal(".").formatted(ChatHandler.NOTE)));
+            ChatHandler.display(line.append(Component.literal(".").withStyle(ChatHandler.NOTE)));
         } else {
             ChatHandler.display(ChatHandler.line(ChatHandler.ACCENT, "KeYZ global chat", ChatHandler.NOTE, " is off: ",
                     ChatHandler.CMD, ".gc on", ChatHandler.NOTE, " to join it."));

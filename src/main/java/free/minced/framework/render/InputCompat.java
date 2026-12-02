@@ -2,7 +2,7 @@ package free.minced.framework.render;
 
 import free.minced.mixin.accesors.IInput;
 import free.minced.primary.IHolder;
-import net.minecraft.util.math.Vec2f;
+import net.minecraft.world.phys.Vec2;
 
 /**
  * Player movement input. Since 1.21.5 the input is one vector: x = sideways (left positive),
@@ -12,13 +12,13 @@ public final class InputCompat implements IHolder {
     private InputCompat() {
     }
 
-    private static Vec2f get() {
-        return mc.player == null || mc.player.input == null ? Vec2f.ZERO : mc.player.input.getMovementInput();
+    private static Vec2 get() {
+        return mc.player == null || mc.player.input == null ? Vec2.ZERO : mc.player.input.getMoveVector();
     }
 
     private static void set(float x, float y) {
         if (mc.player == null || mc.player.input == null) return;
-        ((IInput) mc.player.input).setMovementVector(new Vec2f(x, y));
+        ((IInput) mc.player.input).setMovementVector(new Vec2(x, y));
     }
 
     public static float getMovementForward() {

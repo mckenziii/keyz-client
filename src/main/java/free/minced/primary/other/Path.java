@@ -1,32 +1,31 @@
 package free.minced.primary.other;
 
-import net.minecraft.block.AirBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.AirBlock;
+import net.minecraft.world.phys.Vec3;
 
 public class Path {
-    public Vec3d start;
-    public Vec3d end;
-    public List<Vec3d> path = new ArrayList<>();
+    public Vec3 start;
+    public Vec3 end;
+    public List<Vec3> path = new ArrayList<>();
 
-    public Path(Vec3d from, Vec3d to) {
+    public Path(Vec3 from, Vec3 to) {
         this.start = from;
         this.end = to;
     }
 
-    public Vec3d getStart() {
+    public Vec3 getStart() {
         return start;
     }
 
-    public Vec3d getEnd() {
+    public Vec3 getEnd() {
         return end;
     }
 
-    public List<Vec3d> getPath() {
+    public List<Vec3> getPath() {
         return path;
     }
 
@@ -36,10 +35,10 @@ public class Path {
             float y = enabled ? (float) (start.y + i * (end.y - start.y) / start.distanceTo(end)) : (float) start.y;
             float z = (float) (start.z + i * (end.z - start.z) / start.distanceTo(end));
 
-            if (MinecraftClient.getInstance().world.getBlockState(new BlockPos((int) x, (int) y, (int) z)).getBlock() instanceof AirBlock) {
-                path.add(new Vec3d(x, y, z));
+            if (Minecraft.getInstance().level.getBlockState(new BlockPos((int) x, (int) y, (int) z)).getBlock() instanceof AirBlock) {
+                path.add(new Vec3(x, y, z));
             } else {
-                path.add(new Vec3d(x, y + 1, z));
+                path.add(new Vec3(x, y + 1, z));
             }
         }
     }

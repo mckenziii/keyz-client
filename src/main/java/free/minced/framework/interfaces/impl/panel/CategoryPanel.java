@@ -13,8 +13,7 @@ import free.minced.modules.api.ModuleCategory;
 import free.minced.systems.theme.Theme;
 import lombok.Getter;
 import lombok.Setter;
-import net.minecraft.client.gui.DrawContext;
-
+import net.minecraft.client.gui.GuiGraphics;
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
@@ -99,7 +98,7 @@ public class CategoryPanel extends MenuComponent {
         return Math.max(60, screenHeight - (y + HEADER_HEIGHT) - 8);
     }
 
-    public void render(DrawContext ctx, int mouseX, int mouseY, float yOffset) {
+    public void render(GuiGraphics ctx, int mouseX, int mouseY, float yOffset) {
         float guiAlpha = getClickGUI().getAlpha().getValue();
 
         // frame-rate independent smoothing for scroll
@@ -144,34 +143,34 @@ public class CategoryPanel extends MenuComponent {
         float total = HEADER_HEIGHT + bodyHeight;
 
         // outline + background
-        DrawHandler.drawRound(ctx.getMatrices(), x - 0.75f, drawY - 0.75f, width + 1.5f, total + 1.5f, radius + 0.5f, alpha(outline, 200 * guiAlpha));
-        DrawHandler.drawRound(ctx.getMatrices(), x, drawY, width, total, radius, alpha(bg, 240 * guiAlpha));
+        DrawHandler.drawRound(ctx.pose(), x - 0.75f, drawY - 0.75f, width + 1.5f, total + 1.5f, radius + 0.5f, alpha(outline, 200 * guiAlpha));
+        DrawHandler.drawRound(ctx.pose(), x, drawY, width, total, radius, alpha(bg, 240 * guiAlpha));
 
         // header
         boolean hoveringHeader = isHovered(x, drawY, width, HEADER_HEIGHT, mouseX, mouseY);
         headerHover.run(hoveringHeader ? 1 : 0);
         float hover = clamp01(headerHover.getValue());
 
-        DrawHandler.drawRound(ctx.getMatrices(), x, drawY, width, HEADER_HEIGHT, radius, alpha(bg.brighter(), 255 * guiAlpha));
+        DrawHandler.drawRound(ctx.pose(), x, drawY, width, HEADER_HEIGHT, radius, alpha(bg.brighter(), 255 * guiAlpha));
         if (bodyHeight > 1) {
             // square off the bottom corners of the header when the body is visible
-            DrawHandler.drawRect(ctx.getMatrices(), x, drawY + HEADER_HEIGHT - radius, width, radius, alpha(bg.brighter(), 255 * guiAlpha));
+            DrawHandler.drawRect(ctx.pose(), x, drawY + HEADER_HEIGHT - radius, width, radius, alpha(bg.brighter(), 255 * guiAlpha));
         }
         if (hover > 0.01f) {
-            DrawHandler.drawRound(ctx.getMatrices(), x, drawY, width, HEADER_HEIGHT, radius, alpha(font, 10 * hover * guiAlpha));
+            DrawHandler.drawRound(ctx.pose(), x, drawY, width, HEADER_HEIGHT, radius, alpha(font, 10 * hover * guiAlpha));
         }
 
         // accent line under the header, grows with the dropdown
         float lineW = (width - 12) * Math.max(0.25f, open);
-        DrawHandler.horizontalGradient(ctx.getMatrices(), x + width / 2f - lineW / 2f, drawY + HEADER_HEIGHT - 1, lineW, 1,
+        DrawHandler.horizontalGradient(ctx.pose(), x + width / 2f - lineW / 2f, drawY + HEADER_HEIGHT - 1, lineW, 1,
                 alpha(first, 255 * guiAlpha), alpha(second, 255 * guiAlpha));
 
         if (guiAlpha > 0.05f) {
             // icon + title
-            Fonts.ICON_16.drawString(ctx.getMatrices(), category.getIcon().getCharacter(), x + 7, drawY + 8.5f,
+            Fonts.ICON_16.drawString(ctx.pose(), category.getIcon().getCharacter(), x + 7, drawY + 8.5f,
                     alpha(first, 255 * guiAlpha).getRGB());
             float titleX = x + 7 + Fonts.ICON_16.getStringWidth(category.getIcon().getCharacter()) + 5;
-            Fonts.SEMI_15.drawString(ctx.getMatrices(), category.getDisplayName(), titleX, drawY + 7.5f,
+            Fonts.SEMI_15.drawString(ctx.pose(), category.getDisplayName(), titleX, drawY + 7.5f,
                     alpha(font, 255 * guiAlpha).getRGB());
 
             // chevron-like indicator: plus that turns into a minus while open
@@ -179,17 +178,17 @@ public class CategoryPanel extends MenuComponent {
             float cx = x + width - 9;
             float cy = drawY + HEADER_HEIGHT / 2f;
             Color indicator = alpha(font, (150 + 105 * hover) * guiAlpha);
-            DrawHandler.drawRound(ctx.getMatrices(), cx - size / 2f, cy - 0.5f, size, 1, 0.5f, indicator);
+            DrawHandler.drawRound(ctx.pose(), cx - size / 2f, cy - 0.5f, size, 1, 0.5f, indicator);
             float vertical = size * (1 - open);
             if (vertical > 0.2f) {
-                DrawHandler.drawRound(ctx.getMatrices(), cx - 0.5f, cy - vertical / 2f, 1, vertical, 0.5f, indicator);
+                DrawHandler.drawRound(ctx.pose(), cx - 0.5f, cy - vertical / 2f, 1, vertical, 0.5f, indicator);
             }
 
             // enabled / total counter
             if (!isThemePanel()) {
                 long enabled = modules.stream().filter(m -> m.getModule().isEnabled()).count();
                 String counter = enabled + "/" + modules.size();
-                Fonts.SEMI_12.drawString(ctx.getMatrices(), counter, cx - size / 2f - 5 - Fonts.SEMI_12.getStringWidth(counter), drawY + 8.5f,
+                Fonts.SEMI_12.drawString(ctx.pose(), counter, cx - size / 2f - 5 - Fonts.SEMI_12.getStringWidth(counter), drawY + 8.5f,
                         alpha(font, 110 * guiAlpha).getRGB());
             }
         }
@@ -223,7 +222,7 @@ public class CategoryPanel extends MenuComponent {
             float trackH = bodyHeight - 6;
             float thumbH = Math.max(12, trackH * (bodyHeight / (bodyHeight + maxScroll)));
             float thumbY = bodyTop + 3 + (trackH - thumbH) * (scroll / maxScroll);
-            DrawHandler.drawRound(ctx.getMatrices(), x + width - 2.5f, thumbY, 1.5f, thumbH, 0.75f, alpha(first, 160 * guiAlpha));
+            DrawHandler.drawRound(ctx.pose(), x + width - 2.5f, thumbY, 1.5f, thumbH, 0.75f, alpha(first, 160 * guiAlpha));
         }
     }
 

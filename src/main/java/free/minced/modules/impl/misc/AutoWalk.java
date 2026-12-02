@@ -14,7 +14,7 @@ public class AutoWalk extends Module {
     @Override
     public void onEvent(Event e) {
         if (e instanceof UpdatePlayerEvent event) {
-            mc.options.forwardKey.setPressed(true);
+            mc.options.keyUp.setDown(true);
         }
     }
 
@@ -23,7 +23,7 @@ public class AutoWalk extends Module {
     public void onDisable() {
         // also runs while saved settings load at startup, before the game options exist
         if (mc.options != null && mc.getWindow() != null) {
-            mc.options.forwardKey.setPressed(KeyPresser.isPhysicallyHeld(mc.options.forwardKey));
+            mc.options.keyUp.setDown(KeyPresser.isPhysicallyHeld(mc.options.keyUp));
         }
         super.onDisable();
     }

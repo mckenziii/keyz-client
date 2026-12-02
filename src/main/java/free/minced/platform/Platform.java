@@ -2,9 +2,8 @@ package free.minced.platform;
 
 import com.mojang.authlib.GameProfile;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import java.nio.file.Path;
 
 /**
@@ -37,7 +36,7 @@ public final class Platform {
     }
 
     /** A server-side player the client sees like any other (self-test only). */
-    public static ServerPlayerEntity fakePlayer(ServerWorld world, GameProfile profile) {
+    public static ServerPlayer fakePlayer(ServerLevel world, GameProfile profile) {
         return net.fabricmc.fabric.api.entity.FakePlayer.get(world, profile);
     }
 }

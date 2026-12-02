@@ -9,9 +9,9 @@ import free.minced.modules.impl.render.SwingAnimations;
 import free.minced.primary.game.MobilityHandler;
 import free.minced.systems.helpers.IEntityLiving;
 import lombok.Getter;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -41,45 +41,45 @@ public class MixinEntityLiving implements IEntityLiving {
         prevServerZ = self.getZ();
         try {
             // not for yourself: BackTrack only trims other entities' history, so yours grew forever
-            if (self != MinecraftClient.getInstance().player && Minced.getInstance().getModuleHandler().get(BackTrack.class).isEnabled()) {
-                backtrack.add(new BackTrack.Position(new Vec3d(self.getX(), self.getY(), self.getZ()), System.currentTimeMillis()));
+            if (self != Minecraft.getInstance().player && Minced.getInstance().getModuleHandler().get(BackTrack.class).isEnabled()) {
+                backtrack.add(new BackTrack.Position(new Vec3(self.getX(), self.getY(), self.getZ()), System.currentTimeMillis()));
             }
         } catch (Exception ignored) {
         }
     }
 
-    @Inject(method = "getHandSwingDuration", at = {@At("HEAD")}, cancellable = true)
+    @Inject(method = "getCurrentSwingDuration", at = {@At("HEAD")}, cancellable = true)
     private void getArmSwingAnimationEnd(final CallbackInfoReturnable<Integer> info) {
         if (Minced.getInstance().getModuleHandler().get(SwingAnimations.class).isEnabled() && Minced.getInstance().getModuleHandler().get(SwingAnimations.class).slowAnimation.isEnabled())
             info.setReturnValue(Minced.getInstance().getModuleHandler().get(SwingAnimations.class).slowAnimationSpeed.getValue().intValue());
     }
 
     // Elytra flight math moved from travel() into calcGlidingVelocity() in 1.21.11
-    @Redirect(method = "calcGlidingVelocity", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getPitch()F"))
+    @Redirect(method = "updateFallFlyingMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getXRot()F"))
     private float hookModifyFallFlyingPitch(LivingEntity instance) {
-        if ((Object) this != MinecraftClient.getInstance().player ||
+        if ((Object) this != Minecraft.getInstance().player ||
                 !Minced.getInstance().getModuleHandler().get(AttackAura.class).isEnabled()) {
-            return instance.getPitch();
+            return instance.getXRot();
         }
 
-        ElytraFixEvent event = new ElytraFixEvent(MinecraftClient.getInstance().player.getYaw(), MinecraftClient.getInstance().player.getPitch());
+        ElytraFixEvent event = new ElytraFixEvent(Minecraft.getInstance().player.getYRot(), Minecraft.getInstance().player.getXRot());
         EventCollects.call(event);
 
 
         return event.getPitch();
     }
 
-    @Redirect(method = "calcGlidingVelocity", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getRotationVector()Lnet/minecraft/util/math/Vec3d;"))
-    private Vec3d hookModifyFallFlyingRotationVector(LivingEntity original) {
-        if ((Object) this != MinecraftClient.getInstance().player ||
+    @Redirect(method = "updateFallFlyingMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getLookAngle()Lnet/minecraft/world/phys/Vec3;"))
+    private Vec3 hookModifyFallFlyingRotationVector(LivingEntity original) {
+        if ((Object) this != Minecraft.getInstance().player ||
                 !Minced.getInstance().getModuleHandler().get(AttackAura.class).isEnabled()) {
-            return original.getRotationVector();
+            return original.getLookAngle();
         }
 
-        ElytraFixEvent event = new ElytraFixEvent(MinecraftClient.getInstance().player.getYaw(), MinecraftClient.getInstance().player.getPitch());
+        ElytraFixEvent event = new ElytraFixEvent(Minecraft.getInstance().player.getYRot(), Minecraft.getInstance().player.getXRot());
         EventCollects.call(event);
 
-        Vec3d vec31 = MobilityHandler.getRotationVector(event.getPitch(), event.getYaw());
+        Vec3 vec31 = MobilityHandler.getRotationVector(event.getPitch(), event.getYaw());
 
         return vec31;
     }

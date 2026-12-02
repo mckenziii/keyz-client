@@ -2,6 +2,11 @@ package free.minced.framework.screens.elements;
 
 import free.minced.mixin.accesors.IMinecraftClient;
 import lombok.Getter;
+import net.minecraft.client.User;
+import net.minecraft.client.gui.screens.social.PlayerSocialManager;
+import net.minecraft.client.multiplayer.ProfileKeyPairManager;
+import net.minecraft.client.multiplayer.chat.report.ReportEnvironment;
+import net.minecraft.client.multiplayer.chat.report.ReportingContext;
 import free.minced.framework.screens.elements.util.AltManagerConfig;
 import free.minced.framework.interfaces.api.CustomElement;
 import free.minced.framework.screens.MainScreen;
@@ -12,15 +17,10 @@ import free.minced.framework.render.DrawHandler;
 import free.minced.framework.color.ClientColors;
 import free.minced.framework.font.Fonts;
 import org.joml.Matrix3x2fStack;
-import net.minecraft.client.session.ProfileKeys;
-import net.minecraft.client.session.Session;
-import net.minecraft.client.session.report.AbuseReportContext;
-import net.minecraft.client.session.report.ReporterEnvironment;
 import java.util.Optional;
 import java.util.UUID;
 
 import com.mojang.authlib.minecraft.UserApiService;
-import net.minecraft.client.network.SocialInteractionsManager;
 
 
 @Getter
@@ -56,7 +56,7 @@ public class AccountElement extends CustomElement {
         this.width = width;
         this.height = height;
 
-        boolean selected = mc.getSession().getUsername().equals(username); // дада я умный
+        boolean selected = mc.getUser().getName().equals(username); // дада я умный
 
 
         yAnimation.run(y);
@@ -94,7 +94,7 @@ public class AccountElement extends CustomElement {
         if (isHovered(x, y, width, height, mouseX, mouseY)) {
             switch (button) {
                 // позволяем менять юзернейм при нажатии на элемент левой кнопкой мыши
-                case 0 -> setSession(new Session(getUsername(), UUID.randomUUID(), "0", Optional.of(""), Optional.of("")));                // позволяем удалять аккаунт при нажатии на элемент правой кнопкой мыши
+                case 0 -> setSession(new User(getUsername(), UUID.randomUUID(), "0", Optional.of(""), Optional.of("")));                // позволяем удалять аккаунт при нажатии на элемент правой кнопкой мыши
                 case 1 -> {
                     removing = true;
                     AltManagerConfig.saveAccounts();
@@ -104,16 +104,16 @@ public class AccountElement extends CustomElement {
         }
         super.mouseClicked(mouseX, mouseY, button);
     }
-    public void setSession(Session session) {
+    public void setSession(User session) {
         IMinecraftClient mca = (IMinecraftClient) mc;
         mca.setSessionT(session);
         mc.getGameProfile().properties().clear();
         UserApiService apiService;
         apiService = UserApiService.OFFLINE;
         mca.setUserApiService(apiService);
-        mca.setSocialInteractionsManagerT(new SocialInteractionsManager(mc, apiService));
-        mca.setProfileKeys(ProfileKeys.create(apiService, session, mc.runDirectory.toPath()));
-        mca.setAbuseReportContextT(AbuseReportContext.create(ReporterEnvironment.ofIntegratedServer(), apiService));
+        mca.setSocialInteractionsManagerT(new PlayerSocialManager(mc, apiService));
+        mca.setProfileKeys(ProfileKeyPairManager.create(apiService, session, mc.gameDirectory.toPath()));
+        mca.setAbuseReportContextT(ReportingContext.create(ReportEnvironment.local(), apiService));
     }
     @Override
     public boolean isDisplayingElement() {

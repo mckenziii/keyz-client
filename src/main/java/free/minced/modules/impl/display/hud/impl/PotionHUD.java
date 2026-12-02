@@ -3,9 +3,6 @@ package free.minced.modules.impl.display.hud.impl;
 
 
 import org.joml.Matrix3x2fStack;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.render.Render2DEvent;
@@ -22,6 +19,9 @@ import free.minced.framework.font.Fonts;
 import free.minced.systems.theme.PrimaryTheme;
 
 import java.util.Locale;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
 
 @ModuleDescriptor(name = "PotionHUD", category = ModuleCategory.DISPLAY)
 
@@ -38,7 +38,7 @@ public class PotionHUD extends AbstractHUDElement {
 
     @Override
     public void render(Matrix3x2fStack poseStack) {
-        if (this.mc.player == null || this.mc.world == null) return;
+        if (this.mc.player == null || this.mc.level == null) return;
 
 
         // обновляем анимации
@@ -58,7 +58,7 @@ public class PotionHUD extends AbstractHUDElement {
         float offset = 0;
         float maxWidth = getDefaultWidth();
 
-        for (StatusEffectInstance effect : mc.player.getStatusEffects()) {
+        for (MobEffectInstance effect : mc.player.getActiveEffects()) {
 
             getPotionsAnimation().run(effect.getDuration() / 20f >= 1 ? 1 : 0);
             float effectBoxHeight = 14;
@@ -98,7 +98,7 @@ public class PotionHUD extends AbstractHUDElement {
         DrawHandler.drawBlurredShadow(poseStack, x, y, width, getHeaderHeight(),  5, ClientColors.getBackgroundColor().withAlpha(180));
 
         // бэкграунд хеадера
-        if (mc.player.getActiveStatusEffects().isEmpty()) {
+        if (mc.player.getActiveEffectsMap().isEmpty()) {
             if (Minced.getInstance().getThemeHandler().getPrimaryTheme() != PrimaryTheme.LIGHT) {
                 DrawHandler.drawRound(poseStack, x, y, width, getHeaderHeight(), 3, getHeaderColor().darker());
             } else {
@@ -128,12 +128,12 @@ public class PotionHUD extends AbstractHUDElement {
         return "Potions";
     }
 
-    public static Text getDurationText(StatusEffectInstance effect, float multiplier) {
-        if (effect.isInfinite()) {
-            return Text.translatable("effect.duration.infinite");
+    public static Component getDurationText(MobEffectInstance effect, float multiplier) {
+        if (effect.isInfiniteDuration()) {
+            return Component.translatable("effect.duration.infinite");
         } else {
-            int i = MathHelper.floor((float)effect.getDuration() * multiplier);
-            return Text.literal(formatTickDuration(i));
+            int i = Mth.floor((float)effect.getDuration() * multiplier);
+            return Component.literal(formatTickDuration(i));
         }
     }
     public static String formatTickDuration(int pTicks) {
@@ -145,8 +145,8 @@ public class PotionHUD extends AbstractHUDElement {
         return k > 0 ? String.format(Locale.ROOT, "%02d:%02d:%02d", k, j, i) : String.format(Locale.ROOT, "%02d:%02d", j, i);
     }
 
-    public static String getDuration(StatusEffectInstance pe) {
-        if (pe.isInfinite()) {
+    public static String getDuration(MobEffectInstance pe) {
+        if (pe.isInfiniteDuration()) {
             return "*:*";
         } else {
             int var1 = pe.getDuration();
@@ -155,8 +155,8 @@ public class PotionHUD extends AbstractHUDElement {
             return mins + ":" + sec;
         }
     }
-    private String getEffectDisplayString(StatusEffectInstance effect) {
-        String displayString = effect.getEffectType().value().getName().getString();
+    private String getEffectDisplayString(MobEffectInstance effect) {
+        String displayString = effect.getEffect().value().getDisplayName().getString();
 
         // Получаем уровень эффекта
         int amplifier = effect.getAmplifier() + 1;

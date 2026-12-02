@@ -3,20 +3,20 @@ package free.minced.modules.impl.crystal;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket.Handler;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity.RemovalReason;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 import free.minced.crystal.event.PacketSendListener;
 import free.minced.crystal.Category;
 import free.minced.crystal.CrystalModule;
 import free.minced.crystal.util.WorldUtils;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.entity.Entity.RemovalReason;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket.Handler;
 
 @ModuleDescriptor(name = "CrystalOptimizer", category = ModuleCategory.CRYSTAL)
 public final class CrystalOptimizer extends CrystalModule implements PacketSendListener {
@@ -38,31 +38,31 @@ public final class CrystalOptimizer extends CrystalModule implements PacketSendL
 
    @Override
    public void onPacketSend(PacketSendListener.PacketSendEvent event) {
-      if (event.packet instanceof PlayerInteractEntityC2SPacket interactPacket) {
-         interactPacket.handle(
+      if (event.packet instanceof ServerboundInteractPacket interactPacket) {
+         interactPacket.dispatch(
             new Handler() {
-               public void interact(Hand hand) {
+               public void onInteraction(InteractionHand hand) {
                }
 
-               public void interactAt(Hand hand, Vec3d pos) {
+               public void onInteraction(InteractionHand hand, Vec3 pos) {
                }
 
-               public void attack() {
-                  if (CrystalOptimizer.this.mc.crosshairTarget != null) {
-                     if (CrystalOptimizer.this.mc.crosshairTarget.getType() == Type.ENTITY
-                        && CrystalOptimizer.this.mc.crosshairTarget instanceof EntityHitResult hit
-                        && hit.getEntity() instanceof EndCrystalEntity) {
-                        StatusEffectInstance weakness = CrystalOptimizer.this.mc.player.getStatusEffect(StatusEffects.WEAKNESS);
-                        StatusEffectInstance strength = CrystalOptimizer.this.mc.player.getStatusEffect(StatusEffects.STRENGTH);
+               public void onAttack() {
+                  if (CrystalOptimizer.this.mc.hitResult != null) {
+                     if (CrystalOptimizer.this.mc.hitResult.getType() == Type.ENTITY
+                        && CrystalOptimizer.this.mc.hitResult instanceof EntityHitResult hit
+                        && hit.getEntity() instanceof EndCrystal) {
+                        MobEffectInstance weakness = CrystalOptimizer.this.mc.player.getEffect(MobEffects.WEAKNESS);
+                        MobEffectInstance strength = CrystalOptimizer.this.mc.player.getEffect(MobEffects.STRENGTH);
                         if (weakness != null
                            && (strength == null || strength.getAmplifier() <= weakness.getAmplifier())
-                           && !WorldUtils.isTool(CrystalOptimizer.this.mc.player.getMainHandStack())) {
+                           && !WorldUtils.isTool(CrystalOptimizer.this.mc.player.getMainHandItem())) {
                            return;
                         }
 
                         hit.getEntity().discard();
                         hit.getEntity().setRemoved(RemovalReason.KILLED);
-                        hit.getEntity().onRemoved();
+                        hit.getEntity().onClientRemoval();
                      }
                   }
                }

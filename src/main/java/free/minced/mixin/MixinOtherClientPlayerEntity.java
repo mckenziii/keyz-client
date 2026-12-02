@@ -7,21 +7,21 @@ import free.minced.modules.impl.combat.BackTrack;
 import free.minced.primary.chat.ChatHandler;
 import free.minced.systems.helpers.IEntityLiving;
 import free.minced.systems.helpers.IOtherClientPlayerEntity;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 import static free.minced.primary.IHolder.mc;
 
-@Mixin(OtherClientPlayerEntity.class)
-public class MixinOtherClientPlayerEntity extends AbstractClientPlayerEntity implements IOtherClientPlayerEntity {
+@Mixin(RemotePlayer.class)
+public class MixinOtherClientPlayerEntity extends AbstractClientPlayer implements IOtherClientPlayerEntity {
     @Unique
     private double backUpX, backUpY, backUpZ;
 
-    public MixinOtherClientPlayerEntity(ClientWorld world, GameProfile profile) {
+    public MixinOtherClientPlayerEntity(ClientLevel world, GameProfile profile) {
         super(world, profile);
     }
 
@@ -34,8 +34,8 @@ public class MixinOtherClientPlayerEntity extends AbstractClientPlayerEntity imp
         if (Minced.getInstance().getModuleHandler().get(BackTrack.class).isEnabled()) {
             if (mc.player != null) {
                 for (BackTrack.Position position : ((IEntityLiving) this).getBackTrack()) {
-                    Vec3d pos = position.getPos();
-                    setPosition(pos.x, pos.y, pos.z);
+                    Vec3 pos = position.getPos();
+                    setPos(pos.x, pos.y, pos.z);
                 }
             }
         }
@@ -49,11 +49,11 @@ public class MixinOtherClientPlayerEntity extends AbstractClientPlayerEntity imp
         backUpZ = getZ();
 
         if (!Minced.getInstance().getModuleHandler().get(BackTrack.class).isEnabled()) {
-            Vec3d from = new Vec3d(((IEntityLiving) this).getPrevServerX(), ((IEntityLiving) this).getPrevServerY(), ((IEntityLiving) this).getPrevServerZ());
-            Vec3d to = new Vec3d(getX(), getY(), getZ());
+            Vec3 from = new Vec3(((IEntityLiving) this).getPrevServerX(), ((IEntityLiving) this).getPrevServerY(), ((IEntityLiving) this).getPrevServerZ());
+            Vec3 to = new Vec3(getX(), getY(), getZ());
 
-            if (mc.player != null && mc.player.squaredDistanceTo(from) > mc.player.squaredDistanceTo(to)) {
-                setPosition(to.x, to.y, to.z);
+            if (mc.player != null && mc.player.distanceToSqr(from) > mc.player.distanceToSqr(to)) {
+                setPos(to.x, to.y, to.z);
             }
         }
 
@@ -61,7 +61,7 @@ public class MixinOtherClientPlayerEntity extends AbstractClientPlayerEntity imp
 
     public void releaseResolver() {
         if (backUpY != -999) {
-            setPosition(backUpX, backUpY, backUpZ);
+            setPos(backUpX, backUpY, backUpZ);
             backUpY = -999;
         }
     }

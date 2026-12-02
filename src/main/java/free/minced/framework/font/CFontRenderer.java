@@ -1,15 +1,13 @@
 package free.minced.framework.font;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.chars.Char2IntArrayMap;
 import it.unimi.dsi.fastutil.chars.Char2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import it.unimi.dsi.fastutil.objects.ObjectList;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
 import free.minced.Minced;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -30,6 +28,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
 
 import static free.minced.framework.color.ClientColors.getTheme;
 
@@ -99,7 +99,7 @@ public class CFontRenderer implements Closeable {
     }
 
     private void sizeCheck() {
-        int gs = (int) MinecraftClient.getInstance().getWindow().getScaleFactor();
+        int gs = (int) Minecraft.getInstance().getWindow().getGuiScale();
         if (gs != this.previousGameScale) {
             close();
             init(this.font, this.originalSize);
@@ -109,7 +109,7 @@ public class CFontRenderer implements Closeable {
     private void init(Font font, float sizePx) {
         if (initialized) throw new IllegalStateException("Double call to init()");
         initialized = true;
-        this.previousGameScale = (int) MinecraftClient.getInstance().getWindow().getScaleFactor();
+        this.previousGameScale = (int) Minecraft.getInstance().getWindow().getGuiScale();
         this.scaleMul = this.previousGameScale;
         this.font = font.deriveFont(sizePx * this.scaleMul);
         if (prebakeGlyphs != null && !prebakeGlyphs.isEmpty()) {
@@ -148,7 +148,7 @@ public class CFontRenderer implements Closeable {
         return allGlyphs.computeIfAbsent(glyph, this::locateGlyph0);
     }
 
-    public void drawString(MatrixStack stack, String s, double x, double y, int color) {
+    public void drawString(PoseStack stack, String s, double x, double y, int color) {
         float r = ((color >> 16) & 0xff)/ 255f;
         float g = ((color >> 8) & 0xff) / 255f;
         float b = ((color) & 0xff) / 255f;
@@ -156,23 +156,23 @@ public class CFontRenderer implements Closeable {
         drawString(stack, s, (float) x, (float) y, r, g, b, a);
     }
 
-    public void drawString(MatrixStack stack, String s, double x, double y, Color color) {
+    public void drawString(PoseStack stack, String s, double x, double y, Color color) {
         drawString(stack, s, (float) x, (float) y, color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, color.getAlpha() / 255f);
     }
 
-    public void drawString(MatrixStack stack, String s, float x, float y, float r, float g, float b, float a) {
+    public void drawString(PoseStack stack, String s, float x, float y, float r, float g, float b, float a) {
         drawString(stack, s, x, y, r, g, b, a, false, 0);
     }
 
 
-    public void drawString(MatrixStack stack, String s, float x, float y, float r, float g, float b, float a, boolean gradient, int offset) {
+    public void drawString(PoseStack stack, String s, float x, float y, float r, float g, float b, float a, boolean gradient, int offset) {
         preDrawChecks();
-        stack.push();
+        stack.pushPose();
         y -= 3f;
         stack.translate(x, y, 0);
         stack.scale(1f / this.scaleMul, 1f / this.scaleMul, 1f);
-        renderGlyphs(stack.peek().getPositionMatrix(), s, r, g, b, a, gradient, offset);
-        stack.pop();
+        renderGlyphs(stack.last().pose(), s, r, g, b, a, gradient, offset);
+        stack.popPose();
     }
 
     public void drawString(Matrix3x2fStack stack, String s, double x, double y, int color) {
@@ -297,7 +297,7 @@ public class CFontRenderer implements Closeable {
         }
     }
 
-    public void drawCenteredString(MatrixStack stack, String s, double x, double y, int color) {
+    public void drawCenteredString(PoseStack stack, String s, double x, double y, int color) {
         float r = ((color >> 16) & 0xff) / 255f;
         float g = ((color >> 8) & 0xff) / 255f;
         float b = ((color) & 0xff) / 255f;
@@ -305,11 +305,11 @@ public class CFontRenderer implements Closeable {
         drawString(stack, s, (float) (x - getStringWidth(s) / 2f), (float) y, r, g, b, a);
     }
 
-    public void drawCenteredString(MatrixStack stack, String s, double x, double y, Color color) {
+    public void drawCenteredString(PoseStack stack, String s, double x, double y, Color color) {
         drawString(stack, s, (float) (x - getStringWidth(s) / 2f), (float) y, color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, color.getAlpha() / 255f);
     }
 
-    public void drawCenteredString(MatrixStack stack, String s, float x, float y, float r, float g, float b, float a) {
+    public void drawCenteredString(PoseStack stack, String s, float x, float y, float r, float g, float b, float a) {
         drawString(stack, s, x - getStringWidth(s) / 2f, y, r, g, b, a);
     }
 
@@ -399,7 +399,7 @@ public class CFontRenderer implements Closeable {
 
     @Contract(value = "-> new", pure = true)
     public static @NotNull Identifier randomIdentifier() {
-        return Identifier.of("minced", "temp/" + randomString(32));
+        return Identifier.fromNamespaceAndPath("minced", "temp/" + randomString(32));
     }
 
     private static String randomString(int length) {
@@ -422,11 +422,11 @@ public class CFontRenderer implements Closeable {
     public int getFontHeight() {
         return (int) (((getStringHeight("mIncEd") * 2) - 8) / 2);
     }
-    public void drawGradientString(MatrixStack stack, String s, float x, float y, int offset) {
+    public void drawGradientString(PoseStack stack, String s, float x, float y, int offset) {
         drawString(stack, s, x, y, 255, 255, 255, 255, true, offset);
     }
 
-    public void drawGradientCenteredString(MatrixStack matrices, String s, float x, float y, int i) {
+    public void drawGradientCenteredString(PoseStack matrices, String s, float x, float y, int i) {
         drawGradientString(matrices, s, x - getStringWidth(s) / 2f, y, i);
     }
 

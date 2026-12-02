@@ -3,17 +3,16 @@ package free.minced.framework.render;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.util.Identifier;
-
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
 
 /**
  * Draws a finished vertex buffer with a render pipeline that matches its vertex format, draw mode,
@@ -22,16 +21,16 @@ import java.util.Map;
  */
 public final class RendererCompat {
     private static final Map<String, RenderPipeline> PIPELINES = new HashMap<>();
-    private static final Map<String, RenderLayer> LAYERS = new HashMap<>();
+    private static final Map<String, RenderType> LAYERS = new HashMap<>();
 
     private RendererCompat() {
     }
 
-    public static void draw(BuiltBuffer buffer) {
+    public static void draw(MeshData buffer) {
         if (buffer == null) return;
-        BuiltBuffer.DrawParameters params = buffer.getDrawParameters();
-        boolean textured = params.format() == VertexFormats.POSITION_TEXTURE_COLOR;
-        if (!textured && params.format() != VertexFormats.POSITION_COLOR) {
+        MeshData.DrawState params = buffer.drawState();
+        boolean textured = params.format() == DefaultVertexFormat.POSITION_TEX_COLOR;
+        if (!textured && params.format() != DefaultVertexFormat.POSITION_COLOR) {
             buffer.close();
             return;
         }
@@ -43,7 +42,7 @@ public final class RendererCompat {
         layer(textured, params.mode(), texture).draw(buffer);
     }
 
-    private static RenderLayer layer(boolean textured, VertexFormat.DrawMode mode, Identifier texture) {
+    private static RenderType layer(boolean textured, VertexFormat.Mode mode, Identifier texture) {
         String pipelineKey = (textured ? "tex_" : "color_") + mode.name().toLowerCase(Locale.ROOT)
                 + (RenderSystemCompat.depthTest ? "_depth" : "_nodepth")
                 + (RenderSystemCompat.depthWrite ? "_write" : "")
@@ -52,16 +51,16 @@ public final class RendererCompat {
         String layerKey = texture == null ? pipelineKey : pipelineKey + "|" + texture;
         return LAYERS.computeIfAbsent(layerKey, k -> {
             RenderPipeline pipeline = PIPELINES.computeIfAbsent(pipelineKey, p -> buildPipeline(p, textured, mode));
-            RenderSetup.Builder setup = RenderSetup.builder(pipeline);
-            if (texture != null) setup.texture("Sampler0", texture);
-            return RenderLayer.of("minced_" + k, setup.build());
+            RenderSetup.RenderSetupBuilder setup = RenderSetup.builder(pipeline);
+            if (texture != null) setup.withTexture("Sampler0", texture);
+            return RenderType.create("minced_" + k, setup.createRenderSetup());
         });
     }
 
-    private static RenderPipeline buildPipeline(String key, boolean textured, VertexFormat.DrawMode mode) {
-        return RenderPipelines.register(RenderPipeline.builder(textured ? RenderPipelines.POSITION_TEX_COLOR_SNIPPET : RenderPipelines.POSITION_COLOR_SNIPPET)
-                .withLocation(Identifier.of("minced", "pipeline/world_" + key))
-                .withVertexFormat(textured ? VertexFormats.POSITION_TEXTURE_COLOR : VertexFormats.POSITION_COLOR, mode)
+    private static RenderPipeline buildPipeline(String key, boolean textured, VertexFormat.Mode mode) {
+        return RenderPipelines.register(RenderPipeline.builder(textured ? RenderPipelines.GUI_TEXTURED_SNIPPET : RenderPipelines.DEBUG_FILLED_SNIPPET)
+                .withLocation(Identifier.fromNamespaceAndPath("minced", "pipeline/world_" + key))
+                .withVertexFormat(textured ? DefaultVertexFormat.POSITION_TEX_COLOR : DefaultVertexFormat.POSITION_COLOR, mode)
                 .withDepthTestFunction(RenderSystemCompat.depthTest ? DepthTestFunction.LEQUAL_DEPTH_TEST : DepthTestFunction.NO_DEPTH_TEST)
                 .withDepthWrite(RenderSystemCompat.depthWrite)
                 .withCull(RenderSystemCompat.cull)

@@ -35,31 +35,26 @@ import free.minced.systems.setting.impl.MultiBoxSetting;
 import free.minced.systems.setting.impl.NumberSetting;
 import it.unimi.dsi.fastutil.Stack;
 import lombok.Getter;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
 import org.joml.Vector3f;
 import org.jetbrains.annotations.NotNull;
 
@@ -93,7 +88,7 @@ public class TPAura extends Module {
 
     @Getter
     public static float rotationYaw, rotationPitch, pitchAcceleration = 1F;
-    private Vec3d rotationPoint = Vec3d.ZERO, rotationMotion = Vec3d.ZERO;
+    private Vec3 rotationPoint = Vec3.ZERO, rotationMotion = Vec3.ZERO;
 
     public static double cpsLimit;
 
@@ -113,33 +108,33 @@ public class TPAura extends Module {
         } else if (e instanceof EventSync eventSync) {
             if (mc.player == null || !rotate.isEnabled()) return;
 
-            mc.player.setBodyYaw(rotationYaw);
-            mc.player.setHeadYaw(rotationYaw);
+            mc.player.setYBodyRot(rotationYaw);
+            mc.player.setYHeadRot(rotationYaw);
             
         } else if (e instanceof PacketEvent.@NotNull Send event) {
-            if (event.getPacket() instanceof PlayerInteractEntityC2SPacket pie && PlayerHandler.getInteractType(pie) != PlayerHandler.InteractType.ATTACK && target != null) {
+            if (event.getPacket() instanceof ServerboundInteractPacket pie && PlayerHandler.getInteractType(pie) != PlayerHandler.InteractType.ATTACK && target != null) {
                 e.setCancel(true);
             }
         } else if (e instanceof Render3DEvent event) {
             if (path == null || !drawStep.isEnabled()) return;
-            for (Vec3d entity : path.getPath()) {
+            for (Vec3 entity : path.getPath()) {
 
-                net.minecraft.client.render.Camera camera = mc.getEntityRenderDispatcher().camera;
-                Vec3d cameraPos = free.minced.framework.render.CameraCompat.getPos(camera);
+                net.minecraft.client.Camera camera = mc.getEntityRenderDispatcher().camera;
+                Vec3 cameraPos = free.minced.framework.render.CameraCompat.getPos(camera);
                 double x = (entity.x) - cameraPos.x;
                 double y = (entity.y) - cameraPos.y;
                 double z = (entity.z) - cameraPos.z;
 
-                MatrixStack stack = event.getStack();
-                stack.push();
+                PoseStack stack = event.getStack();
+                stack.pushPose();
                 setupRender();
                 RenderSystemCompat.disableCull();
                 RenderSystemCompat.disableDepthTest();
 
-                VertexConsumerProvider.Immediate immediate = mc.getBufferBuilders().getEntityVertexConsumers();
+                MultiBufferSource.BufferSource immediate = mc.renderBuffers().bufferSource();
                 VertexConsumer buffer = immediate.getBuffer(DrawHandler.linesThroughWalls());
                 int color = ColorHandler.applyOpacity(ClientColors.getTheme().getAccentColor().darker(), 255).getRGB();
-                float radius = target.getWidth() * 0.8f;
+                float radius = target.getBbWidth() * 0.8f;
                 int points = 30;
                 for (int i = 0; i < points; i++) {
                     float angle = (float) (i * Math.PI * 2.0 / points);
@@ -150,14 +145,14 @@ public class TPAura extends Module {
                     float z2 = (float) (z + Math.sin(nextAngle) * radius);
                     Vector3f normal = DrawHandler.getNormal(x1, (float) y, z1, x2, (float) y, z2);
 
-                    buffer.vertex(stack.peek(), x1, (float) y, z1).color(color).normal(stack.peek(), normal).lineWidth(2.0f);
-                    buffer.vertex(stack.peek(), x2, (float) y, z2).color(color).normal(stack.peek(), normal).lineWidth(2.0f);
+                    buffer.addVertex(stack.last(), x1, (float) y, z1).setColor(color).setNormal(stack.last(), normal).setLineWidth(2.0f);
+                    buffer.addVertex(stack.last(), x2, (float) y, z2).setColor(color).setNormal(stack.last(), normal).setLineWidth(2.0f);
                 }
-                immediate.draw();
+                immediate.endBatch();
                 RenderSystemCompat.enableCull();
                 endRender();
                 RenderSystemCompat.enableDepthTest();
-                stack.pop();
+                stack.popPose();
             }
         }
     }
@@ -175,11 +170,11 @@ public class TPAura extends Module {
 
     private void resetRotations() {
         path = null;
-        rotationPoint = Vec3d.ZERO;
-        rotationMotion = Vec3d.ZERO;
+        rotationPoint = Vec3.ZERO;
+        rotationMotion = Vec3.ZERO;
         if (mc.player == null) return;
-        rotationYaw = mc.player.getYaw();
-        rotationPitch = mc.player.getPitch();
+        rotationYaw = mc.player.getYRot();
+        rotationPitch = mc.player.getXRot();
     }
 
     private void auraLogic() {
@@ -188,7 +183,7 @@ public class TPAura extends Module {
             resetRotations();
             return;
         }
-        path = new Path(new Vec3d(mc.player.getX(), mc.player.getY(), mc.player.getZ()), new Vec3d(target.getX(), target.getY(), target.getZ()));
+        path = new Path(new Vec3(mc.player.getX(), mc.player.getY(), mc.player.getZ()), new Vec3(target.getX(), target.getY(), target.getZ()));
         path.calculatePath(step.getValue().intValue(), calculateY.isEnabled());
 
         updateRotations();
@@ -199,9 +194,9 @@ public class TPAura extends Module {
     private void updateRotations() {
         if (!rotate.isEnabled()) return;
 
-        Vec3d targetVec;
+        Vec3 targetVec;
 
-         targetVec = target.getEyePos();
+         targetVec = target.getEyePosition();
             
 
 
@@ -209,10 +204,10 @@ public class TPAura extends Module {
         if (targetVec == null)
             return;
 
-        pitchAcceleration = mc.player.isGliding() ? 90 : (PlayerHandler.checkRtx(rotationYaw, rotationPitch, attackRange.getValue().floatValue(), true, false)
+        pitchAcceleration = mc.player.isFallFlying() ? 90 : (PlayerHandler.checkRtx(rotationYaw, rotationPitch, attackRange.getValue().floatValue(), true, false)
                 ? 1F : pitchAcceleration < 8F ? pitchAcceleration * 1.65F : 8F);
 
-        float delta_yaw = MathHelper.wrapDegrees((float) MathHelper.wrapDegrees(Math.toDegrees(Math.atan2(targetVec.z - mc.player.getZ(), (targetVec.x - mc.player.getX()))) - 90) - rotationYaw);
+        float delta_yaw = Mth.wrapDegrees((float) Mth.wrapDegrees(Math.toDegrees(Math.atan2(targetVec.z - mc.player.getZ(), (targetVec.x - mc.player.getX()))) - 90) - rotationYaw);
         float delta_pitch = ((float) (-Math.toDegrees(Math.atan2(targetVec.y - (mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose())), Math.sqrt(Math.pow((targetVec.x - mc.player.getX()), 2) + Math.pow(targetVec.z - mc.player.getZ(), 2))))) - rotationPitch);
 
         float yawStep =  MathHandler.random(65, 75);
@@ -222,13 +217,13 @@ public class TPAura extends Module {
         if (delta_yaw > 180)
             delta_yaw = delta_yaw - 180;
 
-        float deltaYaw = MathHelper.clamp(MathHelper.abs(delta_yaw), -yawStep, yawStep);
-        float deltaPitch = MathHelper.clamp(delta_pitch, -pitchStep, pitchStep);
+        float deltaYaw = Mth.clamp(Mth.abs(delta_yaw), -yawStep, yawStep);
+        float deltaPitch = Mth.clamp(delta_pitch, -pitchStep, pitchStep);
 
         float newYaw = rotationYaw + (delta_yaw > 0 ? deltaYaw : -deltaYaw);
-        float newPitch = MathHelper.clamp(rotationPitch + deltaPitch, -90.0F, 90.0F);
+        float newPitch = Mth.clamp(rotationPitch + deltaPitch, -90.0F, 90.0F);
 
-        double gcdFix = (Math.pow(mc.options.getMouseSensitivity().getValue() * 0.6 + 0.2, 3.0)) * 1.2;
+        double gcdFix = (Math.pow(mc.options.sensitivity().get() * 0.6 + 0.2, 3.0)) * 1.2;
 
         rotationYaw = (float) (newYaw - (newYaw - rotationYaw) % gcdFix);
         rotationPitch = (float) (newPitch - (newPitch - rotationPitch) % gcdFix);
@@ -240,21 +235,21 @@ public class TPAura extends Module {
     }
 
     private LivingEntity findTarget() {
-        return (LivingEntity) StreamSupport.stream(mc.world.getEntities().spliterator(), false)
+        return (LivingEntity) StreamSupport.stream(mc.level.entitiesForRendering().spliterator(), false)
                 .filter(entity -> entity instanceof LivingEntity && entity != mc.player && isValid((LivingEntity) entity))
-                .min(Comparator.comparing(entity -> entity.squaredDistanceTo(mc.player))).orElse(null);
+                .min(Comparator.comparing(entity -> entity.distanceToSqr(mc.player))).orElse(null);
 
     }
 
     private float getDistance(Entity targetEntity) {
-        return PlayerHandler.squaredDistanceFromEyes(new Vec3d(targetEntity.getX(), targetEntity.getY(), targetEntity.getZ()).add(0, targetEntity.getEyeHeight(targetEntity.getPose()) / 2f, 0));
+        return PlayerHandler.squaredDistanceFromEyes(new Vec3(targetEntity.getX(), targetEntity.getY(), targetEntity.getZ()).add(0, targetEntity.getEyeHeight(targetEntity.getPose()) / 2f, 0));
     }
 
 
     private boolean isValid(LivingEntity targetEntity) {
 
         if (targetEntity == null ||
-                targetEntity instanceof ArmorStandEntity ||
+                targetEntity instanceof ArmorStand ||
                 !targetEntity.isAlive() ||
                 getDistance(targetEntity) >= MathHandler.getPow2Value((attackRange.getValue().floatValue() + 0))) {
             return false;
@@ -262,23 +257,23 @@ public class TPAura extends Module {
         if (Minced.getInstance().getModuleHandler().get(AntiBot.class).isEnabled() && AntiBot.isBot(targetEntity)) return false;
         if (Minced.getInstance().getPartnerHandler().isFriend(targetEntity) && !targets.get("Friends").isEnabled()) return false;
 
-        return (targetEntity instanceof PlayerEntity && targets.get("Players").isEnabled()) ||
-                (targetEntity instanceof MobEntity && targets.get("Mobs").isEnabled()) ||
+        return (targetEntity instanceof Player && targets.get("Players").isEnabled()) ||
+                (targetEntity instanceof Mob && targets.get("Mobs").isEnabled()) ||
                 (targetEntity.isInvisible() && targets.get("Invisible").isEnabled()) ||
-                (targetEntity instanceof AnimalEntity && targets.get("Animals").isEnabled());
+                (targetEntity instanceof Animal && targets.get("Animals").isEnabled());
     }
     private boolean shouldCancelCrit() {
         return mc.player.getAbilities().flying
-                || mc.player.hasStatusEffect(StatusEffects.LEVITATION)
-                || (mc.player.isGliding() || Minced.getInstance().getModuleHandler().get(Flight.class).isEnabled())
-                || mc.player.hasStatusEffect(StatusEffects.BLINDNESS)
+                || mc.player.hasEffect(MobEffects.LEVITATION)
+                || (mc.player.isFallFlying() || Minced.getInstance().getModuleHandler().get(Flight.class).isEnabled())
+                || mc.player.hasEffect(MobEffects.BLINDNESS)
                 || PlayerHandler.isPlayerInWeb()
-                || mc.world.getBlockState(mc.player.getBlockPos()).getBlock() == Blocks.LADDER;
+                || mc.level.getBlockState(mc.player.blockPosition()).getBlock() == Blocks.LADDER;
     }
     private boolean canCrit() {
 
 
-        if (mc.player.getAttackCooldownProgress(0.5f) < 0.9F) return false;
+        if (mc.player.getAttackStrengthScale(0.5f) < 0.9F) return false;
 
 
         return true;
@@ -287,16 +282,16 @@ public class TPAura extends Module {
     private boolean shieldBreaker() {
         int axe = -1;
         for (int i = 0; i < 9; ++i) {
-            if (mc.player.getInventory().getStack(i).getItem() instanceof AxeItem) {
+            if (mc.player.getInventory().getItem(i).getItem() instanceof AxeItem) {
                 axe = i;
             }
         }
         if (axe == -1) return false;
         if (!shieldBreaker.isEnabled()) return false;
 
-        if (!(target instanceof PlayerEntity)) return false;
-        if (!((PlayerEntity) target).isUsingItem()) return false;
-        if (((PlayerEntity) target).getOffHandStack().getItem() != Items.SHIELD && ((PlayerEntity) target).getMainHandStack().getItem() != Items.SHIELD)
+        if (!(target instanceof Player)) return false;
+        if (!((Player) target).isUsingItem()) return false;
+        if (((Player) target).getOffhandItem().getItem() != Items.SHIELD && ((Player) target).getMainHandItem().getItem() != Items.SHIELD)
             return false;
 
         if (keySwap.isEnabled() && KeyPresser.canPress()) {
@@ -309,8 +304,8 @@ public class TPAura extends Module {
                     () -> KeyPresser.selectHotbar(hotbarSlot),
                     () -> {
                         if (shieldTarget.isAlive() && mc.player.getInventory().getSelectedSlot() == hotbarSlot) {
-                            mc.interactionManager.attackEntity(mc.player, shieldTarget);
-                            mc.player.swingHand(Hand.MAIN_HAND);
+                            mc.gameMode.attack(mc.player, shieldTarget);
+                            mc.player.swing(InteractionHand.MAIN_HAND);
                         }
                         KeyPresser.selectHotbar(prevSlot);
                     });
@@ -318,10 +313,10 @@ public class TPAura extends Module {
             return true;
         }
 
-        IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(axe));
-        mc.interactionManager.attackEntity(mc.player, target);
-        mc.player.swingHand(Hand.MAIN_HAND);
-        IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
+        IHolder.sendPacket(new ServerboundSetCarriedItemPacket(axe));
+        mc.gameMode.attack(mc.player, target);
+        mc.player.swing(InteractionHand.MAIN_HAND);
+        IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
 
         cpsLimit = 10;
 
@@ -338,18 +333,18 @@ public class TPAura extends Module {
 
         cpsLimit = 10;
 
-        IHolder.sendPacket(new PlayerMoveC2SPacket.PositionAndOnGround(mc.player.getX(), mc.player.getY() + 0.01, mc.player.getZ(), false, false));
+        IHolder.sendPacket(new ServerboundMovePlayerPacket.Pos(mc.player.getX(), mc.player.getY() + 0.01, mc.player.getZ(), false, false));
 
 
-        for (Vec3d vec : path.getPath()) {
-            IHolder.sendPacket(new PlayerMoveC2SPacket.Full(vec.x, vec.y, vec.z, mc.player.getYaw(), mc.player.getPitch(), false, false));
+        for (Vec3 vec : path.getPath()) {
+            IHolder.sendPacket(new ServerboundMovePlayerPacket.PosRot(vec.x, vec.y, vec.z, mc.player.getYRot(), mc.player.getXRot(), false, false));
         }
-        mc.interactionManager.attackEntity(mc.player, target);
-        mc.player.swingHand(Hand.MAIN_HAND);
+        mc.gameMode.attack(mc.player, target);
+        mc.player.swing(InteractionHand.MAIN_HAND);
 
         Collections.reverse(path.getPath());
-        for (Vec3d vec : path.getPath()) {
-            IHolder.sendPacket(new PlayerMoveC2SPacket.Full(vec.x, vec.y, vec.z, mc.player.getYaw(), mc.player.getPitch(), false, false));
+        for (Vec3 vec : path.getPath()) {
+            IHolder.sendPacket(new ServerboundMovePlayerPacket.PosRot(vec.x, vec.y, vec.z, mc.player.getYRot(), mc.player.getXRot(), false, false));
         }
 
 

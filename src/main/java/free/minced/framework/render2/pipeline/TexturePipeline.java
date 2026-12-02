@@ -5,10 +5,12 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.lang.reflect.Field;
 import java.nio.Buffer;
@@ -17,12 +19,10 @@ import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.UniformType;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.texture.AbstractTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -34,17 +34,17 @@ import org.lwjgl.opengl.GL13;
 import org.lwjgl.system.MemoryUtil;
 
 public class TexturePipeline {
-    private static final Identifier PIPELINE_ID = Identifier.of("minced", "pipeline/texture");
-    private static final Identifier VERTEX_SHADER = Identifier.of("minced", "core/texture");
-    private static final Identifier FRAGMENT_SHADER = Identifier.of("minced", "core/texture");
+    private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("minced", "pipeline/texture");
+    private static final Identifier VERTEX_SHADER = Identifier.fromNamespaceAndPath("minced", "core/texture");
+    private static final Identifier FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("minced", "core/texture");
     private static final Vector3f MODEL_OFFSET = new Vector3f(0.0f, 0.0f, 0.0f);
     private static final Matrix4f TEXTURE_MATRIX = new Matrix4f();
     private static final RenderPipeline PIPELINE = RenderPipelines.register(RenderPipeline.builder(
-        RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET
+        RenderPipelines.MATRICES_PROJECTION_SNIPPET
     ).withLocation(PIPELINE_ID)
         .withVertexShader(VERTEX_SHADER)
         .withFragmentShader(FRAGMENT_SHADER)
-        .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
+        .withVertexFormat(DefaultVertexFormat.EMPTY, VertexFormat.Mode.TRIANGLES)
         .withUniform("TextureData", UniformType.UNIFORM_BUFFER)
         .withSampler("Sampler0")
         .withBlend(BlendFunction.TRANSLUCENT)
@@ -76,21 +76,21 @@ public class TexturePipeline {
     }
 
     public void drawTexture(Identifier textureId, float x, float y, float width, float height, float u0, float v0, float u1, float v1, int[] colors, float[] radii, float smoothness, float rotation) {
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.getFramebuffer() == null) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.getMainRenderTarget() == null) return;
         AbstractTexture texture = client.getTextureManager().getTexture(textureId);
         if (texture == null) return;
         int textureGlId;
         try {
-            GpuTexture gpuTexture = texture.getGlTexture();
+            GpuTexture gpuTexture = texture.getTexture();
             if (gpuTexture == null) return;
             textureGlId = getTextureGlId(gpuTexture);
             if (textureGlId <= 0) return;
         } catch (Exception e) { return; }
         this.ensureInitialized();
-        int framebufferWidth = client.getWindow().getFramebufferWidth();
-        int framebufferHeight = client.getWindow().getFramebufferHeight();
-        float guiScale = client.getWindow().getScaleFactor();
+        int framebufferWidth = client.getWindow().getWidth();
+        int framebufferHeight = client.getWindow().getHeight();
+        float guiScale = client.getWindow().getGuiScale();
         float screenWidth = (float) framebufferWidth / guiScale;
         float screenHeight = (float) framebufferHeight / guiScale;
         prepareUniformData(x, y, width, height, u0, v0, u1, v1, screenWidth, screenHeight, guiScale, colors, radii, smoothness, rotation);
@@ -99,12 +99,12 @@ public class TexturePipeline {
 
     public void drawFramebufferTexture(int textureId, float x, float y, float width, float height, int[] colors, float[] radii, float alpha) {
         if (textureId <= 0) return;
-        MinecraftClient client = MinecraftClient.getInstance();
-        if (client.getFramebuffer() == null) return;
+        Minecraft client = Minecraft.getInstance();
+        if (client.getMainRenderTarget() == null) return;
         this.ensureInitialized();
-        int framebufferWidth = client.getWindow().getFramebufferWidth();
-        int framebufferHeight = client.getWindow().getFramebufferHeight();
-        float guiScale = client.getWindow().getScaleFactor();
+        int framebufferWidth = client.getWindow().getWidth();
+        int framebufferHeight = client.getWindow().getHeight();
+        float guiScale = client.getWindow().getGuiScale();
         float screenWidth = (float) framebufferWidth / guiScale;
         float screenHeight = (float) framebufferHeight / guiScale;
         prepareUniformData(x, y, width, height, 0.0f, 0.0f, 1.0f, 1.0f, screenWidth, screenHeight, guiScale, colors, radii, 1.0f, 0.0f);
@@ -148,7 +148,7 @@ public class TexturePipeline {
         this.dataBuffer.flip();
     }
 
-    private void uploadAndDraw(MinecraftClient client, int textureGlId) {
+    private void uploadAndDraw(Minecraft client, int textureGlId) {
         int size = this.dataBuffer.remaining();
         if (this.uniformBuffer == null || this.uniformBuffer.size() < (long) size) {
             if (this.uniformBuffer != null) this.uniformBuffer.close();
@@ -156,7 +156,7 @@ public class TexturePipeline {
         }
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         encoder.writeToBuffer(this.uniformBuffer.slice(), this.dataBuffer);
-        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().write(
+        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(
             (Matrix4fc) RenderSystem.getModelViewMatrix(), (Vector4fc) COLOR_MODULATOR, (Vector3fc) MODEL_OFFSET, (Matrix4fc) TEXTURE_MATRIX);
         // Through GlStateManager, not raw GL: Minecraft caches which texture is bound and skips binding one it
         // thinks is already there. Raw calls left that cache wrong, so the next text drawn with the same glyph
@@ -165,8 +165,8 @@ public class TexturePipeline {
         com.mojang.blaze3d.opengl.GlStateManager._bindTexture(textureGlId);
         try (RenderPass renderPass = encoder.createRenderPass(
             () -> "minced:texture_pass",
-            client.getFramebuffer().getColorAttachmentView(), OptionalInt.empty(),
-            client.getFramebuffer().getDepthAttachmentView(), OptionalDouble.empty()
+            client.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(),
+            client.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty()
         )) {
             renderPass.setPipeline(PIPELINE);
             renderPass.setVertexBuffer(0, this.dummyVertexBuffer);
@@ -183,8 +183,8 @@ public class TexturePipeline {
         if (cached != null) {
             return cached;
         }
-        if (!(gpuTexture instanceof net.minecraft.client.texture.GlTexture glTexture)) return 0;
-        int id = glTexture.getGlId();
+        if (!(gpuTexture instanceof com.mojang.blaze3d.opengl.GlTexture glTexture)) return 0;
+        int id = glTexture.glId();
         if (id > 0) {
             this.textureIdCache.put(gpuTexture, id);
         }

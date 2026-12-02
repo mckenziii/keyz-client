@@ -2,9 +2,9 @@ package free.minced.modules.impl.misc;
 
 
 import lombok.Getter;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Items;
-import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Items;
 import free.minced.events.Event;
 import free.minced.events.impl.player.EventSync;
 import free.minced.modules.Module;
@@ -22,18 +22,18 @@ public class ElytraFix extends Module {
     @Override
     public void onEvent(Event event) {
         if (event instanceof EventSync e) {
-            if (mc.player.getPreferredEquipmentSlot(mc.player.currentScreenHandler.getCursorStack()) == EquipmentSlot.CHEST) {
-                if (!mc.player.currentScreenHandler.getCursorStack().isOf(Items.ELYTRA)) {
-                    if (mc.player.getEquippedStack(EquipmentSlot.CHEST).getItem() == Items.ELYTRA) {
-                        mc.interactionManager.clickSlot(0, 6, 1, SlotActionType.PICKUP, mc.player);
+            if (mc.player.getEquipmentSlotForItem(mc.player.containerMenu.getCarried()) == EquipmentSlot.CHEST) {
+                if (!mc.player.containerMenu.getCarried().is(Items.ELYTRA)) {
+                    if (mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem() == Items.ELYTRA) {
+                        mc.gameMode.handleInventoryMouseClick(0, 6, 1, ClickType.PICKUP, mc.player);
                         int empty = findEmptySlot();
                         boolean needDrop = (empty == 999);
                         if (needDrop) {
                             empty = 9;
                         }
-                        mc.interactionManager.clickSlot(0, empty, 1, SlotActionType.PICKUP, mc.player);
+                        mc.gameMode.handleInventoryMouseClick(0, empty, 1, ClickType.PICKUP, mc.player);
                         if (needDrop) {
-                            mc.interactionManager.clickSlot(0, -999, 1, SlotActionType.PICKUP, mc.player);
+                            mc.gameMode.handleInventoryMouseClick(0, -999, 1, ClickType.PICKUP, mc.player);
                         }
                         fixTimer.reset();
                     }
@@ -50,7 +50,7 @@ public class ElytraFix extends Module {
 
     public static int findEmptySlot() {
         for (int i = 0; i < 36; i++)
-            if (mc.player.getInventory().getStack(i).isEmpty()) return i < 9 ? i + 36 : i;
+            if (mc.player.getInventory().getItem(i).isEmpty()) return i < 9 ? i + 36 : i;
         return 999;
     }
 }

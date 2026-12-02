@@ -1,7 +1,7 @@
 package free.minced.events.impl.player;
 
-import net.minecraft.network.packet.Packet;
 import free.minced.events.Event;
+import net.minecraft.network.protocol.Packet;
 
 public class PacketEvent extends Event {
     private final Packet<?> packet;

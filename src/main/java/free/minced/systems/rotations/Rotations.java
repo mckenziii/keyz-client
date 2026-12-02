@@ -27,20 +27,20 @@ public class Rotations implements IHolder {
 
         RotationRequest request = rotationQueue.poll();
         if (request != null) {
-            preYaw = mc.player.getYaw();
-            prePitch = mc.player.getPitch();
+            preYaw = mc.player.getYRot();
+            prePitch = mc.player.getXRot();
             rotated = true;
 
-            mc.player.setYaw((float) request.yaw);
-            mc.player.setPitch((float) request.pitch);
+            mc.player.setYRot((float) request.yaw);
+            mc.player.setXRot((float) request.pitch);
         }
     }
 
     public static void onSendMovementPacketsPost() {
         // a flag, not "preYaw != 0": looking exactly level (pitch 0) must still be restored
         if (rotated) {
-            mc.player.setYaw(preYaw);
-            mc.player.setPitch(prePitch);
+            mc.player.setYRot(preYaw);
+            mc.player.setXRot(prePitch);
             rotated = false;
         }
     }

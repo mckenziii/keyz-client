@@ -3,46 +3,46 @@ package free.minced.crystal.util;
 
 import java.util.List;
 import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RespawnAnchorBlock;
+import net.minecraft.world.phys.AABB;
 import free.minced.crystal.CrystalPvP;
 import free.minced.crystal.rotation.Rotation;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.Block;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.block.RespawnAnchorBlock;
 
 public final class BlockUtils {
    public static boolean isBlock(BlockPos pos, Block block) {
-      return CrystalPvP.mc.world.getBlockState(pos).getBlock() == block;
+      return CrystalPvP.mc.level.getBlockState(pos).getBlock() == block;
    }
 
    public static void rotateToBlock(BlockPos pos) {
       assert CrystalPvP.mc.player != null;
-      Rotation rotation = RotationUtils.getDirection(CrystalPvP.mc.player, pos.toCenterPos());
-      CrystalPvP.mc.player.setPitch((float)rotation.pitch());
-      CrystalPvP.mc.player.setYaw((float)rotation.yaw());
+      Rotation rotation = RotationUtils.getDirection(CrystalPvP.mc.player, pos.getCenter());
+      CrystalPvP.mc.player.setXRot((float)rotation.pitch());
+      CrystalPvP.mc.player.setYRot((float)rotation.yaw());
    }
 
    public static boolean isAnchorCharged(BlockPos pos) {
-      return isBlock(pos, Blocks.RESPAWN_ANCHOR) ? (Integer)CrystalPvP.mc.world.getBlockState(pos).get(RespawnAnchorBlock.CHARGES) != 0 : false;
+      return isBlock(pos, Blocks.RESPAWN_ANCHOR) ? (Integer)CrystalPvP.mc.level.getBlockState(pos).getValue(RespawnAnchorBlock.CHARGE) != 0 : false;
    }
 
    public static boolean isAnchorNotCharged(BlockPos pos) {
-      return isBlock(pos, Blocks.RESPAWN_ANCHOR) ? (Integer)CrystalPvP.mc.world.getBlockState(pos).get(RespawnAnchorBlock.CHARGES) == 0 : false;
+      return isBlock(pos, Blocks.RESPAWN_ANCHOR) ? (Integer)CrystalPvP.mc.level.getBlockState(pos).getValue(RespawnAnchorBlock.CHARGE) == 0 : false;
    }
 
    public static boolean canPlaceBlockClient(BlockPos block) {
-      BlockPos up = block.up();
-      if (!CrystalPvP.mc.world.isAir(up)) {
+      BlockPos up = block.above();
+      if (!CrystalPvP.mc.level.isEmptyBlock(up)) {
          return false;
       }
 
       double x = up.getX();
       double y = up.getY();
       double z = up.getZ();
-      List<Entity> list = CrystalPvP.mc.world.getOtherEntities(null, new Box(x, y, z, x + 1.0, y + 1.0, z + 1.0));
+      List<Entity> list = CrystalPvP.mc.level.getEntities(null, new AABB(x, y, z, x + 1.0, y + 1.0, z + 1.0));
       list.removeIf(entity -> entity instanceof ItemEntity);
       return list.isEmpty();
    }

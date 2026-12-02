@@ -13,8 +13,8 @@ public class KTLeave extends Module {
     @Override
     public void onEvent(Event e) {
         if (e instanceof UpdatePlayerEvent event) {
-            if (mc.interactionManager != null) {
-                mc.interactionManager.attackEntity(mc.player, mc.player);
+            if (mc.gameMode != null) {
+                mc.gameMode.attack(mc.player, mc.player);
             }
             this.disable();
         }

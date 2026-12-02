@@ -1,7 +1,7 @@
 package free.minced.modules.impl.render;
 
 import free.minced.Minced;
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Glow outlines for PlayerESP and MobESP. Minecraft draws its glowing-effect outline around any entity

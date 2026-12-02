@@ -10,22 +10,21 @@ import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
 import free.minced.systems.setting.impl.MultiBoxSetting;
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.block.entity.AbstractFurnaceBlockEntity;
-import net.minecraft.block.entity.BarrelBlockEntity;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.BrewingStandBlockEntity;
-import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.block.entity.DispenserBlockEntity;
-import net.minecraft.block.entity.EnderChestBlockEntity;
-import net.minecraft.block.entity.HopperBlockEntity;
-import net.minecraft.block.entity.LockableContainerBlockEntity;
-import net.minecraft.block.entity.ShulkerBoxBlockEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.chunk.WorldChunk;
-
 import java.awt.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BrewingStandBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Outlines blocks you can open: chests, ender chests, shulkers, barrels, furnaces, hoppers,
@@ -49,7 +48,7 @@ public class EntityESP extends Module {
 
     @Override
     public void onEvent(Event event) {
-        if (!(event instanceof Render3DEvent) || mc.player == null || mc.world == null) return;
+        if (!(event instanceof Render3DEvent) || mc.player == null || mc.level == null) return;
 
         int r = range.getValue().intValue();
         double maxDistSq = (double) r * r;
@@ -58,16 +57,16 @@ public class EntityESP extends Module {
 
         for (int cx = pcx - chunkRadius; cx <= pcx + chunkRadius; cx++) {
             for (int cz = pcz - chunkRadius; cz <= pcz + chunkRadius; cz++) {
-                if (!mc.world.getChunkManager().isChunkLoaded(cx, cz)) continue;
-                WorldChunk chunk = mc.world.getChunk(cx, cz);
+                if (!mc.level.getChunkSource().hasChunk(cx, cz)) continue;
+                LevelChunk chunk = mc.level.getChunk(cx, cz);
                 for (BlockEntity be : chunk.getBlockEntities().values()) {
                     String type = typeOf(be);
                     if (type == null || !containers.get(type).isEnabled()) continue;
 
-                    BlockPos pos = be.getPos();
-                    if (mc.player.squaredDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > maxDistSq) continue;
+                    BlockPos pos = be.getBlockPos();
+                    if (mc.player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > maxDistSq) continue;
 
-                    Box box = boxOf(be, pos);
+                    AABB box = boxOf(be, pos);
                     Color color = colorMode.is("Menu") ? getTheme().getAccentColor() : colorOf(type);
                     DrawHandler.OUTLINE_QUEUE.add(new DrawHandler.OutlineAction(box, color, 2f));
                     if (fill.isEnabled()) {
@@ -89,13 +88,13 @@ public class EntityESP extends Module {
         if (be instanceof HopperBlockEntity) return "Hoppers";
         if (be instanceof DispenserBlockEntity) return "Dispensers"; // also droppers
         if (be instanceof BrewingStandBlockEntity) return "Brewing Stands";
-        if (be instanceof LockableContainerBlockEntity) return "Other"; // crafters and other openable containers
+        if (be instanceof BaseContainerBlockEntity) return "Other"; // crafters and other openable containers
         return null;
     }
 
-    private static Box boxOf(BlockEntity be, BlockPos pos) {
-        VoxelShape shape = be.getCachedState().getOutlineShape(mc.world, pos);
-        return shape.isEmpty() ? new Box(pos) : shape.getBoundingBox().offset(pos);
+    private static AABB boxOf(BlockEntity be, BlockPos pos) {
+        VoxelShape shape = be.getBlockState().getShape(mc.level, pos);
+        return shape.isEmpty() ? new AABB(pos) : shape.bounds().move(pos);
     }
 
     private static Color colorOf(String type) {

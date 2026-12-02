@@ -9,19 +9,18 @@ import free.minced.primary.math.MathHandler;
 import free.minced.primary.time.TimerHandler;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.EnderChestBlockEntity;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.chunk.WorldChunk;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.BlockHitResult;
 
 @ModuleDescriptor(name = "ContainerStealer", category = ModuleCategory.MISC)
 public class ContainerStealer extends Module {
@@ -41,27 +40,27 @@ public class ContainerStealer extends Module {
     @Override
     public void onEvent(Event e) {
         if (e instanceof UpdatePlayerEvent event) {
-            if (mc.player.currentScreenHandler instanceof GenericContainerScreenHandler chest) {
-                for (int i = 0; i < chest.getInventory().size(); i++) {
+            if (mc.player.containerMenu instanceof ChestMenu chest) {
+                for (int i = 0; i < chest.getContainer().getContainerSize(); i++) {
                     Slot slot = chest.getSlot(i);
-                    if (slot.hasStack()
+                    if (slot.hasItem()
                             && timer.every(delay.getValue().intValue() + (randomDelay.isEnabled() && delay.getValue().intValue() != 0 ? rnd.nextInt(delay.getValue().intValue()) : 0))
-                            && !(mc.currentScreen.getTitle().getString().contains("Аукцион") || mc.currentScreen.getTitle().getString().contains("покупки"))) {
-                        mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, i, 0, SlotActionType.QUICK_MOVE, mc.player);
+                            && !(mc.screen.getTitle().getString().contains("Аукцион") || mc.screen.getTitle().getString().contains("покупки"))) {
+                        mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, i, 0, ClickType.QUICK_MOVE, mc.player);
                         autoMystDelay.reset();
                     }
                 }
                 if (isContainerEmpty(chest) && autoClose.isEnabled())
-                    mc.player.closeHandledScreen();
+                    mc.player.closeContainer();
             }
 
-            if (autoMyst.isEnabled() && mc.currentScreen == null && autoMystDelay.passedMs(3000)) {
+            if (autoMyst.isEnabled() && mc.screen == null && autoMystDelay.passedMs(3000)) {
                 for (BlockEntity be : getBlockEntities()) {
                     if (be instanceof EnderChestBlockEntity) {
-                        if (mc.player.squaredDistanceTo(be.getPos().toCenterPos()) > 39)
+                        if (mc.player.distanceToSqr(be.getBlockPos().getCenter()) > 39)
                             continue;
-                        mc.interactionManager.interactBlock(mc.player, Hand.MAIN_HAND, new BlockHitResult(be.getPos().toCenterPos().add(MathHandler.random(-0.4f, 0.4f), 0.375, MathHandler.random(-0.4f, 0.4f)), Direction.UP, be.getPos(), false));
-                        mc.player.swingHand(Hand.MAIN_HAND);
+                        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(be.getBlockPos().getCenter().add(MathHandler.random(-0.4f, 0.4f), 0.375, MathHandler.random(-0.4f, 0.4f)), Direction.UP, be.getBlockPos(), false));
+                        mc.player.swing(InteractionHand.MAIN_HAND);
                         break;
                     }
                 }
@@ -71,12 +70,12 @@ public class ContainerStealer extends Module {
 
 
 
-    public static List<WorldChunk> getLoadedChunks() {
-        List<WorldChunk> chunks = new ArrayList<>();
-        int viewDist = mc.options.getViewDistance().getValue();
+    public static List<LevelChunk> getLoadedChunks() {
+        List<LevelChunk> chunks = new ArrayList<>();
+        int viewDist = mc.options.renderDistance().get();
         for (int x = -viewDist; x <= viewDist; x++) {
             for (int z = -viewDist; z <= viewDist; z++) {
-                WorldChunk chunk = mc.world.getChunkManager().getWorldChunk((int) mc.player.getX() / 16 + x, (int) mc.player.getZ() / 16 + z);
+                LevelChunk chunk = mc.level.getChunkSource().getChunkNow((int) mc.player.getX() / 16 + x, (int) mc.player.getZ() / 16 + z);
 
                 if (chunk != null) chunks.add(chunk);
             }
@@ -86,15 +85,15 @@ public class ContainerStealer extends Module {
 
     public static List<BlockEntity> getBlockEntities() {
         List<BlockEntity> list = new ArrayList<>();
-        for (WorldChunk chunk : getLoadedChunks())
+        for (LevelChunk chunk : getLoadedChunks())
             list.addAll(chunk.getBlockEntities().values());
 
         return list;
     }
-    private boolean isContainerEmpty(GenericContainerScreenHandler container) {
+    private boolean isContainerEmpty(ChestMenu container) {
         // the container's own slots (27 or 54, any row count); size() was never 90, so double chests closed half-full
-        for (int i = 0; i < container.getInventory().size(); i++)
-            if (container.getSlot(i).hasStack()) return false;
+        for (int i = 0; i < container.getContainer().getContainerSize(); i++)
+            if (container.getSlot(i).hasItem()) return false;
         return true;
     }
 }

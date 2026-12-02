@@ -6,14 +6,14 @@ import free.minced.events.impl.player.UpdatePlayerEvent;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.Hand;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import free.minced.events.Event;
 import free.minced.events.impl.input.binds.InputEvent;
 import free.minced.modules.Module;
@@ -46,34 +46,34 @@ public class ElytraUtils extends Module {
     @Override
     public void onEvent(Event event) {
         if (event instanceof InputEvent e) {
-            if (mc.currentScreen == null) {
+            if (mc.screen == null) {
                 if (e.getButtonOrKey() == ElytraUtilsBind.getKey()) {
                     swapChest(false);
                 }
 
-                if (e.getButtonOrKey() == ElytraFireworkBind.getKey() && mc.player.isGliding()) {
+                if (e.getButtonOrKey() == ElytraFireworkBind.getKey() && mc.player.isFallFlying()) {
                     useFireWork();
                 }
             }
         }
         if (event instanceof PacketEvent.SendPost e) {
-            if(e.getPacket() instanceof ClientCommandC2SPacket command
-                    && command.getMode() == ClientCommandC2SPacket.Mode.START_FALL_FLYING
+            if(e.getPacket() instanceof ServerboundPlayerCommandPacket command
+                    && command.getAction() == ServerboundPlayerCommandPacket.Action.START_FALL_FLYING
                     && silentStart.isEnabled()) {
                 useFireWork();
             }
         }
     }
     public static void clickSlot(int id) {
-        if (id == -1 || mc.interactionManager == null || mc.player == null) return;
-        mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, id, 0, SlotActionType.PICKUP, mc.player);
+        if (id == -1 || mc.gameMode == null || mc.player == null) return;
+        mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, id, 0, ClickType.PICKUP, mc.player);
     }
 
     private void swapChest(boolean disable) {
         SearchInvResult result = InventoryHandler.findItemInInventory(Items.ELYTRA);
 
 
-        if (mc.player.getInventory().getStack(38).getItem() == Items.ELYTRA) {
+        if (mc.player.getInventory().getItem(38).getItem() == Items.ELYTRA) {
             int slot = getChestPlateSlot();
             if (slot != -1) {
                 clickSlot(slot);
@@ -90,7 +90,7 @@ public class ElytraUtils extends Module {
                 if(silentStart.isEnabled() && mc.player.fallDistance > 0) {
                     if (keyPresses.isEnabled() && KeyPresser.canPress()) tapJump();
                     // start the glide on our side too (as the game does), so the firework check sees you gliding
-                    else if (mc.player.checkGliding()) IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+                    else if (mc.player.tryToStartFallFlying()) IHolder.sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
                 }
         } else {
             ChatHandler.display("You don't have an elytra!");
@@ -109,7 +109,7 @@ public class ElytraUtils extends Module {
     }
 
     public void useFireWork() {
-        if (mc.player.getMainHandStack().getItem() == Items.FIREWORK_ROCKET || mc.player.getOffHandStack().getItem() == Items.FIREWORK_ROCKET) return;
+        if (mc.player.getMainHandItem().getItem() == Items.FIREWORK_ROCKET || mc.player.getOffhandItem().getItem() == Items.FIREWORK_ROCKET) return;
 
         if (mc.player == null) return;
 
@@ -121,7 +121,7 @@ public class ElytraUtils extends Module {
             return;
         }
 
-        if (!mc.player.isGliding()) return;
+        if (!mc.player.isFallFlying()) return;
 
         // "FireWork Slot": 0 = pick a free hotbar slot, 1-9 = use that hotbar slot (the setting was never read)
         int chosenSlot = slotFirework.getValue().intValue();
@@ -134,30 +134,30 @@ public class ElytraUtils extends Module {
 
         if (fireworkSlotH == -1) {
             if (take.isEnabled()) {
-                mc.interactionManager.clickSlot(0, fireworkSlotI, 0, SlotActionType.PICKUP, mc.player);
-                mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
+                mc.gameMode.handleInventoryMouseClick(0, fireworkSlotI, 0, ClickType.PICKUP, mc.player);
+                mc.gameMode.handleInventoryMouseClick(0, bestEmptySlotH + 36, 0, ClickType.PICKUP, mc.player);
 
-                IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(bestEmptySlotH));
+                IHolder.sendPacket(new ServerboundSetCarriedItemPacket(bestEmptySlotH));
 
-                IHolder.sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, id, mc.player.getYaw(), mc.player.getPitch()));
+                IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
                 if (mode.is("Packet")) {
-                    IHolder.sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
+                    IHolder.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
                 }
 
-                IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
+                IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
 
-                mc.interactionManager.clickSlot(0, bestEmptySlotH + 36, 0, SlotActionType.PICKUP, mc.player);
-                mc.interactionManager.clickSlot(0, fireworkSlotI, 0, SlotActionType.PICKUP, mc.player);
+                mc.gameMode.handleInventoryMouseClick(0, bestEmptySlotH + 36, 0, ClickType.PICKUP, mc.player);
+                mc.gameMode.handleInventoryMouseClick(0, fireworkSlotI, 0, ClickType.PICKUP, mc.player);
             }
         } else {
-            IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(fireworkSlotH));
+            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(fireworkSlotH));
 
-            IHolder.sendSequencedPacket(id -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, id, mc.player.getYaw(), mc.player.getPitch()));
+            IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
             if (mode.is("Packet")) {
-                IHolder.sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
+                IHolder.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
             }
 
-            IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
+            IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
 
         }
 
@@ -170,23 +170,23 @@ public class ElytraUtils extends Module {
             KeyPresser.sequence(
                     () -> {
                         KeyPresser.selectHotbar(hotbarFirework);
-                        KeyPresser.press(mc.options.useKey);
+                        KeyPresser.press(mc.options.keyUse);
                     },
                     () -> KeyPresser.selectHotbar(prevSlot));
             return;
         }
         if (!take.isEnabled() || inventoryFirework == -1 || emptyHotbar == -1) return;
-        mc.interactionManager.clickSlot(0, inventoryFirework, 0, SlotActionType.PICKUP, mc.player);
-        mc.interactionManager.clickSlot(0, emptyHotbar + 36, 0, SlotActionType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(0, inventoryFirework, 0, ClickType.PICKUP, mc.player);
+        mc.gameMode.handleInventoryMouseClick(0, emptyHotbar + 36, 0, ClickType.PICKUP, mc.player);
         KeyPresser.sequence(
                 () -> {
                     KeyPresser.selectHotbar(emptyHotbar);
-                    KeyPresser.press(mc.options.useKey);
+                    KeyPresser.press(mc.options.keyUse);
                 },
                 () -> KeyPresser.selectHotbar(prevSlot),
                 () -> {
-                    mc.interactionManager.clickSlot(0, emptyHotbar + 36, 0, SlotActionType.PICKUP, mc.player);
-                    mc.interactionManager.clickSlot(0, inventoryFirework, 0, SlotActionType.PICKUP, mc.player);
+                    mc.gameMode.handleInventoryMouseClick(0, emptyHotbar + 36, 0, ClickType.PICKUP, mc.player);
+                    mc.gameMode.handleInventoryMouseClick(0, inventoryFirework, 0, ClickType.PICKUP, mc.player);
                 });
     }
 
@@ -195,12 +195,12 @@ public class ElytraUtils extends Module {
      * game itself start gliding (and send the start-flying packet).
      */
     private void tapJump() {
-        if (mc.options.jumpKey.isPressed()) return; // already held: the press has to be a new one
+        if (mc.options.keyJump.isDown()) return; // already held: the press has to be a new one
         KeyPresser.sequence(
-                () -> mc.options.jumpKey.setPressed(true),
+                () -> mc.options.keyJump.setDown(true),
                 () -> {
                 },
-                () -> mc.options.jumpKey.setPressed(KeyPresser.isPhysicallyHeld(mc.options.jumpKey)));
+                () -> mc.options.keyJump.setDown(KeyPresser.isPhysicallyHeld(mc.options.keyJump)));
     }
 
 

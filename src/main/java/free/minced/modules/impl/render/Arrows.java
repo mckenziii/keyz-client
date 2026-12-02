@@ -12,14 +12,12 @@ import free.minced.modules.api.ModuleDescriptor;
 import free.minced.modules.impl.combat.AntiBot;
 import free.minced.systems.setting.impl.MultiBoxSetting;
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.thrown.EnderPearlEntity;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
-
 import java.awt.*;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 
 @ModuleDescriptor(name = "Arrows", category = ModuleCategory.RENDER)
 public class Arrows extends Module {
@@ -33,12 +31,12 @@ public class Arrows extends Module {
         if (event instanceof Render2DEvent render2DEvent) {
             float middleW = getAnimatedPosX();
             float middleH = getAnimatedPosY();
-            for (Entity ent : mc.world.getEntities()) {
-                if (ent instanceof EnderPearlEntity pearl && targets.get("Ender Pearl").isEnabled()) {
+            for (Entity ent : mc.level.entitiesForRendering()) {
+                if (ent instanceof ThrownEnderpearl pearl && targets.get("Ender Pearl").isEnabled()) {
 
-                    float yaw = getRotations(pearl) - mc.player.getYaw();
+                    float yaw = getRotations(pearl) - mc.player.getYRot();
                     render2DEvent.getStack().translate(middleW, middleH);
-                    render2DEvent.getStack().rotate(yaw * MathHelper.RADIANS_PER_DEGREE);
+                    render2DEvent.getStack().rotate(yaw * Mth.DEG_TO_RAD);
                     render2DEvent.getStack().translate(-middleW, -middleH);
 
                     Color color = ClientColors.getSecondColor();
@@ -46,21 +44,21 @@ public class Arrows extends Module {
                     drawTracerPointer(render2DEvent.getContext(), middleW, middleH - radiusScale.getValue().floatValue(),
                             sizeScale.getValue().floatValue() * 5F, color.getRGB());
                     render2DEvent.getStack().translate(middleW, middleH);
-                    render2DEvent.getStack().rotate(-yaw * MathHelper.RADIANS_PER_DEGREE);
+                    render2DEvent.getStack().rotate(-yaw * Mth.DEG_TO_RAD);
                     render2DEvent.getStack().translate(-middleW, -middleH);
                     free.minced.framework.render.RenderSystemCompat.setShaderColor(1F, 1F, 1F, 1F);
 
                     Fonts.SEMI_15.drawCenteredString(render2DEvent.getStack(), String.format("%.1f", mc.player.distanceTo(pearl)) + "m", (float) (Math.sin(Math.toRadians(yaw)) * 50f) + middleW, (float) (middleH - (Math.cos(Math.toRadians(yaw)) * 50f)) - 20, -1);
 
                 }
-                if (ent instanceof PlayerEntity player && targets.get("Players").isEnabled()) {
+                if (ent instanceof Player player && targets.get("Players").isEnabled()) {
                     if (mc.player == player) continue;
                     if (Minced.getInstance().getModuleHandler().get(AntiBot.class).isEnabled() && AntiBot.isBot(player)) continue;
 
 
-                    float yaw = getRotations(player) - mc.player.getYaw();
+                    float yaw = getRotations(player) - mc.player.getYRot();
                     render2DEvent.getStack().translate(middleW, middleH);
-                    render2DEvent.getStack().rotate(yaw * MathHelper.RADIANS_PER_DEGREE);
+                    render2DEvent.getStack().rotate(yaw * Mth.DEG_TO_RAD);
                     render2DEvent.getStack().translate(-middleW, -middleH);
 
                     Color color = Minced.getInstance().getPartnerHandler().isFriend(player) ?
@@ -70,7 +68,7 @@ public class Arrows extends Module {
                             sizeScale.getValue().floatValue() * 5F, color.darker().getRGB());
 
                     render2DEvent.getStack().translate(middleW, middleH);
-                    render2DEvent.getStack().rotate(-yaw * MathHelper.RADIANS_PER_DEGREE);
+                    render2DEvent.getStack().rotate(-yaw * Mth.DEG_TO_RAD);
                     render2DEvent.getStack().translate(-middleW, -middleH);
                     free.minced.framework.render.RenderSystemCompat.setShaderColor(1F, 1F, 1F, 1F);
 
@@ -78,11 +76,11 @@ public class Arrows extends Module {
             }
         }
     }
-    private static double getPrevX(net.minecraft.entity.Entity e) {
-        return e.lastX;
+    private static double getPrevX(net.minecraft.world.entity.Entity e) {
+        return e.xo;
     }
-    private static double getPrevZ(net.minecraft.entity.Entity e) {
-        return e.lastZ;
+    private static double getPrevZ(net.minecraft.world.entity.Entity e) {
+        return e.zo;
     }
 
     public static float getRotations(Entity entity) {
@@ -93,18 +91,18 @@ public class Arrows extends Module {
     }
 
     public static double interp(double d, double d2) {
-        return d2 + (d - d2) * (double) mc.getRenderTickCounter().getTickProgress(false);
+        return d2 + (d - d2) * (double) mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
     }
 
-    public static void drawTracerPointer(DrawContext matrices, float x, float y, float size, int color) {
+    public static void drawTracerPointer(GuiGraphics matrices, float x, float y, float size, int color) {
         DrawHandler.drawArrow(matrices, x, y, size + 8, new Color(color));
     }
 
     private float getAnimatedPosX() {
-        return mc.getWindow().getScaledWidth() / 2f;
+        return mc.getWindow().getGuiScaledWidth() / 2f;
     }
 
     private float getAnimatedPosY() {
-        return mc.getWindow().getScaledHeight() / 2f;
+        return mc.getWindow().getGuiScaledHeight() / 2f;
     }
 }

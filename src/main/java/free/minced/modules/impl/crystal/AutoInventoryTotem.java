@@ -3,6 +3,12 @@ package free.minced.modules.impl.crystal;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import free.minced.crystal.event.TickListener;
 import free.minced.crystal.Category;
 import free.minced.crystal.CrystalModule;
@@ -12,12 +18,6 @@ import free.minced.crystal.setting.NumberSetting;
 import free.minced.crystal.util.FakeInvScreen;
 import free.minced.crystal.util.InventoryUtils;
 import free.minced.crystal.util.TimerUtils;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 
 @ModuleDescriptor(name = "AutoInventoryTotem", category = ModuleCategory.CRYSTAL)
 public final class AutoInventoryTotem extends CrystalModule implements TickListener {
@@ -62,7 +62,7 @@ public final class AutoInventoryTotem extends CrystalModule implements TickListe
          this.mc.setScreen(new FakeInvScreen(this.mc.player));
       }
 
-      if (!(this.mc.currentScreen instanceof InventoryScreen) && !(this.mc.currentScreen instanceof FakeInvScreen)) {
+      if (!(this.mc.screen instanceof InventoryScreen) && !(this.mc.screen instanceof FakeInvScreen)) {
          this.clock = -1;
          this.closeClock = -1;
       } else {
@@ -78,34 +78,34 @@ public final class AutoInventoryTotem extends CrystalModule implements TickListe
             this.clock--;
          }
 
-         PlayerInventory inventory = this.mc.player.getInventory();
+         Inventory inventory = this.mc.player.getInventory();
          if (this.autoSwitch.getValue()) {
             inventory.setSelectedSlot(this.totemSlot.getValueInt() - 1);
          }
 
          if (this.clock <= 0) {
-            if (this.mc.player.getOffHandStack().getItem() != Items.TOTEM_OF_UNDYING) {
+            if (this.mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING) {
                int slot = this.mode.isMode(AutoInventoryTotem.Mode.Blatant) ? InventoryUtils.findTotemSlot() : InventoryUtils.findRandomTotemSlot();
                if (slot != -1) {
                   this.mc
-                     .interactionManager
-                     .clickSlot(((PlayerScreenHandler)((InventoryScreen)this.mc.currentScreen).getScreenHandler()).syncId, slot, 40, SlotActionType.SWAP, this.mc.player);
+                     .gameMode
+                     .handleInventoryMouseClick(((InventoryMenu)((InventoryScreen)this.mc.screen).getMenu()).containerId, slot, 40, ClickType.SWAP, this.mc.player);
                   return;
                }
             }
 
             if (this.hotbar.getValue()) {
-               ItemStack mainHand = this.mc.player.getMainHandStack();
+               ItemStack mainHand = this.mc.player.getMainHandItem();
                if (mainHand.isEmpty() || this.forceTotem.getValue() && mainHand.getItem() != Items.TOTEM_OF_UNDYING) {
                   int slot = this.mode.isMode(AutoInventoryTotem.Mode.Blatant) ? InventoryUtils.findTotemSlot() : InventoryUtils.findRandomTotemSlot();
                   if (slot != -1) {
                      this.mc
-                        .interactionManager
-                        .clickSlot(
-                           ((PlayerScreenHandler)((InventoryScreen)this.mc.currentScreen).getScreenHandler()).syncId,
+                        .gameMode
+                        .handleInventoryMouseClick(
+                           ((InventoryMenu)((InventoryScreen)this.mc.screen).getMenu()).containerId,
                            slot,
                            inventory.getSelectedSlot(),
-                           SlotActionType.SWAP,
+                           ClickType.SWAP,
                            this.mc.player
                         );
                      return;
@@ -119,7 +119,7 @@ public final class AutoInventoryTotem extends CrystalModule implements TickListe
                   return;
                }
 
-               this.mc.currentScreen.close();
+               this.mc.screen.onClose();
                this.closeClock = this.stayOpenFor.getValueInt();
             }
          }
@@ -128,22 +128,22 @@ public final class AutoInventoryTotem extends CrystalModule implements TickListe
 
    public boolean shouldCloseScreen() {
       return this.hotbar.getValue()
-         ? this.mc.player.getInventory().getStack(this.totemSlot.getValueInt() - 1).getItem() == Items.TOTEM_OF_UNDYING
-            && this.mc.player.getOffHandStack().getItem() == Items.TOTEM_OF_UNDYING
-            && this.mc.currentScreen instanceof FakeInvScreen
-         : this.mc.player.getOffHandStack().getItem() == Items.TOTEM_OF_UNDYING && this.mc.currentScreen instanceof FakeInvScreen;
+         ? this.mc.player.getInventory().getItem(this.totemSlot.getValueInt() - 1).getItem() == Items.TOTEM_OF_UNDYING
+            && this.mc.player.getOffhandItem().getItem() == Items.TOTEM_OF_UNDYING
+            && this.mc.screen instanceof FakeInvScreen
+         : this.mc.player.getOffhandItem().getItem() == Items.TOTEM_OF_UNDYING && this.mc.screen instanceof FakeInvScreen;
    }
 
    public boolean shouldOpenScreen() {
       return this.hotbar.getValue()
          ? (
-               this.mc.player.getOffHandStack().getItem() != Items.TOTEM_OF_UNDYING
-                  || this.mc.player.getInventory().getStack(this.totemSlot.getValueInt() - 1).getItem() != Items.TOTEM_OF_UNDYING
+               this.mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING
+                  || this.mc.player.getInventory().getItem(this.totemSlot.getValueInt() - 1).getItem() != Items.TOTEM_OF_UNDYING
             )
-            && !(this.mc.currentScreen instanceof FakeInvScreen)
+            && !(this.mc.screen instanceof FakeInvScreen)
             && InventoryUtils.countItemExceptHotbar(item -> item == Items.TOTEM_OF_UNDYING) != 0
-         : this.mc.player.getOffHandStack().getItem() != Items.TOTEM_OF_UNDYING
-            && !(this.mc.currentScreen instanceof FakeInvScreen)
+         : this.mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING
+            && !(this.mc.screen instanceof FakeInvScreen)
             && InventoryUtils.countItemExceptHotbar(item -> item == Items.TOTEM_OF_UNDYING) != 0;
    }
 

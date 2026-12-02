@@ -8,6 +8,6 @@ public final class RenderUtils {
     }
 
     public static float tickProgress() {
-        return CrystalPvP.mc.getRenderTickCounter().getTickProgress(true);
+        return CrystalPvP.mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
     }
 }

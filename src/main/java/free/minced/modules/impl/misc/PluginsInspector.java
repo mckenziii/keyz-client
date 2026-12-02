@@ -8,14 +8,13 @@ import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import free.minced.primary.IHolder;
 import free.minced.primary.chat.ChatHandler;
-import net.minecraft.network.packet.c2s.play.RequestCommandCompletionsC2SPacket;
-import net.minecraft.network.packet.s2c.play.CommandSuggestionsS2CPacket;
-
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.minecraft.network.protocol.game.ClientboundCommandSuggestionsPacket;
+import net.minecraft.network.protocol.game.ServerboundCommandSuggestionPacket;
 
 
 @ModuleDescriptor(name = "PluginsInspector", category = ModuleCategory.MISC)
@@ -57,8 +56,8 @@ public class PluginsInspector extends Module {
                 this.setEnabled(false);
             }
         } else if (event instanceof PacketEvent packetEvent) {
-            if (packetEvent.getPacket() instanceof CommandSuggestionsS2CPacket commandSuggestionsS2CPacket) {
-                Set<String> plugins = commandSuggestionsS2CPacket.getSuggestions().getList().stream()
+            if (packetEvent.getPacket() instanceof ClientboundCommandSuggestionsPacket commandSuggestionsS2CPacket) {
+                Set<String> plugins = commandSuggestionsS2CPacket.toSuggestions().getList().stream()
                         .map(cmd -> {
                             String[] command = cmd.getText().split(":");
                             if (command.length > 1) {
@@ -104,7 +103,7 @@ public class PluginsInspector extends Module {
 
     @Override
     public void onEnable() {
-        IHolder.sendPacket(new RequestCommandCompletionsC2SPacket(0, "/"));
+        IHolder.sendPacket(new ServerboundCommandSuggestionPacket(0, "/"));
         super.onEnable();
     }
 }

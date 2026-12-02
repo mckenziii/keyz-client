@@ -2,16 +2,14 @@ package free.minced.framework.render2;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import free.minced.primary.IHolder;
 
 public final class Render3D implements IHolder {
@@ -25,35 +23,35 @@ public final class Render3D implements IHolder {
     public static final Matrix4f lastModMat = new Matrix4f();
     public static final Matrix4f lastWorldSpaceMatrix = new Matrix4f();
     public static Quaternionf lastCameraRotation = new Quaternionf();
-    public static Vec3d lastCameraPos = Vec3d.ZERO;
+    public static Vec3 lastCameraPos = Vec3.ZERO;
 
-    public static void renderQuads(MatrixStack matrices, VertexConsumerProvider.Immediate immediate, Vec3d cameraPos) {
+    public static void renderQuads(PoseStack matrices, MultiBufferSource.BufferSource immediate, Vec3 cameraPos) {
         if (QUAD.isEmpty() && QUAD_DEPTH.isEmpty()) return;
-        VertexConsumer buffer = immediate.getBuffer(RenderLayers.debugFilledBox());
+        VertexConsumer buffer = immediate.getBuffer(RenderTypes.debugFilledBox());
         for (Quad quad : QUAD) drawQuadVertex(matrices, buffer, quad, cameraPos);
         for (Quad quad : QUAD_DEPTH) drawQuadVertex(matrices, buffer, quad, cameraPos);
         QUAD.clear(); QUAD_DEPTH.clear();
     }
 
-    private static void drawQuadVertex(MatrixStack matrices, VertexConsumer buffer, Quad quad, Vec3d cameraPos) {
-        MatrixStack.Entry entry = matrices.peek();
-        buffer.vertex(entry, (float)(quad.x.x - cameraPos.x), (float)(quad.x.y - cameraPos.y), (float)(quad.x.z - cameraPos.z)).color(quad.color);
-        buffer.vertex(entry, (float)(quad.y.x - cameraPos.x), (float)(quad.y.y - cameraPos.y), (float)(quad.y.z - cameraPos.z)).color(quad.color);
-        buffer.vertex(entry, (float)(quad.w.x - cameraPos.x), (float)(quad.w.y - cameraPos.y), (float)(quad.w.z - cameraPos.z)).color(quad.color);
-        buffer.vertex(entry, (float)(quad.z.x - cameraPos.x), (float)(quad.z.y - cameraPos.y), (float)(quad.z.z - cameraPos.z)).color(quad.color);
+    private static void drawQuadVertex(PoseStack matrices, VertexConsumer buffer, Quad quad, Vec3 cameraPos) {
+        PoseStack.Pose entry = matrices.last();
+        buffer.addVertex(entry, (float)(quad.x.x - cameraPos.x), (float)(quad.x.y - cameraPos.y), (float)(quad.x.z - cameraPos.z)).setColor(quad.color);
+        buffer.addVertex(entry, (float)(quad.y.x - cameraPos.x), (float)(quad.y.y - cameraPos.y), (float)(quad.y.z - cameraPos.z)).setColor(quad.color);
+        buffer.addVertex(entry, (float)(quad.w.x - cameraPos.x), (float)(quad.w.y - cameraPos.y), (float)(quad.w.z - cameraPos.z)).setColor(quad.color);
+        buffer.addVertex(entry, (float)(quad.z.x - cameraPos.x), (float)(quad.z.y - cameraPos.y), (float)(quad.z.z - cameraPos.z)).setColor(quad.color);
     }
 
-    public static void drawQuad(Vec3d x, Vec3d y, Vec3d w, Vec3d z, int color, boolean depth) {
+    public static void drawQuad(Vec3 x, Vec3 y, Vec3 w, Vec3 z, int color, boolean depth) {
         Quad quad = new Quad(x, y, w, z, color);
         if (depth) QUAD_DEPTH.add(quad); else QUAD.add(quad);
     }
 
-    public static void drawLine(Vec3d start, Vec3d end, int color, float width, boolean depth) {
+    public static void drawLine(Vec3 start, Vec3 end, int color, float width, boolean depth) {
         Line line = new Line(start, end, color, width);
         if (depth) LINE_DEPTH.add(line); else LINE.add(line);
     }
 
-    public record Line(Vec3d start, Vec3d end, int color, float width) {}
-    public record Quad(Vec3d x, Vec3d y, Vec3d w, Vec3d z, int color) {}
-    public record GradientQuad(Vec3d p1, Vec3d p2, Vec3d p3, Vec3d p4, int c1, int c2, int c3, int c4) {}
+    public record Line(Vec3 start, Vec3 end, int color, float width) {}
+    public record Quad(Vec3 x, Vec3 y, Vec3 w, Vec3 z, int color) {}
+    public record GradientQuad(Vec3 p1, Vec3 p2, Vec3 p3, Vec3 p4, int c1, int c2, int c3, int c4) {}
 }

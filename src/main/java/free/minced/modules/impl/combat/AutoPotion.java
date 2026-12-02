@@ -1,18 +1,6 @@
 package free.minced.modules.impl.combat;
 
 
-import net.minecraft.block.Blocks;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.Hand;
 import free.minced.events.Event;
 import free.minced.events.impl.player.EventAfterRotate;
 import free.minced.events.impl.player.EventPostSync;
@@ -26,6 +14,18 @@ import free.minced.systems.setting.impl.BooleanSetting;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.level.block.Blocks;
 
 @ModuleDescriptor(name = "AutoPotion", category = ModuleCategory.COMBAT)
 
@@ -40,22 +40,22 @@ public class AutoPotion extends Module {
 
     private int findPotionSlot(int id) {
         for (int i = 0; i < 9; ++i) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
+            ItemStack stack = mc.player.getInventory().getItem(i);
 
             if (stack.getItem() == Items.SPLASH_POTION) {
-                PotionContentsComponent potionContents = stack.get(DataComponentTypes.POTION_CONTENTS);
+                PotionContents potionContents = stack.get(DataComponents.POTION_CONTENTS);
                 if (potionContents == null) continue;
 
-                for (StatusEffectInstance effect1 : potionContents.getEffects()) {
-                    RegistryEntry<StatusEffect> id2 = null;
+                for (MobEffectInstance effect1 : potionContents.getAllEffects()) {
+                    Holder<MobEffect> id2 = null;
 
                     switch (id) {
-                        case 5 -> id2 = StatusEffects.STRENGTH;
-                        case 1 -> id2 = StatusEffects.SPEED;
-                        case 12 -> id2 = StatusEffects.FIRE_RESISTANCE;
+                        case 5 -> id2 = MobEffects.STRENGTH;
+                        case 1 -> id2 = MobEffects.SPEED;
+                        case 12 -> id2 = MobEffects.FIRE_RESISTANCE;
                     }
 
-                    if (effect1.getEffectType() == id2) {
+                    if (effect1.getEffect() == id2) {
                         return i;
                     }
                 }
@@ -64,8 +64,8 @@ public class AutoPotion extends Module {
         return -1;
     }
 
-    private boolean canBuff(RegistryEntry<StatusEffect> effect, int id) {
-        if (mc.player.hasStatusEffect(effect)) return false; // Если зелье уже забафанно, то скипаем
+    private boolean canBuff(Holder<MobEffect> effect, int id) {
+        if (mc.player.hasEffect(effect)) return false; // Если зелье уже забафанно, то скипаем
 
         int slot = findPotionSlot(id); // Ищем слот с зельем
 
@@ -74,7 +74,7 @@ public class AutoPotion extends Module {
     }
 
     private boolean canBuff() {
-        return (canBuff(StatusEffects.STRENGTH, 5) || canBuff(StatusEffects.SPEED, 1) || canBuff(StatusEffects.FIRE_RESISTANCE, 12)) && mc.player.isOnGround() && timer.passed(1000);
+        return (canBuff(MobEffects.STRENGTH, 5) || canBuff(MobEffects.SPEED, 1) || canBuff(MobEffects.FIRE_RESISTANCE, 12)) && mc.player.onGround() && timer.passed(1000);
     }
 
 
@@ -87,8 +87,8 @@ public class AutoPotion extends Module {
         if (e instanceof EventAfterRotate eventAfterRotate) {
 
             if ( shouldThrow() ) {
-                rotprev = mc.player.getPitch();
-                mc.player.setPitch(90);
+                rotprev = mc.player.getXRot();
+                mc.player.setXRot(90);
                 spoofed = true;
             }
         }
@@ -97,12 +97,12 @@ public class AutoPotion extends Module {
 
             if (shouldThrow() && spoofed) {
 
-                handlePotion(StatusEffects.STRENGTH, 5); // сила
-                handlePotion(StatusEffects.SPEED, 1); // скорость
-                handlePotion(StatusEffects.FIRE_RESISTANCE, 12); // огнестойкость
+                handlePotion(MobEffects.STRENGTH, 5); // сила
+                handlePotion(MobEffects.SPEED, 1); // скорость
+                handlePotion(MobEffects.FIRE_RESISTANCE, 12); // огнестойкость
 
-                IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(mc.player.getInventory().getSelectedSlot()));
-                mc.player.setPitch(rotprev);
+                IHolder.sendPacket(new ServerboundSetCarriedItemPacket(mc.player.getInventory().getSelectedSlot()));
+                mc.player.setXRot(rotprev);
                 timer.reset();
                 spoofed = false;
                 if (this.autoOff.isEnabled()) this.toggle();
@@ -115,9 +115,9 @@ public class AutoPotion extends Module {
         if (!KeyPresser.canPress() || KeyPresser.isBusy() || mc.player.isUsingItem() || !shouldThrow()) return;
 
         List<Integer> slots = new ArrayList<>();
-        addPotionSlot(slots, StatusEffects.STRENGTH, 5);
-        addPotionSlot(slots, StatusEffects.SPEED, 1);
-        addPotionSlot(slots, StatusEffects.FIRE_RESISTANCE, 12);
+        addPotionSlot(slots, MobEffects.STRENGTH, 5);
+        addPotionSlot(slots, MobEffects.SPEED, 1);
+        addPotionSlot(slots, MobEffects.FIRE_RESISTANCE, 12);
         if (slots.isEmpty()) return;
 
         int prevSlot = mc.player.getInventory().getSelectedSlot();
@@ -125,7 +125,7 @@ public class AutoPotion extends Module {
         for (int slot : slots) {
             steps.add(() -> {
                 KeyPresser.selectHotbar(slot);
-                KeyPresser.pressUse(mc.player.getYaw(), 90.0f);
+                KeyPresser.pressUse(mc.player.getYRot(), 90.0f);
             });
         }
         steps.add(() -> KeyPresser.selectHotbar(prevSlot));
@@ -135,26 +135,26 @@ public class AutoPotion extends Module {
         if (this.autoOff.isEnabled()) this.toggle();
     }
 
-    private void addPotionSlot(List<Integer> slots, RegistryEntry<StatusEffect> effect, int id) {
-        if (mc.player.hasStatusEffect(effect)) return;
+    private void addPotionSlot(List<Integer> slots, Holder<MobEffect> effect, int id) {
+        if (mc.player.hasEffect(effect)) return;
         int slot = findPotionSlot(id);
         if (slot != -1 && !slots.contains(slot)) slots.add(slot);
     }
 
     private boolean shouldThrow() {
-        return (canBuff() && mc.world.getBlockState(mc.player.getBlockPos().add(0, -1, 0)).getBlock() != Blocks.AIR);
+        return (canBuff() && mc.level.getBlockState(mc.player.blockPosition().offset(0, -1, 0)).getBlock() != Blocks.AIR);
     }
 
-    private void handlePotion(RegistryEntry<StatusEffect> effect, int id) {
-        if (mc.player.hasStatusEffect(effect)) return; // Если зелье уже забафанно, то скипаем
+    private void handlePotion(Holder<MobEffect> effect, int id) {
+        if (mc.player.hasEffect(effect)) return; // Если зелье уже забафанно, то скипаем
 
         int slot = findPotionSlot(id); // Ищем слот с зельем
 
         if (slot == -1) return; // Если слот не найден скипаем
 
-        IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(slot));
+        IHolder.sendPacket(new ServerboundSetCarriedItemPacket(slot));
 
-        IHolder.sendSequencedPacket(id2 -> new PlayerInteractItemC2SPacket(Hand.MAIN_HAND, id2, mc.player.getYaw(), mc.player.getPitch()));
+        IHolder.sendSequencedPacket(id2 -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id2, mc.player.getYRot(), mc.player.getXRot()));
     }
 }
 

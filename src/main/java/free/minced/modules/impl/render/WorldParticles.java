@@ -16,22 +16,16 @@ import free.minced.systems.SharedClass;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.NumberSetting;
 import com.mojang.blaze3d.vertex.*;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
+import com.mojang.math.Axis;
 import org.joml.Matrix4f;
 
 import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Camera;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.world.phys.Vec3;
 
 import static free.minced.framework.color.ColorHandler.injectAlpha;
 import static free.minced.modules.impl.render.BlowParticles.ParticleBase.interpolatePos;
@@ -59,7 +53,7 @@ public class WorldParticles extends Module {
     @Override
     public void onEvent(Event e) {
         if (e instanceof PacketEvent.Receive event) {
-            if (event.getPacket() instanceof PlayerPositionLookS2CPacket) {
+            if (event.getPacket() instanceof ClientboundPlayerPositionPacket) {
                 // (this used to copy the flies *size* into the flies *count*, leaving 1 firefly after every teleport)
                 float prevSizeValue1 = fliesSize.getValue().floatValue();
                 fliesSize.setValue(prevSizeValue1 - 0.0001f);
@@ -103,42 +97,42 @@ public class WorldParticles extends Module {
         }
         if (e instanceof Render3DEvent event) {
             if (fireFliesBool.isEnabled()) {
-                event.getStack().push();
+                event.getStack().pushPose();
                 free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, SharedClass.FIRE_FLIES_LOCATION);
                 free.minced.framework.render.RenderSystemCompat.enableBlend();
                 free.minced.framework.render.RenderSystemCompat.blendFunc("SRC_ALPHA", "ONE");
                 free.minced.framework.render.RenderSystemCompat.enableDepthTest();
                 free.minced.framework.render.RenderSystemCompat.depthMask(false); 
 free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
-                BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+                BufferBuilder BUILDER = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 fireFlies.forEach(p -> p.render(BUILDER));
-                BuiltBuffer builtBuffer = BUILDER.endNullable();
+                MeshData builtBuffer = BUILDER.build();
                 if (builtBuffer != null) {
                     free.minced.framework.render.RendererCompat.draw(builtBuffer);
                 }
                 free.minced.framework.render.RenderSystemCompat.depthMask(true);
                 free.minced.framework.render.RenderSystemCompat.disableDepthTest();
                 free.minced.framework.render.RenderSystemCompat.disableBlend();
-                event.getStack().pop();
+                event.getStack().popPose();
             }
             if (particlesBool.isEnabled()) {
-                event.getStack().push();
+                event.getStack().pushPose();
                 free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, SharedClass.STAR_LOCATION);
                 free.minced.framework.render.RenderSystemCompat.enableBlend();
                 free.minced.framework.render.RenderSystemCompat.blendFunc("SRC_ALPHA", "ONE");
                 free.minced.framework.render.RenderSystemCompat.enableDepthTest();
                 free.minced.framework.render.RenderSystemCompat.depthMask(false); 
 free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
-                BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+                BufferBuilder BUILDER = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                 particles.forEach(p -> p.render(BUILDER));
-                BuiltBuffer builtBuffer = BUILDER.endNullable();
+                MeshData builtBuffer = BUILDER.build();
                 if (builtBuffer != null) {
                     free.minced.framework.render.RendererCompat.draw(builtBuffer);
                 }
                 free.minced.framework.render.RenderSystemCompat.depthMask(true);
                 free.minced.framework.render.RenderSystemCompat.disableDepthTest();
                 free.minced.framework.render.RenderSystemCompat.disableBlend();
-                event.getStack().pop();
+                event.getStack().popPose();
             }
         }
     }
@@ -146,23 +140,23 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
 
 
     public static class Trail {
-        private final Vec3d from;
-        private final Vec3d to;
+        private final Vec3 from;
+        private final Vec3 to;
         private final Color color;
         private int ticks, prevTicks;
 
-        public Trail(Vec3d from, Vec3d to, Color color) {
+        public Trail(Vec3 from, Vec3 to, Color color) {
             this.from = from;
             this.to = to;
             this.ticks = 10;
             this.color = color;
         }
 
-        public Vec3d interpolate(float pt) {
-            double x = from.x + ((to.x - from.x) * pt) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).getX();
-            double y = from.y + ((to.y - from.y) * pt) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).getY();
-            double z = from.z + ((to.z - from.z) * pt) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).getZ();
-            return new Vec3d(x, y, z);
+        public Vec3 interpolate(float pt) {
+            double x = from.x + ((to.x - from.x) * pt) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).x();
+            double y = from.y + ((to.y - from.y) * pt) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).y();
+            double z = from.z + ((to.z - from.z) * pt) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).z();
+            return new Vec3(x, y, z);
         }
 
         public double animation(float pt) {
@@ -191,7 +185,7 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
         public boolean tick() {
 
             if (BlowParticles.distanceToSqr(posX, posY, posZ) > 100) age -= 4;
-            else if (!mc.world.getBlockState(new BlockPos((int) posX, (int) posY, (int) posZ)).isAir()) age -= 8;
+            else if (!mc.level.getBlockState(new BlockPos((int) posX, (int) posY, (int) posZ)).isAir()) age -= 8;
             else age--;
 
             if (age < 0)
@@ -207,7 +201,7 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
             posY += motionY;
             posZ += motionZ;
 
-            trails.add(new Trail(new Vec3d(prevposX, prevposY, prevposZ), new Vec3d(posX, posY, posZ), ClientColors.getSecondColor()));
+            trails.add(new Trail(new Vec3(prevposX, prevposY, prevposZ), new Vec3(posX, posY, posZ), ClientColors.getSecondColor()));
 
             motionX *= 0.99f;
             motionY *= 0.99f;
@@ -220,21 +214,21 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
         public void render(BufferBuilder bufferBuilder) {
             free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, SharedClass.FIRE_FLIES_LOCATION);
             if (!trails.isEmpty()) {
-                Camera camera = mc.gameRenderer.getCamera();
+                Camera camera = mc.gameRenderer.getMainCamera();
                 for (Trail ctx : trails) {
-                    Vec3d pos = ctx.interpolate(1f);
-                    MatrixStack matrices = new MatrixStack();
-                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
+                    Vec3 pos = ctx.interpolate(1f);
+                    PoseStack matrices = new PoseStack();
+                    matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+                    matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
                     matrices.translate(pos.x, pos.y, pos.z);
-                    matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-camera.getYaw()));
-                    matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-                    Matrix4f matrix = matrices.peek().getPositionMatrix();
+                    matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
+                    matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+                    Matrix4f matrix = matrices.last().pose();
 
-                    bufferBuilder.vertex(matrix, 0, -fliesSize.getValue().floatValue(), 0).texture(0f, 1f).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
-                    bufferBuilder.vertex(matrix, -fliesSize.getValue().floatValue(), -fliesSize.getValue().floatValue(), 0).texture(1f, 1f).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
-                    bufferBuilder.vertex(matrix, -fliesSize.getValue().floatValue(), 0, 0).texture(1f, 0).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
-                    bufferBuilder.vertex(matrix, 0, 0, 0).texture(0, 0).color(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getRenderTickCounter().getTickProgress(false)))).getRGB());
+                    bufferBuilder.addVertex(matrix, 0, -fliesSize.getValue().floatValue(), 0).setUv(0f, 1f).setColor(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)))).getRGB());
+                    bufferBuilder.addVertex(matrix, -fliesSize.getValue().floatValue(), -fliesSize.getValue().floatValue(), 0).setUv(1f, 1f).setColor(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)))).getRGB());
+                    bufferBuilder.addVertex(matrix, -fliesSize.getValue().floatValue(), 0, 0).setUv(1f, 0).setColor(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)))).getRGB());
+                    bufferBuilder.addVertex(matrix, 0, 0, 0).setUv(0, 0).setColor(injectAlpha(ctx.color(), (int) (255 * ((float) age / (float) maxAge) * ctx.animation(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)))).getRGB());
                 }
             }
         }
@@ -286,25 +280,25 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
         public void render(BufferBuilder bufferBuilder) {
                 free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, SharedClass.STAR_LOCATION);
 
-            Camera camera = mc.gameRenderer.getCamera();
+            Camera camera = mc.gameRenderer.getMainCamera();
             Color color1 = ClientColors.getTheme().getAccentColor(0, 0); // поменять если че
             Color color2 = ClientColors.getTheme().getAccentColorReverse(0, 0); // поменять если че
 
-            Vec3d pos = interpolatePos(prevposX, prevposY, prevposZ, posX, posY, posZ);
+            Vec3 pos = interpolatePos(prevposX, prevposY, prevposZ, posX, posY, posZ);
 
-            MatrixStack matrices = new MatrixStack();
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
+            PoseStack matrices = new PoseStack();
+            matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+            matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
             matrices.translate(pos.x, pos.y, pos.z);
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-camera.getYaw()));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
+            matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
+            matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
 
-            Matrix4f matrix1 = matrices.peek().getPositionMatrix();
+            Matrix4f matrix1 = matrices.last().pose();
 
-            bufferBuilder.vertex(matrix1, 0, -particlesSize.getValue().floatValue(), 0).texture(0f, 1f).color(injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
-            bufferBuilder.vertex(matrix1, -particlesSize.getValue().floatValue(), -particlesSize.getValue().floatValue(), 0).texture(1f, 1f).color(injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
-            bufferBuilder.vertex(matrix1, -particlesSize.getValue().floatValue(), 0, 0).texture(1f, 0).color(injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
-            bufferBuilder.vertex(matrix1, 0, 0, 0).texture(0, 0).color(injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            bufferBuilder.addVertex(matrix1, 0, -particlesSize.getValue().floatValue(), 0).setUv(0f, 1f).setColor(injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            bufferBuilder.addVertex(matrix1, -particlesSize.getValue().floatValue(), -particlesSize.getValue().floatValue(), 0).setUv(1f, 1f).setColor(injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            bufferBuilder.addVertex(matrix1, -particlesSize.getValue().floatValue(), 0, 0).setUv(1f, 0).setColor(injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            bufferBuilder.addVertex(matrix1, 0, 0, 0).setUv(0, 0).setColor(injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
         }
 
     }

@@ -1,5 +1,6 @@
 package free.minced.modules.impl.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import free.minced.events.Event;
 import free.minced.events.impl.render.Render3DEvent;
 import free.minced.framework.color.ClientColors;
@@ -7,38 +8,36 @@ import free.minced.framework.render.DrawHandler;
 import free.minced.modules.Module;
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
-
-import net.minecraft.block.Blocks;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.ArrowEntity;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.EggItem;
-import net.minecraft.item.EnderPearlItem;
-import net.minecraft.item.ExperienceBottleItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.LingeringPotionItem;
-import net.minecraft.item.SnowballItem;
-import net.minecraft.item.SplashPotionItem;
-import net.minecraft.item.TridentItem;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
 import free.minced.primary.game.EnchantmentHandler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.EggItem;
+import net.minecraft.world.item.EnderpearlItem;
+import net.minecraft.world.item.ExperienceBottleItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.LingeringPotionItem;
+import net.minecraft.world.item.SnowballItem;
+import net.minecraft.world.item.SplashPotionItem;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 
 @ModuleDescriptor(name = "Trajectories", category = ModuleCategory.RENDER)
 public class Trajectories extends Module {
     private boolean isThrowable(Item item) {
-        return item instanceof EnderPearlItem || item instanceof TridentItem || item instanceof ExperienceBottleItem || item instanceof SnowballItem || item instanceof EggItem || item instanceof SplashPotionItem || item instanceof LingeringPotionItem;
+        return item instanceof EnderpearlItem || item instanceof TridentItem || item instanceof ExperienceBottleItem || item instanceof SnowballItem || item instanceof EggItem || item instanceof SplashPotionItem || item instanceof LingeringPotionItem;
     }
 
     private float getDistance(Item item) {
@@ -65,71 +64,71 @@ public class Trajectories extends Module {
         }
     }
 
-    public void onRender3D(MatrixStack stack) {
-        if (mc.options.hudHidden) return;
-        if (mc.player == null || mc.world == null || !mc.options.getPerspective().isFirstPerson())
+    public void onRender3D(PoseStack stack) {
+        if (mc.options.hideGui) return;
+        if (mc.player == null || mc.level == null || !mc.options.getCameraType().isFirstPerson())
             return;
         
-        Hand hand;
+        InteractionHand hand;
 
-        ItemStack mainHand = mc.player.getMainHandStack();
-        ItemStack offHand = mc.player.getOffHandStack();
+        ItemStack mainHand = mc.player.getMainHandItem();
+        ItemStack offHand = mc.player.getOffhandItem();
 
         // Проверяем что игрок держит предмет И использует его (натягивает лук или готовится бросить)
         if (mainHand.getItem() instanceof BowItem || mainHand.getItem() instanceof CrossbowItem || isThrowable(mainHand.getItem())) {
-            hand = Hand.MAIN_HAND;
+            hand = InteractionHand.MAIN_HAND;
             // Для лука - только когда натягивает
             if (mainHand.getItem() instanceof BowItem && !mc.player.isUsingItem()) return;
             // only the trident charges; pearls, snowballs, eggs, potions and XP bottles are thrown instantly
             if (mainHand.getItem() instanceof TridentItem && !mc.player.isUsingItem()) return;
         } else if (offHand.getItem() instanceof BowItem || offHand.getItem() instanceof CrossbowItem || isThrowable(offHand.getItem())) {
-            hand = Hand.OFF_HAND;
+            hand = InteractionHand.OFF_HAND;
             // Для лука - только когда натягивает
             if (offHand.getItem() instanceof BowItem && !mc.player.isUsingItem()) return;
             if (offHand.getItem() instanceof TridentItem && !mc.player.isUsingItem()) return;
         } else return;
 
-        boolean prev_bob = mc.options.getBobView().getValue();
-        mc.options.getBobView().setValue(false);
+        boolean prev_bob = mc.options.bobView().get();
+        mc.options.bobView().set(false);
         if ((mainHand.getItem() instanceof CrossbowItem && EnchantmentHandler.getLevel(Enchantments.MULTISHOT, mainHand) != 0) ||
                 (mainHand.getItem() instanceof CrossbowItem && EnchantmentHandler.getLevel(Enchantments.MULTISHOT, mainHand) != 0)) {
 
-            calcTrajectory(hand == Hand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYaw() - 10);
-            calcTrajectory(hand == Hand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYaw());
-            calcTrajectory(hand == Hand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYaw() + 10);
+            calcTrajectory(hand == InteractionHand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYRot() - 10);
+            calcTrajectory(hand == InteractionHand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYRot());
+            calcTrajectory(hand == InteractionHand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYRot() + 10);
 
-        } else calcTrajectory(hand == Hand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYaw());
-        mc.options.getBobView().setValue(prev_bob);
+        } else calcTrajectory(hand == InteractionHand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYRot());
+        mc.options.bobView().set(prev_bob);
     }
 
-    private double getPrev(net.minecraft.entity.Entity e, String field, double fallback) {
+    private double getPrev(net.minecraft.world.entity.Entity e, String field, double fallback) {
         return free.minced.primary.math.MathHandler.getPrev(e, field, fallback);
     }
     private void calcTrajectory(Item item, float yaw) {
-        double x = DrawHandler.interpolate(getPrev(mc.player, "prevX", mc.player.getX()), mc.player.getX(), mc.getRenderTickCounter().getTickProgress(false));
-        double y = DrawHandler.interpolate(getPrev(mc.player, "prevY", mc.player.getY()), mc.player.getY(), mc.getRenderTickCounter().getTickProgress(false));
-        double z = DrawHandler.interpolate(getPrev(mc.player, "prevZ", mc.player.getZ()), mc.player.getZ(), mc.getRenderTickCounter().getTickProgress(false));
+        double x = DrawHandler.interpolate(getPrev(mc.player, "prevX", mc.player.getX()), mc.player.getX(), mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        double y = DrawHandler.interpolate(getPrev(mc.player, "prevY", mc.player.getY()), mc.player.getY(), mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        double z = DrawHandler.interpolate(getPrev(mc.player, "prevZ", mc.player.getZ()), mc.player.getZ(), mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
         y = y + mc.player.getEyeHeight(mc.player.getPose()) - 0.1000000014901161;
 
-        if (item == mc.player.getMainHandStack().getItem()) {
-            x = x - MathHelper.cos(yaw / 180.0f * 3.1415927f) * 0.16f;
-            z = z - MathHelper.sin(yaw / 180.0f * 3.1415927f) * 0.16f;
+        if (item == mc.player.getMainHandItem().getItem()) {
+            x = x - Mth.cos(yaw / 180.0f * 3.1415927f) * 0.16f;
+            z = z - Mth.sin(yaw / 180.0f * 3.1415927f) * 0.16f;
         } else {
-            x = x + MathHelper.cos(yaw / 180.0f * 3.1415927f) * 0.16f;
-            z = z + MathHelper.sin(yaw / 180.0f * 3.1415927f) * 0.16f;
+            x = x + Mth.cos(yaw / 180.0f * 3.1415927f) * 0.16f;
+            z = z + Mth.sin(yaw / 180.0f * 3.1415927f) * 0.16f;
         }
 
         final float maxDist = getDistance(item);
-        double motionX = -MathHelper.sin(yaw / 180.0f * 3.1415927f) * MathHelper.cos(mc.player.getPitch() / 180.0f * 3.1415927f) * maxDist;
-        double motionY = -MathHelper.sin((mc.player.getPitch() - getThrowPitch(item)) / 180.0f * 3.141593f) * maxDist;
-        double motionZ = MathHelper.cos(yaw / 180.0f * 3.1415927f) * MathHelper.cos(mc.player.getPitch() / 180.0f * 3.1415927f) * maxDist;
-        float power = mc.player.getItemUseTime() / 20.0f;
+        double motionX = -Mth.sin(yaw / 180.0f * 3.1415927f) * Mth.cos(mc.player.getXRot() / 180.0f * 3.1415927f) * maxDist;
+        double motionY = -Mth.sin((mc.player.getXRot() - getThrowPitch(item)) / 180.0f * 3.141593f) * maxDist;
+        double motionZ = Mth.cos(yaw / 180.0f * 3.1415927f) * Mth.cos(mc.player.getXRot() / 180.0f * 3.1415927f) * maxDist;
+        float power = mc.player.getTicksUsingItem() / 20.0f;
         power = (power * power + power * 2.0f) / 3.0f;
         if (power > 1.0f) {
             power = 1.0f;
         }
-        final float distance = MathHelper.sqrt((float) (motionX * motionX + motionY * motionY + motionZ * motionZ));
+        final float distance = Mth.sqrt((float) (motionX * motionX + motionY * motionY + motionZ * motionZ));
         motionX /= distance;
         motionY /= distance;
         motionZ /= distance;
@@ -139,17 +138,17 @@ public class Trajectories extends Module {
         motionX *= pow;
         motionY *= pow;
         motionZ *= pow;
-        if (!mc.player.isOnGround())
-            motionY += mc.player.getVelocity().getY();
+        if (!mc.player.onGround())
+            motionY += mc.player.getDeltaMovement().y();
 
 
-        Vec3d lastPos;
+        Vec3 lastPos;
         for (int i = 0; i < 300; i++) {
-            lastPos = new Vec3d(x, y, z);
+            lastPos = new Vec3(x, y, z);
             x += motionX;
             y += motionY;
             z += motionZ;
-            if (mc.world.getBlockState(new BlockPos((int) x, (int) y, (int) z)).getBlock() == Blocks.WATER) {
+            if (mc.level.getBlockState(new BlockPos((int) x, (int) y, (int) z)).getBlock() == Blocks.WATER) {
                 motionX *= 0.8;
                 motionY *= 0.8;
                 motionZ *= 0.8;
@@ -160,15 +159,15 @@ public class Trajectories extends Module {
             }
 
             if (item instanceof BowItem) motionY -= 0.05000000074505806;
-            else if (mc.player.getMainHandStack().getItem() instanceof CrossbowItem) motionY -= 0.05000000074505806;
+            else if (mc.player.getMainHandItem().getItem() instanceof CrossbowItem) motionY -= 0.05000000074505806;
             else motionY -= 0.03f;
 
 
-            Vec3d pos = new Vec3d(x, y, z);
+            Vec3 pos = new Vec3(x, y, z);
 
-            for (Entity ent : mc.world.getEntities()) {
-                if (ent instanceof ArrowEntity || ent.equals(mc.player)) continue;
-                if (ent.getBoundingBox().intersects(new Box(x - 0.3, y - 0.3, z - 0.3, x + 0.3, y + 0.3, z + 0.3))) {
+            for (Entity ent : mc.level.entitiesForRendering()) {
+                if (ent instanceof Arrow || ent.equals(mc.player)) continue;
+                if (ent.getBoundingBox().intersects(new AABB(x - 0.3, y - 0.3, z - 0.3, x + 0.3, y + 0.3, z + 0.3))) {
                     DrawHandler.OUTLINE_QUEUE.add(new DrawHandler.OutlineAction(
                             ent.getBoundingBox(),
                             getTheme().getAccentColor(i * 10, i * 10),
@@ -180,10 +179,10 @@ public class Trajectories extends Module {
                 }
             }
 
-            BlockHitResult bhr = mc.world.raycast(new RaycastContext(lastPos, pos, RaycastContext.ShapeType.OUTLINE, RaycastContext.FluidHandling.NONE, mc.player));
+            BlockHitResult bhr = mc.level.clip(new ClipContext(lastPos, pos, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
             if (bhr != null && bhr.getType() == HitResult.Type.BLOCK) {
                 DrawHandler.OUTLINE_SIDE_QUEUE.add(new DrawHandler.OutlineSideAction(
-                        new Box(bhr.getBlockPos()), getTheme().getAccentColor(i * 10, i * 10), 2f, bhr.getSide()
+                        new AABB(bhr.getBlockPos()), getTheme().getAccentColor(i * 10, i * 10), 2f, bhr.getDirection()
                 ));
 
 

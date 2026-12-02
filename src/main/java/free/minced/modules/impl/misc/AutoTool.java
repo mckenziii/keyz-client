@@ -5,8 +5,8 @@ import free.minced.events.impl.player.UpdatePlayerEvent;
 import free.minced.modules.Module;
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
-import net.minecraft.block.Block;
-import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
 
 @ModuleDescriptor(name = "AutoTool", category = ModuleCategory.MISC)
 public class AutoTool extends Module {
@@ -22,11 +22,11 @@ public class AutoTool extends Module {
                 return;
             }
 
-            if (mc.interactionManager.isBreakingBlock() && previousSlot == -1) {
+            if (mc.gameMode.isDestroying() && previousSlot == -1) {
                 previousSlot = mc.player.getInventory().getSelectedSlot();
             }
 
-            if (mc.interactionManager.isBreakingBlock()) {
+            if (mc.gameMode.isDestroying()) {
                 int toolSlot = findOptimalTool();
                 if (toolSlot != -1) {
                     mc.player.getInventory().setSelectedSlot(toolSlot);
@@ -43,8 +43,8 @@ public class AutoTool extends Module {
     private int findOptimalTool() {
         if (isNull()) return 0;
 
-        if (mc.crosshairTarget instanceof BlockHitResult blockHitResult) {
-            Block block = mc.world.getBlockState(blockHitResult.getBlockPos()).getBlock();
+        if (mc.hitResult instanceof BlockHitResult blockHitResult) {
+            Block block = mc.level.getBlockState(blockHitResult.getBlockPos()).getBlock();
             return findTool(block);
         }
         return -1;
@@ -68,11 +68,11 @@ public class AutoTool extends Module {
 
     private float getMiningSpeed(int slot, Block block) {
         if (isNull()) return 0.0f;
-        return mc.player.getInventory().getStack(slot).getMiningSpeedMultiplier(block.getDefaultState());
+        return mc.player.getInventory().getItem(slot).getDestroySpeed(block.defaultBlockState());
     }
 
     private boolean isNull() {
-        return mc.player == null || mc.world == null || mc.interactionManager == null;
+        return mc.player == null || mc.level == null || mc.gameMode == null;
     }
 
     @Override

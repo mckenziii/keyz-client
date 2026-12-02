@@ -1,7 +1,6 @@
 package free.minced.systems;
 
 
-import net.minecraft.client.MinecraftClient;
 import free.minced.Minced;
 import free.minced.primary.IHolder;
 
@@ -11,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.stream.Stream;
+import net.minecraft.client.Minecraft;
 
 public class FileHandler implements IHolder {
 
@@ -30,7 +30,7 @@ public class FileHandler implements IHolder {
 
     // initializes the main client directory
     public void initDirectory() {
-        File dir = MinecraftClient.getInstance() == null ? new File("WTF") : MinecraftClient.getInstance().runDirectory;
+        File dir = Minecraft.getInstance() == null ? new File("WTF") : Minecraft.getInstance().gameDirectory;
         DIRECTORY = new File(dir, Minced.NAME);
 
         if (!DIRECTORY.exists()) {

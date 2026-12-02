@@ -1,12 +1,5 @@
 package free.minced.modules.impl.movement;
 
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.mobility.EventMove;
@@ -23,6 +16,13 @@ import free.minced.systems.SharedClass;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
 import free.minced.systems.setting.impl.NumberSetting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.phys.AABB;
 
 @ModuleDescriptor(name = "Strafe", category = ModuleCategory.MOVEMENT)
 public class Strafe extends Module {
@@ -59,9 +59,9 @@ public class Strafe extends Module {
         super.onEnable();
         oldSpeed = 0.0;
         if (mc.options != null) {
-            fovval = mc.options.getFovEffectScale().getValue();
+            fovval = mc.options.fovEffectScale().get();
             fovSaved = true;
-            mc.options.getFovEffectScale().setValue(0d);
+            mc.options.fovEffectScale().set(0d);
         }
     }
 
@@ -70,7 +70,7 @@ public class Strafe extends Module {
     public void onDisable() {
         super.onDisable();
         if (mc.options != null && fovSaved) {
-            mc.options.getFovEffectScale().setValue(fovval);
+            mc.options.fovEffectScale().set(fovval);
             fovSaved = false;
         }
     }
@@ -78,8 +78,8 @@ public class Strafe extends Module {
     public void onMove(EventMove event) {
         int elytraSlot = InventoryHandler.getElytra();
         if (mode.is("Elytra") && elytraSlot != -1) {
-            if (isMoving() && !mc.player.isOnGround()
-                    && mc.world.getBlockCollisions(mc.player, mc.player.getBoundingBox().offset(0.0, event.getY(), 0.0f)).iterator().hasNext() && disabled) {
+            if (isMoving() && !mc.player.onGround()
+                    && mc.level.getBlockCollisions(mc.player, mc.player.getBoundingBox().move(0.0, event.getY(), 0.0f)).iterator().hasNext() && disabled) {
                 oldSpeed = setSpeed.getValue().doubleValue();
             }
         }
@@ -101,11 +101,11 @@ public class Strafe extends Module {
         }
     }
 
-    private static double getPrevX(net.minecraft.entity.Entity e) {
-        return e.lastX;
+    private static double getPrevX(net.minecraft.world.entity.Entity e) {
+        return e.xo;
     }
-    private static double getPrevZ(net.minecraft.entity.Entity e) {
-        return e.lastZ;
+    private static double getPrevZ(net.minecraft.world.entity.Entity e) {
+        return e.zo;
     }
 
     public void onSync(EventSync e) {
@@ -113,7 +113,7 @@ public class Strafe extends Module {
     }
 
     public void onPacketReceive(PacketEvent.Receive e) {
-        if (e.getPacket() instanceof PlayerPositionLookS2CPacket) {
+        if (e.getPacket() instanceof ClientboundPlayerPositionPacket) {
             oldSpeed = 0;
         }
     }
@@ -125,30 +125,30 @@ public class Strafe extends Module {
             }
         }
         if (needSwap) {
-            eventAction.setSprintState(!mc.player.lastSprinting);
+            eventAction.setSprintState(!mc.player.wasSprinting);
             needSwap = false;
         }
     }
 
     public void onUpdate(UpdatePlayerEvent event) {
-        if ((mode.is("Elytra") && InventoryHandler.getElytra() != -1 && !mc.player.isOnGround() && mc.player.fallDistance > 0 && !disabled)
-                && (!mc.world.getBlockCollisions(mc.player, mc.player.getBoundingBox().offset(0.0, -1.1f, 0.0f)).iterator().hasNext() || force.isEnabled())) {
+        if ((mode.is("Elytra") && InventoryHandler.getElytra() != -1 && !mc.player.onGround() && mc.player.fallDistance > 0 && !disabled)
+                && (!mc.level.getBlockCollisions(mc.player, mc.player.getBoundingBox().move(0.0, -1.1f, 0.0f)).iterator().hasNext() || force.isEnabled())) {
             disabler(InventoryHandler.getElytra());
         }
-        if (mc.player.isOnGround()) {
+        if (mc.player.onGround()) {
             disabled = false;
         }
     }
     public double calculateSpeed(EventMove move) {
         float speedAttributes = getAIMoveSpeed();
-        final float frictionFactor = mc.world.getBlockState(new BlockPos.Mutable().set(mc.player.getX(), getBoundingBox().getMin(Direction.Axis.Y) - move.getY(), mc.player.getZ())).getBlock().getSlipperiness() * 0.91F;
-        float n6 = mc.player.hasStatusEffect(StatusEffects.JUMP_BOOST) && mc.player.isUsingItem() ? 0.88f : (float) (oldSpeed > 0.32 && mc.player.isUsingItem() ? 0.88 : 0.91F);
-        if (mc.player.isOnGround())
+        final float frictionFactor = mc.level.getBlockState(new BlockPos.MutableBlockPos().set(mc.player.getX(), getBoundingBox().min(Direction.Axis.Y) - move.getY(), mc.player.getZ())).getBlock().getFriction() * 0.91F;
+        float n6 = mc.player.hasEffect(MobEffects.JUMP_BOOST) && mc.player.isUsingItem() ? 0.88f : (float) (oldSpeed > 0.32 && mc.player.isUsingItem() ? 0.88 : 0.91F);
+        if (mc.player.onGround())
             n6 = frictionFactor;
 
         float n7 = (float) (0.1631f / Math.pow(n6, 3.0f));
         float n8;
-        if (mc.player.isOnGround()) {
+        if (mc.player.onGround()) {
             n8 = speedAttributes * n7;
             if (move.getY() > 0)
                 n8 += mode.is("Elytra") && InventoryHandler.getElytra() != -1 && (disabled && System.currentTimeMillis() - disableTime < 300) ? 0.65f : 0.2f;
@@ -176,11 +176,11 @@ public class Strafe extends Module {
         }
 
         if (noSlowTicks > 3) max2 = max - 0.019;
-        else max2 = Math.max(noslow ? 0 : 0.25, max2) - (mc.player.age % 2 == 0 ? 0.001 : 0.002);
+        else max2 = Math.max(noslow ? 0 : 0.25, max2) - (mc.player.tickCount % 2 == 0 ? 0.001 : 0.002);
 
         contextFriction = n6;
-        if (!mc.player.isOnGround()) {
-            needSprintState = !mc.player.lastSprinting;
+        if (!mc.player.onGround()) {
+            needSprintState = !mc.player.wasSprinting;
             needSwap = true;
         } else needSprintState = false;
         return max2;
@@ -189,7 +189,7 @@ public class Strafe extends Module {
     public float getAIMoveSpeed() {
         boolean prevSprinting = mc.player.isSprinting();
         mc.player.setSprinting(false);
-        float speed = mc.player.getMovementSpeed() * 1.3f;
+        float speed = mc.player.getSpeed() * 1.3f;
         mc.player.setSprinting(prevSprinting);
         return speed;
     }
@@ -197,16 +197,16 @@ public class Strafe extends Module {
     public static void disabler(int elytra) {
         if (System.currentTimeMillis() - disableTime > 190L) {
             if (elytra != -2) {
-                mc.interactionManager.clickSlot(0, elytra, 1, SlotActionType.PICKUP, mc.player);
-                mc.interactionManager.clickSlot(0, 6, 1, SlotActionType.PICKUP, mc.player);
+                mc.gameMode.handleInventoryMouseClick(0, elytra, 1, ClickType.PICKUP, mc.player);
+                mc.gameMode.handleInventoryMouseClick(0, 6, 1, ClickType.PICKUP, mc.player);
             }
 
-            free.minced.primary.IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
-            free.minced.primary.IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+            free.minced.primary.IHolder.sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
+            free.minced.primary.IHolder.sendPacket(new ServerboundPlayerCommandPacket(mc.player, ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
 
             if (elytra != -2) {
-                mc.interactionManager.clickSlot(0, 6, 1, SlotActionType.PICKUP, mc.player);
-                mc.interactionManager.clickSlot(0, elytra, 1, SlotActionType.PICKUP, mc.player);
+                mc.gameMode.handleInventoryMouseClick(0, 6, 1, ClickType.PICKUP, mc.player);
+                mc.gameMode.handleInventoryMouseClick(0, elytra, 1, ClickType.PICKUP, mc.player);
             }
             disableTime = System.currentTimeMillis();
         }
@@ -214,7 +214,7 @@ public class Strafe extends Module {
     }
 
     public boolean canStrafe() {
-        if (mc.player.isSneaking()) {
+        if (mc.player.isShiftKeyDown()) {
             return false;
         }
         if (mc.player.isInLava()) {
@@ -223,13 +223,13 @@ public class Strafe extends Module {
         if (Minced.getInstance().getModuleHandler().get(Speed.class).isEnabled()) {
             return false;
         }
-        if (mc.player.isSubmergedInWater()) {
+        if (mc.player.isUnderWater()) {
             return false;
         }
         return !mc.player.getAbilities().flying;
     }
 
-    public Box getBoundingBox() {
-        return new Box(mc.player.getX() - 0.1, mc.player.getY(), mc.player.getZ() - 0.1, mc.player.getX() + 0.1, mc.player.getY() + 1, mc.player.getZ() + 0.1);
+    public AABB getBoundingBox() {
+        return new AABB(mc.player.getX() - 0.1, mc.player.getY(), mc.player.getZ() - 0.1, mc.player.getX() + 0.1, mc.player.getY() + 1, mc.player.getZ() + 0.1);
     }
 }

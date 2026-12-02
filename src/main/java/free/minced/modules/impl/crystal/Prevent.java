@@ -3,6 +3,9 @@ package free.minced.modules.impl.crystal;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import free.minced.crystal.event.AttackListener;
 import free.minced.crystal.event.BlockBreakingListener;
 import free.minced.crystal.event.ItemUseListener;
@@ -11,9 +14,6 @@ import free.minced.crystal.CrystalModule;
 import free.minced.crystal.setting.BooleanSetting;
 import free.minced.crystal.util.BlockUtils;
 import free.minced.crystal.util.WorldUtils;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.hit.BlockHitResult;
 
 @ModuleDescriptor(name = "Prevent", category = ModuleCategory.CRYSTAL)
 public final class Prevent extends CrystalModule implements ItemUseListener, AttackListener, BlockBreakingListener {
@@ -51,7 +51,7 @@ public final class Prevent extends CrystalModule implements ItemUseListener, Att
 
    @Override
    public void onAttack(AttackListener.AttackEvent event) {
-      if (this.mc.crosshairTarget instanceof BlockHitResult hit
+      if (this.mc.hitResult instanceof BlockHitResult hit
          && BlockUtils.isBlock(hit.getBlockPos(), Blocks.OBSIDIAN)
          && this.obiPunch.getValue()
          && this.mc.player.isHolding(Items.END_CRYSTAL)) {
@@ -61,7 +61,7 @@ public final class Prevent extends CrystalModule implements ItemUseListener, Att
 
    @Override
    public void onBlockBreaking(BlockBreakingListener.BlockBreakingEvent event) {
-      if (this.mc.crosshairTarget instanceof BlockHitResult hit
+      if (this.mc.hitResult instanceof BlockHitResult hit
          && BlockUtils.isBlock(hit.getBlockPos(), Blocks.OBSIDIAN)
          && this.obiPunch.getValue()
          && this.mc.player.isHolding(Items.END_CRYSTAL)) {
@@ -71,7 +71,7 @@ public final class Prevent extends CrystalModule implements ItemUseListener, Att
 
    @Override
    public void onItemUse(ItemUseListener.ItemUseEvent event) {
-      if (this.mc.crosshairTarget instanceof BlockHitResult hit) {
+      if (this.mc.hitResult instanceof BlockHitResult hit) {
          if (BlockUtils.isAnchorCharged(hit.getBlockPos()) && this.doubleGlowstone.getValue() && this.mc.player.isHolding(Items.GLOWSTONE)) {
             event.cancel();
          }
@@ -89,11 +89,11 @@ public final class Prevent extends CrystalModule implements ItemUseListener, Att
          if (BlockUtils.isBlock(hit.getBlockPos(), Blocks.ENDER_CHEST)
             && this.echestClick.getValue()
             && (
-               WorldUtils.isSword(this.mc.player.getMainHandStack())
-                  || this.mc.player.getMainHandStack().getItem() == Items.END_CRYSTAL
-                  || this.mc.player.getMainHandStack().getItem() == Items.OBSIDIAN
-                  || this.mc.player.getMainHandStack().getItem() == Items.RESPAWN_ANCHOR
-                  || this.mc.player.getMainHandStack().getItem() == Items.GLOWSTONE
+               WorldUtils.isSword(this.mc.player.getMainHandItem())
+                  || this.mc.player.getMainHandItem().getItem() == Items.END_CRYSTAL
+                  || this.mc.player.getMainHandItem().getItem() == Items.OBSIDIAN
+                  || this.mc.player.getMainHandItem().getItem() == Items.RESPAWN_ANCHOR
+                  || this.mc.player.getMainHandItem().getItem() == Items.GLOWSTONE
             )) {
             event.cancel();
          }

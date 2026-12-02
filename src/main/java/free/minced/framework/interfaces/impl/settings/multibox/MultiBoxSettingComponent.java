@@ -1,8 +1,8 @@
 package free.minced.framework.interfaces.impl.settings.multibox;
 
 
-import net.minecraft.client.gui.DrawContext;
 import lombok.Getter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.framework.interfaces.api.SettingComponent;
 import free.minced.framework.interfaces.impl.module.ModuleComponent;
 import free.minced.framework.animation.normal.Animation;
@@ -73,7 +73,7 @@ public class MultiBoxSettingComponent extends SettingComponent {
     }
 
     @Override
-    public void render(DrawContext pDrawContext, float x, float y, int mouseX, int mouseY) {
+    public void render(GuiGraphics pDrawContext, float x, float y, int mouseX, int mouseY) {
 
         float leftMargin = 5;
 
@@ -82,14 +82,14 @@ public class MultiBoxSettingComponent extends SettingComponent {
         rotateAnimation.run(expanded ? 180 : 0);
 
         // бг
-        DrawHandler.drawRound(pDrawContext.getMatrices(), x + getModuleComponent().width - width - 10, y, width, height,  3,ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(pDrawContext.pose(), x + getModuleComponent().width - width - 10, y, width, height,  3,ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
 
 
         if (getClickGUI().getAlpha().getValue() > 0.05f) {
 
 
             // имя сеттинга
-            Fonts.SEMI_13.drawString(pDrawContext.getMatrices(), multiBoxSetting.getName(), x, y + 5, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(pDrawContext.pose(), multiBoxSetting.getName(), x, y + 5, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
 
             // выбранные элементы
             String enabledSettings = multiBoxSetting.getBoolSettings().stream()
@@ -100,9 +100,9 @@ public class MultiBoxSettingComponent extends SettingComponent {
             enabledSettings = enabledSettings.substring(0, Math.min(enabledSettings.length(), 19));
 
             if (enabledSettings.isEmpty()) {
-                Fonts.SEMI_13.drawString(pDrawContext.getMatrices(), "None", x + getModuleComponent().width - width - 10 + leftMargin, y + 6, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+                Fonts.SEMI_13.drawString(pDrawContext.pose(), "None", x + getModuleComponent().width - width - 10 + leftMargin, y + 6, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
             } else {
-                Fonts.SEMI_13.drawString(pDrawContext.getMatrices(), enabledSettings, x + getModuleComponent().width - width - 10 + leftMargin, y + 6, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+                Fonts.SEMI_13.drawString(pDrawContext.pose(), enabledSettings, x + getModuleComponent().width - width - 10 + leftMargin, y + 6, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
             }
         }
 

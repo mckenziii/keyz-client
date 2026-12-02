@@ -14,21 +14,15 @@ import free.minced.systems.SharedClass;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.NumberSetting;
 import com.mojang.blaze3d.vertex.*;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
+import com.mojang.math.Axis;
 import org.joml.Matrix4f;
 
 import java.awt.*;
 import java.util.ArrayList;
+import net.minecraft.client.Camera;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 
 @ModuleDescriptor(name = "BlowParticles", category = ModuleCategory.RENDER)
@@ -47,7 +41,7 @@ public class BlowParticles extends Module {
     public void onEvent(Event e) {
         if (e instanceof UpdatePlayerEvent event) {
             particles.removeIf(ParticleBase::tick);
-            for (PlayerEntity entity : mc.world.getPlayers()) {
+            for (Player entity : mc.level.players()) {
 
                 if (entity == mc.player && ignoreSelf.isEnabled()) continue;
 
@@ -68,23 +62,23 @@ public class BlowParticles extends Module {
             }
         }
         if (e instanceof Render3DEvent event) {
-            event.getStack().push();
+            event.getStack().pushPose();
             free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, Minced.isEnabled() ? SharedClass.LOGO_LOCATION : SharedClass.GLOW_LOCATION);
             free.minced.framework.render.RenderSystemCompat.enableBlend();
             free.minced.framework.render.RenderSystemCompat.blendFunc("SRC_ALPHA", "ONE");
             free.minced.framework.render.RenderSystemCompat.enableDepthTest();
             free.minced.framework.render.RenderSystemCompat.depthMask(false);
 free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
-            BufferBuilder BUILDER = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+            BufferBuilder BUILDER = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             particles.forEach(p -> p.render(BUILDER));
-            BuiltBuffer builtBuffer = BUILDER.endNullable();
+            MeshData builtBuffer = BUILDER.build();
             if (builtBuffer != null) {
                 free.minced.framework.render.RendererCompat.draw(builtBuffer);
             }
             free.minced.framework.render.RenderSystemCompat.depthMask(true);
             free.minced.framework.render.RenderSystemCompat.disableDepthTest();
             free.minced.framework.render.RenderSystemCompat.disableBlend();
-            event.getStack().pop();
+            event.getStack().popPose();
         }
     }
     public static double distanceToSqr(double pX, double pY, double pZ) {
@@ -137,37 +131,37 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
             return false;
         }
 
-        public static Vec3d interpolatePos(float prevposX, float prevposY, float prevposZ, float posX, float posY, float posZ) {
-            double x = prevposX + ((posX - prevposX) * mc.getRenderTickCounter().getTickProgress(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).getX();
-            double y = prevposY + ((posY - prevposY) * mc.getRenderTickCounter().getTickProgress(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).getY();
-            double z = prevposZ + ((posZ - prevposZ) * mc.getRenderTickCounter().getTickProgress(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).getZ();
-            return new Vec3d(x, y, z);
+        public static Vec3 interpolatePos(float prevposX, float prevposY, float prevposZ, float posX, float posY, float posZ) {
+            double x = prevposX + ((posX - prevposX) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).x();
+            double y = prevposY + ((posY - prevposY) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).y();
+            double z = prevposZ + ((posZ - prevposZ) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).z();
+            return new Vec3(x, y, z);
         }
         public static Color injectAlpha(final Color color, final int alpha) {
-            return new Color(color.getRed(), color.getGreen(), color.getBlue(), MathHelper.clamp(alpha, 0, 255));
+            return new Color(color.getRed(), color.getGreen(), color.getBlue(), Mth.clamp(alpha, 0, 255));
         }
         public void render(BufferBuilder bufferBuilder) {
             free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, Minced.isEnabled() ? SharedClass.LOGO_LOCATION : SharedClass.GLOW_LOCATION);
 
-            Camera camera = mc.gameRenderer.getCamera();
+            Camera camera = mc.gameRenderer.getMainCamera();
             Color color1 = ClientColors.getTheme().getAccentColor(0, 0); // поменять если че
             Color color2 = ClientColors.getTheme().getAccentColorReverse(0, 0); // поменять если че
 
-            Vec3d pos = interpolatePos(prevposX, prevposY, prevposZ, posX, posY, posZ);
+            Vec3 pos = interpolatePos(prevposX, prevposY, prevposZ, posX, posY, posZ);
 
-            MatrixStack matrices = new MatrixStack();
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
+            PoseStack matrices = new PoseStack();
+            matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+            matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
             matrices.translate(pos.x, pos.y, pos.z);
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-camera.getYaw()));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
+            matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
+            matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
 
-            Matrix4f matrix1 = matrices.peek().getPositionMatrix();
+            Matrix4f matrix1 = matrices.last().pose();
 
-            bufferBuilder.vertex(matrix1, 0, -0.25F, 0).texture(0f, 1f).color(injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
-            bufferBuilder.vertex(matrix1, -0.25F, -0.25F, 0).texture(1f, 1f).color(injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
-            bufferBuilder.vertex(matrix1, -0.25F, 0, 0).texture(1f, 0).color(injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
-            bufferBuilder.vertex(matrix1, 0, 0, 0).texture(0, 0).color(injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            bufferBuilder.addVertex(matrix1, 0, -0.25F, 0).setUv(0f, 1f).setColor(injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            bufferBuilder.addVertex(matrix1, -0.25F, -0.25F, 0).setUv(1f, 1f).setColor(injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            bufferBuilder.addVertex(matrix1, -0.25F, 0, 0).setUv(1f, 0).setColor(injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            bufferBuilder.addVertex(matrix1, 0, 0, 0).setUv(0, 0).setColor(injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
         }
 
     }

@@ -66,8 +66,8 @@ public class MacrosHandler implements IHolder {
         for (Macros macros : macrosList) {
             if (key == macros.getKey()) {
                 if (mc.player != null) {
-                    if (macros.getMessage().contains("/")) mc.player.networkHandler.sendChatCommand(macros.getMessage().replace("/", ""));
-                    else mc.player.networkHandler.sendChatMessage(macros.getMessage());
+                    if (macros.getMessage().contains("/")) mc.player.connection.sendCommand(macros.getMessage().replace("/", ""));
+                    else mc.player.connection.sendChat(macros.getMessage());
                 }
             }
         }

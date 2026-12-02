@@ -3,15 +3,6 @@ package free.minced.systems;
 
 import free.minced.modules.impl.combat.BackTrack;
 import free.minced.systems.helpers.IEntityLiving;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
 import free.minced.Minced;
 import free.minced.events.EventCollects;
 import free.minced.events.impl.input.binds.InputEvent;
@@ -21,12 +12,6 @@ import free.minced.modules.api.ModuleManager;
 import free.minced.modules.impl.misc.UnHook;
 import free.minced.systems.draggable.Draggable;
 import free.minced.systems.macros.MacrosHandler;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.jetbrains.annotations.NotNull;
 import org.lwjgl.glfw.GLFW;
 
@@ -37,6 +22,21 @@ import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Predicate;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import static free.minced.primary.IHolder.fullNullCheck;
 import static free.minced.primary.IHolder.mc;
@@ -50,17 +50,17 @@ public class SharedClass {
 
     private Map<String, Identifier> skinMap = new HashMap<>();
 
-    public static final Identifier ARROW_LOCATION = Identifier.of("minced", "textures/arrow.png");
-    public static final Identifier LOGO_LOCATION = Identifier.of("minced", "textures/logo.png");
-    public static final Identifier GLOW_LOCATION = Identifier.of("minced", "textures/glow.png");
+    public static final Identifier ARROW_LOCATION = Identifier.fromNamespaceAndPath("minced", "textures/arrow.png");
+    public static final Identifier LOGO_LOCATION = Identifier.fromNamespaceAndPath("minced", "textures/logo.png");
+    public static final Identifier GLOW_LOCATION = Identifier.fromNamespaceAndPath("minced", "textures/glow.png");
 
-    public static final Identifier STAR_LOCATION = Identifier.of("minced", "textures/star.png");
-    public static final Identifier FIRE_FLIES_LOCATION = Identifier.of("minced", "textures/glow2.png");
+    public static final Identifier STAR_LOCATION = Identifier.fromNamespaceAndPath("minced", "textures/star.png");
+    public static final Identifier FIRE_FLIES_LOCATION = Identifier.fromNamespaceAndPath("minced", "textures/glow2.png");
 
     public static BlockPos GPS_POSITION;
 
     public static void onMouseKeyReleased(int button) {
-        if (mc.currentScreen instanceof ChatScreen) {
+        if (mc.screen instanceof ChatScreen) {
             for (Draggable draggable : Minced.getInstance().getDraggableHandler().draggables.values()) { // 0
                 draggable.onRelease(button);
             }
@@ -72,7 +72,7 @@ public class SharedClass {
         if (button != 0 && !fullNullCheck()) {
             EventCollects.call(new InputEvent(0, button));
         }
-        if (mc.currentScreen instanceof ChatScreen) {
+        if (mc.screen instanceof ChatScreen) {
             for (Draggable draggable : Minced.getInstance().getDraggableHandler().draggables.values()) { // 1
                 draggable.onClick();
             }
@@ -80,22 +80,22 @@ public class SharedClass {
         holdMouse = true;
     }
 
-    public static EntityHitResult getEntityHitResult(Entity pShooter, Vec3d pStartVec, Vec3d pEndVec, Box pBoundingBox, Predicate<Entity> pFilter, double pDistance) {
-        World level = free.minced.framework.render.WorldCompat.getWorld(pShooter);
+    public static EntityHitResult getEntityHitResult(Entity pShooter, Vec3 pStartVec, Vec3 pEndVec, AABB pBoundingBox, Predicate<Entity> pFilter, double pDistance) {
+        Level level = free.minced.framework.render.WorldCompat.getWorld(pShooter);
         double d0 = pDistance;
         Entity entity = null;
-        Vec3d vec3 = null;
+        Vec3 vec3 = null;
 
-        for(Entity entity1 : level.getOtherEntities(pShooter, pBoundingBox, pFilter)) {
+        for(Entity entity1 : level.getEntities(pShooter, pBoundingBox, pFilter)) {
             if (Minced.getInstance().getModuleHandler().get(BackTrack.class).isEnabled())
                 if (entity1 instanceof IEntityLiving entity52) {
                     for (BackTrack.Position pos : entity52.getBackTrack()) {
                         double margin;
-            margin = entity1.getTargetingMargin();
-            Box axisalignedbb1 = entity1.getBoundingBox().expand(margin);
+            margin = entity1.getPickRadius();
+            AABB axisalignedbb1 = entity1.getBoundingBox().inflate(margin);
 
-                        Vec3d entPos = new Vec3d(entity1.getX(), entity1.getY(), entity1.getZ());
-                        Box axisalignedbb = new Box(
+                        Vec3 entPos = new Vec3(entity1.getX(), entity1.getY(), entity1.getZ());
+                        AABB axisalignedbb = new AABB(
                                 axisalignedbb1.minX - entPos.x + pos.getPos().x,
                                 axisalignedbb1.minY - entPos.y + pos.getPos().y,
                                 axisalignedbb1.minZ - entPos.z + pos.getPos().z,
@@ -104,7 +104,7 @@ public class SharedClass {
                                 axisalignedbb1.maxZ - entPos.z + pos.getPos().z
                         );
 
-                        Optional<Vec3d> optional = axisalignedbb.raycast(pStartVec, pEndVec);
+                        Optional<Vec3> optional = axisalignedbb.clip(pStartVec, pEndVec);
 
 
                         if (axisalignedbb.contains(pStartVec)) {
@@ -114,8 +114,8 @@ public class SharedClass {
                                 d0 = 0.0D;
                             }
                         } else if (optional.isPresent()) {
-                            Vec3d vector3d1 = optional.get();
-                            double d1 = pStartVec.squaredDistanceTo(vector3d1);
+                            Vec3 vector3d1 = optional.get();
+                            double d1 = pStartVec.distanceToSqr(vector3d1);
 
                             if (d1 < d0 || d0 == 0.0D) {
                                 if (entity1.getRootVehicle() == pShooter.getRootVehicle()) {
@@ -134,11 +134,11 @@ public class SharedClass {
                 }
 
             double margin2;
-            margin2 = entity1.getTargetingMargin();
-            Box Box = entity1.getBoundingBox().expand(margin2);
+            margin2 = entity1.getPickRadius();
+            AABB Box = entity1.getBoundingBox().inflate(margin2);
 
 
-            Optional<Vec3d> optional = Box.raycast(pStartVec, pEndVec);
+            Optional<Vec3> optional = Box.clip(pStartVec, pEndVec);
 
 
             if (Box.contains(pStartVec)) {
@@ -148,8 +148,8 @@ public class SharedClass {
                     d0 = 0.0D;
                 }
             } else if (optional.isPresent()) {
-                Vec3d vec31 = optional.get();
-                double d1 = pStartVec.squaredDistanceTo(vec31);
+                Vec3 vec31 = optional.get();
+                double d1 = pStartVec.distanceToSqr(vec31);
                 if (d1 < d0 || d0 == 0.0D) {
                     if (entity1.getRootVehicle() == pShooter.getRootVehicle()) {
                         if (d0 == 0.0D) {
@@ -172,9 +172,9 @@ public class SharedClass {
         if (skinMap.containsKey(n))
             id = skinMap.get(n);
 
-        for (PlayerListEntry ple : mc.getNetworkHandler().getPlayerList())
+        for (PlayerInfo ple : mc.getConnection().getOnlinePlayers())
             if (n.contains(ple.getProfile().name())) {
-                id = ple.getSkinTextures().body().texturePath();
+                id = ple.getSkin().body().texturePath();
                 if (!skinMap.containsKey(n))
                     skinMap.put(n, id);
                 break;
@@ -193,8 +193,8 @@ public class SharedClass {
                 Minced.getInstance().getModuleHandler().get(UnHook.class).getKey() != key) return;
 
             if (!Minced.getInstance().getModuleHandler().get(UnHook.class).isEnabled()) {
-            if (key == GLFW.GLFW_KEY_RIGHT_SHIFT && MinecraftClient.getInstance() != null) {
-                MinecraftClient.getInstance().setScreen(Minced.getInstance().getInterfaceScreen());
+            if (key == GLFW.GLFW_KEY_RIGHT_SHIFT && Minecraft.getInstance() != null) {
+                Minecraft.getInstance().setScreen(Minced.getInstance().getInterfaceScreen());
             }
         }
         ModuleManager.onKeyPress(key);
@@ -203,30 +203,30 @@ public class SharedClass {
     }
 
     public static void onSyncWithServer(PacketEvent.@NotNull Send event) {
-        if (event.getPacket() instanceof ClientCommandC2SPacket c) {
-            if (c.getMode() == ClientCommandC2SPacket.Mode.START_SPRINTING || c.getMode() == ClientCommandC2SPacket.Mode.STOP_SPRINTING) {
+        if (event.getPacket() instanceof ServerboundPlayerCommandPacket c) {
+            if (c.getAction() == ServerboundPlayerCommandPacket.Action.START_SPRINTING || c.getAction() == ServerboundPlayerCommandPacket.Action.STOP_SPRINTING) {
                 if (lockSprint) {
                     event.setCancel(true);
                     return;
                 }
 
-                switch (c.getMode()) {
+                switch (c.getAction()) {
                     case START_SPRINTING -> serverSprint = true;
                     case STOP_SPRINTING -> serverSprint = false;
                 }
             }
         }
-        if (event.getPacket() instanceof UpdateSelectedSlotC2SPacket slot) {
-            if (serverSideSlot == slot.getSelectedSlot()) {
+        if (event.getPacket() instanceof ServerboundSetCarriedItemPacket slot) {
+            if (serverSideSlot == slot.getSlot()) {
                 event.setCancel(true);
                 //ChatHandler.display("Double slot packet!");
             }
-            serverSideSlot = slot.getSelectedSlot();
+            serverSideSlot = slot.getSlot();
         }
     }
 
     public static void onPacketReceive(PacketEvent.@NotNull Receive event) {
-        if (event.getPacket() instanceof UpdateSelectedSlotS2CPacket slot) {
+        if (event.getPacket() instanceof ClientboundSetHeldSlotPacket slot) {
             serverSideSlot = slot.slot();
         }
     }
@@ -260,7 +260,7 @@ public class SharedClass {
             ticksElytraFlying = 0;
             return;
         }
-        if (mc.player.isGliding() && mc.player.getEquippedStack(EquipmentSlot.CHEST).getItem() == Items.ELYTRA) {
+        if (mc.player.isFallFlying() && mc.player.getItemBySlot(EquipmentSlot.CHEST).getItem() == Items.ELYTRA) {
             ticksElytraFlying++;
         } else {
             ticksElytraFlying = 0;

@@ -17,13 +17,11 @@ import free.minced.modules.impl.display.hud.AbstractHUDElement;
 import free.minced.systems.draggable.Draggable;
 import free.minced.systems.theme.PrimaryTheme;
 import lombok.Getter;
-import net.minecraft.client.network.PlayerListEntry;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.scores.PlayerTeam;
 import org.joml.Matrix3x2fStack;
-import net.minecraft.scoreboard.Team;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.GameMode;
-
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -45,7 +43,7 @@ public class StaffHUD extends AbstractHUDElement {
             render(event.getStack());
         }
         if (e instanceof UpdatePlayerEvent) {
-            if (mc.player != null && mc.player.age % 10 == 0) {
+            if (mc.player != null && mc.player.tickCount % 10 == 0) {
                 staffList.clear();
                 staffList.addAll(getOnlinePlayerD());
                 staffList.addAll(getVanish());
@@ -65,8 +63,8 @@ public class StaffHUD extends AbstractHUDElement {
     }
 
     public static List<String> getOnlinePlayer() {
-        return mc.player.networkHandler.getPlayerList().stream()
-                .map(PlayerListEntry::getProfile)
+        return mc.player.connection.getOnlinePlayers().stream()
+                .map(PlayerInfo::getProfile)
                 .map(profile -> profile.name())
                 .filter(profileName -> validUserPattern.matcher(profileName).matches())
                 .collect(Collectors.toList());
@@ -74,20 +72,20 @@ public class StaffHUD extends AbstractHUDElement {
 
     public static List<String> getOnlinePlayerD() {
         List<String> S = new ArrayList<>();
-        for (PlayerListEntry player : mc.player.networkHandler.getPlayerList()) {
-            if (mc.isInSingleplayer() || player.getScoreboardTeam() == null) break;
-            String prefix = player.getScoreboardTeam().getPrefix().getString();
-            if (check(Formatting.strip(prefix).toLowerCase())
+        for (PlayerInfo player : mc.player.connection.getOnlinePlayers()) {
+            if (mc.isLocalServer() || player.getTeam() == null) break;
+            String prefix = player.getTeam().getPlayerPrefix().getString();
+            if (check(ChatFormatting.stripFormatting(prefix).toLowerCase())
                     || Minced.getInstance().getWorkForceHandler().getStaff().toString().toLowerCase().contains(player.getProfile().name().toLowerCase())
-                    || player.getScoreboardTeam().getPrefix().getString().contains("YT")
-                    || (player.getScoreboardTeam().getPrefix().getString().contains("Y") && player.getScoreboardTeam().getPrefix().getString().contains("T"))) {
-                String name = Arrays.asList(player.getScoreboardTeam().getPlayerList().stream().toArray()).toString().replace("[", "").replace("]", "");
+                    || player.getTeam().getPlayerPrefix().getString().contains("YT")
+                    || (player.getTeam().getPlayerPrefix().getString().contains("Y") && player.getTeam().getPlayerPrefix().getString().contains("T"))) {
+                String name = Arrays.asList(player.getTeam().getPlayers().stream().toArray()).toString().replace("[", "").replace("]", "");
 
-                if (player.getGameMode() == GameMode.SPECTATOR) {
-                    S.add(player.getScoreboardTeam().getPrefix().getString() + name + Formatting.GOLD + " GM3");
+                if (player.getGameMode() == GameType.SPECTATOR) {
+                    S.add(player.getTeam().getPlayerPrefix().getString() + name + ChatFormatting.GOLD + " GM3");
                     continue;
                 }
-                S.add(player.getScoreboardTeam().getPrefix().getString() + name + Formatting.GREEN + " ACTIVE");
+                S.add(player.getTeam().getPlayerPrefix().getString() + name + ChatFormatting.GREEN + " ACTIVE");
             }
         }
         return S;
@@ -95,25 +93,25 @@ public class StaffHUD extends AbstractHUDElement {
 
     public List<String> getVanish() {
         List<String> list = new ArrayList<>();
-        for (Team s : mc.world.getScoreboard().getTeams()) {
-            if (s.getPrefix().getString().isEmpty() || mc.isInSingleplayer()) continue;
-            String name = Arrays.asList(s.getPlayerList().stream().toArray()).toString().replace("[", "").replace("]", "");
+        for (PlayerTeam s : mc.level.getScoreboard().getPlayerTeams()) {
+            if (s.getPlayerPrefix().getString().isEmpty() || mc.isLocalServer()) continue;
+            String name = Arrays.asList(s.getPlayers().stream().toArray()).toString().replace("[", "").replace("]", "");
 
             if (getOnlinePlayer().contains(name) || name.isEmpty())
                 continue;
             if (Minced.getInstance().getWorkForceHandler().getStaff().toString().toLowerCase().contains(name.toLowerCase())
-                    && check(s.getPrefix().getString().toLowerCase())
-                    || check(s.getPrefix().getString().toLowerCase())
-                    || s.getPrefix().getString().contains("YT")
-                    || (s.getPrefix().getString().contains("Y") && s.getPrefix().getString().contains("T"))
+                    && check(s.getPlayerPrefix().getString().toLowerCase())
+                    || check(s.getPlayerPrefix().getString().toLowerCase())
+                    || s.getPlayerPrefix().getString().contains("YT")
+                    || (s.getPlayerPrefix().getString().contains("Y") && s.getPlayerPrefix().getString().contains("T"))
             )
-                list.add(s.getPrefix().getString() + name + Formatting.RED +" VANISH");
+                list.add(s.getPlayerPrefix().getString() + name + ChatFormatting.RED +" VANISH");
         }
         return list;
     }
 
     public static boolean check(String name) {
-        if (mc.getCurrentServerEntry() != null && mc.getCurrentServerEntry().address.contains("mcfunny")) {
+        if (mc.getCurrentServer() != null && mc.getCurrentServer().ip.contains("mcfunny")) {
             return name.contains("helper") || name.contains("moder") || name.contains("модер") || name.contains("хелпер");
         }
         return name.contains("helper") || name.contains("moder") || name.contains("admin") || name.contains("owner") || name.contains("curator") || name.contains("куратор") || name.contains("модер") || name.contains("админ") || name.contains("хелпер") || name.contains("поддержка") || name.contains("сотрудник") || name.contains("зам") || name.contains("стажёр");
@@ -121,7 +119,7 @@ public class StaffHUD extends AbstractHUDElement {
 
 
     public void render(Matrix3x2fStack poseStack) {
-        if (mc.world == null) return;
+        if (mc.level == null) return;
 
         // обновляем анимации
         getHeightAnimation().run(getHeaderHeight());

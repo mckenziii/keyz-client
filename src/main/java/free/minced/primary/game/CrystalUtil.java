@@ -3,37 +3,36 @@ package free.minced.primary.game;
 import free.minced.Minced;
 import free.minced.modules.impl.combat.AntiBot;
 import free.minced.primary.IHolder;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.BlockWithEntity;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.entity.DamageUtil;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.BlockView;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.RaycastContext;
-
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.CombatRules;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -55,28 +54,28 @@ public final class CrystalUtil implements IHolder {
      * Damage {@code entity} would take from an explosion of {@code power} at {@code pos}.
      * {@code ignore} is a block that won't be there when it goes off (an anchor blows itself up first); may be null.
      */
-    public static float explosionDamage(LivingEntity entity, Vec3d pos, float power, BlockPos ignore) {
-        if (entity instanceof PlayerEntity player && (player.isCreative() || player.isSpectator())) return 0;
+    public static float explosionDamage(LivingEntity entity, Vec3 pos, float power, BlockPos ignore) {
+        if (entity instanceof Player player && (player.isCreative() || player.isSpectator())) return 0;
         double size = power * 2.0;
-        double distance = Math.sqrt(entity.squaredDistanceTo(pos)) / size;
+        double distance = Math.sqrt(entity.distanceToSqr(pos)) / size;
         if (distance > 1.0) return 0;
         double impact = (1.0 - distance) * exposure(pos, entity, ignore);
         float damage = (float) ((impact * impact + impact) / 2.0 * 7.0 * size + 1.0);
 
-        if (entity instanceof PlayerEntity) {
-            Difficulty difficulty = mc.world.getDifficulty();
+        if (entity instanceof Player) {
+            Difficulty difficulty = mc.level.getDifficulty();
             if (difficulty == Difficulty.PEACEFUL) return 0;
             if (difficulty == Difficulty.EASY) damage = Math.min(damage / 2f + 1f, damage);
             if (difficulty == Difficulty.HARD) damage = damage * 3f / 2f;
         }
 
-        damage = DamageUtil.getDamageLeft(entity, damage, mc.world.getDamageSources().explosion(null, null),
-                entity.getArmor(), (float) entity.getAttributeValue(EntityAttributes.ARMOR_TOUGHNESS));
+        damage = CombatRules.getDamageAfterAbsorb(entity, damage, mc.level.damageSources().explosion(null, null),
+                entity.getArmorValue(), (float) entity.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
 
-        StatusEffectInstance resistance = entity.getStatusEffect(StatusEffects.RESISTANCE);
+        MobEffectInstance resistance = entity.getEffect(MobEffects.RESISTANCE);
         if (resistance != null) damage = Math.max(damage * (25 - (resistance.getAmplifier() + 1) * 5) / 25f, 0f);
 
-        damage = DamageUtil.getInflictedDamage(damage, protection(entity));
+        damage = CombatRules.getDamageAfterMagicAbsorb(damage, protection(entity));
         return Math.max(damage, 0f);
     }
 
@@ -89,9 +88,9 @@ public final class CrystalUtil implements IHolder {
     private static int protection(LivingEntity entity) {
         int points = 0;
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            ItemStack stack = entity.getEquippedStack(slot);
-            for (var entry : stack.getEnchantments().getEnchantmentEntries()) {
-                String id = entry.getKey().getKey().map(key -> key.getValue().toString()).orElse("");
+            ItemStack stack = entity.getItemBySlot(slot);
+            for (var entry : stack.getEnchantments().entrySet()) {
+                String id = entry.getKey().unwrapKey().map(key -> key.identifier().toString()).orElse("");
                 if (id.equals("minecraft:protection")) points += entry.getIntValue();
                 else if (id.equals("minecraft:blast_protection")) points += entry.getIntValue() * 2;
             }
@@ -100,8 +99,8 @@ public final class CrystalUtil implements IHolder {
     }
 
     /** Vanilla's explosion exposure (share of the hitbox the blast can see), optionally ignoring one block. */
-    public static float exposure(Vec3d source, Entity entity, BlockPos ignore) {
-        Box box = entity.getBoundingBox();
+    public static float exposure(Vec3 source, Entity entity, BlockPos ignore) {
+        AABB box = entity.getBoundingBox();
         double stepX = 1.0 / ((box.maxX - box.minX) * 2.0 + 1.0);
         double stepY = 1.0 / ((box.maxY - box.minY) * 2.0 + 1.0);
         double stepZ = 1.0 / ((box.maxZ - box.minZ) * 2.0 + 1.0);
@@ -112,8 +111,8 @@ public final class CrystalUtil implements IHolder {
         for (double x = 0; x <= 1; x += stepX) {
             for (double y = 0; y <= 1; y += stepY) {
                 for (double z = 0; z <= 1; z += stepZ) {
-                    Vec3d point = new Vec3d(MathHelper.lerp(x, box.minX, box.maxX) + offX, MathHelper.lerp(y, box.minY, box.maxY),
-                            MathHelper.lerp(z, box.minZ, box.maxZ) + offZ);
+                    Vec3 point = new Vec3(Mth.lerp(x, box.minX, box.maxX) + offX, Mth.lerp(y, box.minY, box.maxY),
+                            Mth.lerp(z, box.minZ, box.maxZ) + offZ);
                     if (!blocked(point, source, ignore)) seen++;
                     total++;
                 }
@@ -122,11 +121,11 @@ public final class CrystalUtil implements IHolder {
         return total == 0 ? 0 : (float) seen / total;
     }
 
-    private static boolean blocked(Vec3d from, Vec3d to, BlockPos ignore) {
-        return BlockView.raycast(from, to, (Object) null, (context, pos) -> {
+    private static boolean blocked(Vec3 from, Vec3 to, BlockPos ignore) {
+        return BlockGetter.traverseBlocks(from, to, (Object) null, (context, pos) -> {
             if (pos.equals(ignore)) return null;
-            VoxelShape shape = mc.world.getBlockState(pos).getCollisionShape(mc.world, pos);
-            return shape.raycast(from, to, pos) != null ? Boolean.TRUE : null;
+            VoxelShape shape = mc.level.getBlockState(pos).getCollisionShape(mc.level, pos);
+            return shape.clip(from, to, pos) != null ? Boolean.TRUE : null;
         }, context -> Boolean.FALSE);
     }
 
@@ -136,14 +135,14 @@ public final class CrystalUtil implements IHolder {
     public static LivingEntity findTarget(double range, boolean players, boolean mobs) {
         LivingEntity best = null;
         double bestDistance = range * range;
-        for (Entity entity : mc.world.getEntities()) {
-            if (!(entity instanceof LivingEntity living) || living == mc.player || !living.isAlive() || living instanceof ArmorStandEntity) continue;
-            if (living instanceof PlayerEntity player) {
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            if (!(entity instanceof LivingEntity living) || living == mc.player || !living.isAlive() || living instanceof ArmorStand) continue;
+            if (living instanceof Player player) {
                 if (!players || player.isCreative() || player.isSpectator()) continue;
                 if (Minced.getInstance().getPartnerHandler().isFriend(player)) continue;
                 if (Minced.getInstance().getModuleHandler().get(AntiBot.class).isEnabled() && AntiBot.isBot(player)) continue;
-            } else if (!(mobs && living instanceof MobEntity)) continue;
-            double distance = mc.player.squaredDistanceTo(living);
+            } else if (!(mobs && living instanceof Mob)) continue;
+            double distance = mc.player.distanceToSqr(living);
             if (distance < bestDistance) {
                 bestDistance = distance;
                 best = living;
@@ -156,13 +155,13 @@ public final class CrystalUtil implements IHolder {
 
     /** Can a crystal go on top of {@code base} (obsidian/bedrock, air above, nothing in the way)? */
     public static boolean canPlaceCrystal(BlockPos base, Set<Integer> ignoredCrystals) {
-        BlockState state = mc.world.getBlockState(base);
-        if (!state.isOf(Blocks.OBSIDIAN) && !state.isOf(Blocks.BEDROCK)) return false;
-        BlockPos up = base.up();
-        if (!mc.world.isAir(up)) return false;
-        Box space = new Box(up.getX(), up.getY(), up.getZ(), up.getX() + 1, up.getY() + 2, up.getZ() + 1);
-        for (Entity entity : mc.world.getOtherEntities(null, space)) {
-            if (entity instanceof EndCrystalEntity && ignoredCrystals.contains(entity.getId())) continue;
+        BlockState state = mc.level.getBlockState(base);
+        if (!state.is(Blocks.OBSIDIAN) && !state.is(Blocks.BEDROCK)) return false;
+        BlockPos up = base.above();
+        if (!mc.level.isEmptyBlock(up)) return false;
+        AABB space = new AABB(up.getX(), up.getY(), up.getZ(), up.getX() + 1, up.getY() + 2, up.getZ() + 1);
+        for (Entity entity : mc.level.getEntities(null, space)) {
+            if (entity instanceof EndCrystal && ignoredCrystals.contains(entity.getId())) continue;
             if (!entity.isAlive()) continue;
             return false;
         }
@@ -170,13 +169,13 @@ public final class CrystalUtil implements IHolder {
     }
 
     /** Where the crystal's explosion happens when placed on {@code base}. */
-    public static Vec3d crystalPos(BlockPos base) {
-        return new Vec3d(base.getX() + 0.5, base.getY() + 1.0, base.getZ() + 0.5);
+    public static Vec3 crystalPos(BlockPos base) {
+        return new Vec3(base.getX() + 0.5, base.getY() + 1.0, base.getZ() + 0.5);
     }
 
     /** Right-click on the top face of {@code base}. */
     public static BlockHitResult topFace(BlockPos base) {
-        return new BlockHitResult(new Vec3d(base.getX() + 0.5, base.getY() + 1.0, base.getZ() + 0.5), Direction.UP, base, false);
+        return new BlockHitResult(new Vec3(base.getX() + 0.5, base.getY() + 1.0, base.getZ() + 0.5), Direction.UP, base, false);
     }
 
     /**
@@ -184,19 +183,19 @@ public final class CrystalUtil implements IHolder {
      * Null if there's no such neighbour or something is in the way.
      */
     public static BlockHitResult placeClick(BlockPos pos, BlockState toPlace) {
-        if (!mc.world.getBlockState(pos).isReplaceable()) return null;
-        if (!mc.world.canPlace(toPlace, pos, ShapeContext.absent())) return null;
+        if (!mc.level.getBlockState(pos).canBeReplaced()) return null;
+        if (!mc.level.isUnobstructed(toPlace, pos, CollisionContext.empty())) return null;
         BlockHitResult best = null;
         double bestDistance = Double.MAX_VALUE;
-        Vec3d eye = mc.player.getEyePos();
+        Vec3 eye = mc.player.getEyePosition();
         for (Direction dir : Direction.values()) {
-            BlockPos neighbour = pos.offset(dir);
-            BlockState state = mc.world.getBlockState(neighbour);
-            if (state.isReplaceable() || !state.isSolidBlock(mc.world, neighbour)) continue;
-            if (state.getBlock() instanceof BlockWithEntity || state.isOf(Blocks.RESPAWN_ANCHOR)) continue; // clicking would open/use it
+            BlockPos neighbour = pos.relative(dir);
+            BlockState state = mc.level.getBlockState(neighbour);
+            if (state.canBeReplaced() || !state.isRedstoneConductor(mc.level, neighbour)) continue;
+            if (state.getBlock() instanceof BaseEntityBlock || state.is(Blocks.RESPAWN_ANCHOR)) continue; // clicking would open/use it
             Direction side = dir.getOpposite();
-            Vec3d hit = Vec3d.ofCenter(neighbour).add(side.getOffsetX() * 0.5, side.getOffsetY() * 0.5, side.getOffsetZ() * 0.5);
-            double distance = eye.squaredDistanceTo(hit);
+            Vec3 hit = Vec3.atCenterOf(neighbour).add(side.getStepX() * 0.5, side.getStepY() * 0.5, side.getStepZ() * 0.5);
+            double distance = eye.distanceToSqr(hit);
             if (distance < bestDistance) {
                 bestDistance = distance;
                 best = new BlockHitResult(hit, side, neighbour, false);
@@ -206,12 +205,12 @@ public final class CrystalUtil implements IHolder {
     }
 
     /** Is the point in reach: within {@code range}, or within {@code wallRange} if a block is in the way. */
-    public static boolean inReach(Vec3d point, BlockPos expected, double range, double wallRange) {
-        Vec3d eye = mc.player.getEyePos();
-        double distance = eye.squaredDistanceTo(point);
+    public static boolean inReach(Vec3 point, BlockPos expected, double range, double wallRange) {
+        Vec3 eye = mc.player.getEyePosition();
+        double distance = eye.distanceToSqr(point);
         if (distance > range * range) return false;
         if (distance <= wallRange * wallRange) return true;
-        BlockHitResult hit = mc.world.raycast(new RaycastContext(eye, point, RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, mc.player));
+        BlockHitResult hit = mc.level.clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mc.player));
         return hit.getType() == HitResult.Type.MISS || (expected != null && hit.getBlockPos().equals(expected));
     }
 
@@ -220,7 +219,7 @@ public final class CrystalUtil implements IHolder {
     /** First hotbar slot (0-8) whose item matches, or -1. */
     public static int hotbarSlot(Predicate<ItemStack> matches) {
         for (int i = 0; i < 9; i++) {
-            if (matches.test(mc.player.getInventory().getStack(i))) return i;
+            if (matches.test(mc.player.getInventory().getItem(i))) return i;
         }
         return -1;
     }
@@ -232,13 +231,13 @@ public final class CrystalUtil implements IHolder {
     }
 
     /** Right-clicks a block face: through the use key (aimed at it) or directly. */
-    public static void use(BlockHitResult hit, Hand hand, boolean keys) {
+    public static void use(BlockHitResult hit, InteractionHand hand, boolean keys) {
         if (keys) {
             KeyPresser.pressUseOn(hit);
             return;
         }
-        ActionResult result = mc.interactionManager.interactBlock(mc.player, hand, hit);
-        if (result.isAccepted()) mc.player.swingHand(hand);
+        InteractionResult result = mc.gameMode.useItemOn(mc.player, hand, hit);
+        if (result.consumesAction()) mc.player.swing(hand);
     }
 
     /** Hits an entity: through the attack key (aimed at it) or directly. */
@@ -247,7 +246,7 @@ public final class CrystalUtil implements IHolder {
             KeyPresser.pressAttackOn(new EntityHitResult(entity));
             return;
         }
-        mc.interactionManager.attackEntity(mc.player, entity);
-        mc.player.swingHand(Hand.MAIN_HAND);
+        mc.gameMode.attack(mc.player, entity);
+        mc.player.swing(InteractionHand.MAIN_HAND);
     }
 }

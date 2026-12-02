@@ -1,8 +1,8 @@
 package free.minced.framework.interfaces.impl.settings;
 
 
-import net.minecraft.client.gui.DrawContext;
 import lombok.Getter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.framework.interfaces.api.SettingComponent;
 import free.minced.framework.interfaces.api.TextField;
 import free.minced.framework.interfaces.impl.module.ModuleComponent;
@@ -40,7 +40,7 @@ public class StringSettingComponent extends SettingComponent {
     }
 
     @Override
-    public void render(DrawContext pDrawContext, float x, float y, int mouseX, int mouseY) {
+    public void render(GuiGraphics pDrawContext, float x, float y, int mouseX, int mouseY) {
 
         this.textField.setX(x + getModuleComponent().getWidth() / 2f - width / 2f - 8.5f /*потому что рендер начинается с x + 5*/);
         this.textField.setY(y);

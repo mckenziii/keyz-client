@@ -3,6 +3,19 @@ package free.minced.modules.impl.crystal;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import free.minced.crystal.event.ItemUseListener;
 import free.minced.crystal.event.TickListener;
 import free.minced.mixin.accesors.IMinecraftClient;
@@ -18,19 +31,6 @@ import free.minced.crystal.util.KeyUtils;
 import free.minced.crystal.util.MathUtils;
 import free.minced.crystal.util.MouseSimulation;
 import free.minced.crystal.util.WorldUtils;
-import net.minecraft.util.Hand;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.mob.SlimeEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult.Type;
 
 @ModuleDescriptor(name = "AutoCrystal", category = ModuleCategory.CRYSTAL)
 public final class AutoCrystal extends CrystalModule implements TickListener, ItemUseListener {
@@ -87,7 +87,7 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
 
    @Override
    public void onTick() {
-      if (this.mc.currentScreen == null) {
+      if (this.mc.screen == null) {
          boolean dontPlace = this.placeClock != 0;
          boolean dontBreak = this.breakClock != 0;
          if (!this.stopOnKill.getValue() || !WorldUtils.isDeadBodyNearby()) {
@@ -108,9 +108,9 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
                      this.crystalling = false;
                   } else {
                      this.crystalling = true;
-                     if (this.mc.player.getMainHandStack().getItem() == Items.END_CRYSTAL) {
-                        if (this.mc.crosshairTarget instanceof BlockHitResult hit) {
-                           if (this.mc.crosshairTarget.getType() == Type.BLOCK) {
+                     if (this.mc.player.getMainHandItem().getItem() == Items.END_CRYSTAL) {
+                        if (this.mc.hitResult instanceof BlockHitResult hit) {
+                           if (this.mc.hitResult.getType() == Type.BLOCK) {
                               if (!dontPlace
                                  && randomInt <= this.placeChance.getValueInt()
                                  && (
@@ -126,8 +126,8 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
                                  if (this.fakePunch.getValue()
                                     && randomInt <= this.particleChance.getValue()
                                     && CrystalUtils.canPlaceCrystalClientAssumeObsidian(hit.getBlockPos())
-                                    && hit.getSide() == Direction.UP) {
-                                    this.mc.player.swingHand(Hand.MAIN_HAND);
+                                    && hit.getDirection() == Direction.UP) {
+                                    this.mc.player.swing(InteractionHand.MAIN_HAND);
                                  }
 
                                  this.placeClock = this.placeDelay.getValueInt();
@@ -149,9 +149,9 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
                                        }
                                     }
 
-                                    this.mc.interactionManager.attackBlock(hit.getBlockPos(), hit.getSide());
-                                    this.mc.player.swingHand(Hand.MAIN_HAND);
-                                    this.mc.interactionManager.updateBlockBreakingProgress(hit.getBlockPos(), hit.getSide());
+                                    this.mc.gameMode.startDestroyBlock(hit.getBlockPos(), hit.getDirection());
+                                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                    this.mc.gameMode.continueDestroyBlock(hit.getBlockPos(), hit.getDirection());
                                     this.breakClock = this.breakDelay.getValueInt();
                                  }
 
@@ -161,9 +161,9 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
                               }
                            }
 
-                           if (this.mc.crosshairTarget.getType() == Type.MISS && this.fakePunch.getValue()) {
+                           if (this.mc.hitResult.getType() == Type.MISS && this.fakePunch.getValue()) {
                               if (!dontBreak && randomInt <= this.breakChance.getValueInt()) {
-                                  if (this.mc.interactionManager.hasLimitedAttackSpeed()) {
+                                  if (this.mc.gameMode.hasMissTime()) {
                                      ((IMinecraftClient) this.mc).setAttackCooldown(10);
                                   }
 
@@ -171,7 +171,7 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
                                     MouseSimulation.mouseClick(0);
                                  }
 
-                                 this.mc.player.swingHand(Hand.MAIN_HAND);
+                                 this.mc.player.swing(InteractionHand.MAIN_HAND);
                                  this.breakClock = this.breakDelay.getValueInt();
                               }
 
@@ -182,14 +182,14 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
                         }
 
                         randomInt = MathUtils.randomInt(1, 100);
-                        if (this.mc.crosshairTarget instanceof EntityHitResult hit && !dontBreak && randomInt <= this.breakChance.getValueInt()) {
+                        if (this.mc.hitResult instanceof EntityHitResult hit && !dontBreak && randomInt <= this.breakChance.getValueInt()) {
                            Entity entity = hit.getEntity();
-                           if (!this.fakePunch.getValue() && !(entity instanceof EndCrystalEntity) && !(entity instanceof SlimeEntity)) {
+                           if (!this.fakePunch.getValue() && !(entity instanceof EndCrystal) && !(entity instanceof Slime)) {
                               return;
                            }
 
                            int previousSlot = this.mc.player.getInventory().getSelectedSlot();
-                           if ((entity instanceof EndCrystalEntity || entity instanceof SlimeEntity) && this.antiWeakness.getValue() && this.cantBreakCrystal()) {
+                           if ((entity instanceof EndCrystal || entity instanceof Slime) && this.antiWeakness.getValue() && this.cantBreakCrystal()) {
                               InventoryUtils.selectSword();
                            }
 
@@ -213,9 +213,9 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
 
    @Override
    public void onItemUse(ItemUseListener.ItemUseEvent event) {
-      if (this.mc.player.getMainHandStack().getItem() == Items.END_CRYSTAL
-         && this.mc.crosshairTarget instanceof BlockHitResult h
-         && this.mc.crosshairTarget.getType() == Type.BLOCK
+      if (this.mc.player.getMainHandItem().getItem() == Items.END_CRYSTAL
+         && this.mc.hitResult instanceof BlockHitResult h
+         && this.mc.hitResult.getType() == Type.BLOCK
          && (BlockUtils.isBlock(h.getBlockPos(), Blocks.OBSIDIAN) || BlockUtils.isBlock(h.getBlockPos(), Blocks.BEDROCK))) {
          event.cancel();
       }
@@ -223,21 +223,21 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
 
    private boolean cantBreakCrystal() {
       assert this.mc.player != null;
-      StatusEffectInstance weakness = this.mc.player.getStatusEffect(StatusEffects.WEAKNESS);
-      StatusEffectInstance strength = this.mc.player.getStatusEffect(StatusEffects.STRENGTH);
-      return weakness != null && (strength == null || strength.getAmplifier() <= weakness.getAmplifier()) && !WorldUtils.isTool(this.mc.player.getMainHandStack());
+      MobEffectInstance weakness = this.mc.player.getEffect(MobEffects.WEAKNESS);
+      MobEffectInstance strength = this.mc.player.getEffect(MobEffects.STRENGTH);
+      return weakness != null && (strength == null || strength.getAmplifier() <= weakness.getAmplifier()) && !WorldUtils.isTool(this.mc.player.getMainHandItem());
    }
 
    private boolean damageTickCheck() {
       return this.mc
-            .world
-            .getPlayers()
+            .level
+            .players()
             .parallelStream()
             .filter(e -> e != this.mc.player)
-            .filter(e -> e.squaredDistanceTo(this.mc.player) < 36.0)
+            .filter(e -> e.distanceToSqr(this.mc.player) < 36.0)
             .filter(e -> e.getLastAttacker() == null)
-            .filter(e -> !e.isOnGround())
+            .filter(e -> !e.onGround())
             .anyMatch(e -> e.hurtTime >= 2)
-         && !(this.mc.player.getAttacking() instanceof PlayerEntity);
+         && !(this.mc.player.getLastHurtMob() instanceof Player);
    }
 }

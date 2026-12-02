@@ -1,8 +1,6 @@
 package free.minced.modules.impl.movement;
 
 
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.screen.slot.SlotActionType;
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.mobility.EventMove;
@@ -19,8 +17,10 @@ import free.minced.primary.game.PlayerHandler;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
 import free.minced.systems.setting.impl.NumberSetting;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.world.inventory.ClickType;
 
-import static net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode.START_FALL_FLYING;
+import static net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING;
 
 @ModuleDescriptor(name = "Flight", category = ModuleCategory.MOVEMENT)
 
@@ -44,29 +44,29 @@ public class Flight extends Module {
 
                 if (mc.player.horizontalCollision ||
                         mc.player.verticalCollision ||
-                        (mc.player.input.getMovementInput().y == 0.0f && mc.player.input.getMovementInput().x == 0.0f)) {
+                        (mc.player.input.getMoveVector().y == 0.0f && mc.player.input.getMoveVector().x == 0.0f)) {
                     acceleration = 0;
                 }
 
 
                 int elytra = InventoryHandler.getElytra();
                 if (elytra == -1) return;
-                if (mc.player.isOnGround()) {
+                if (mc.player.onGround()) {
                     disabled = false;
-                    mc.player.jump();
+                    mc.player.jumpFromGround();
                 } else {
-                    disabled = !mc.player.isOnGround() && mc.player.fallDistance > 0.1f && !isDisabled;
+                    disabled = !mc.player.onGround() && mc.player.fallDistance > 0.1f && !isDisabled;
                 }
 
 
                 if (disabled) {
-                    if (mc.player.age % 2 == 0 && !isDisabled) {
+                    if (mc.player.tickCount % 2 == 0 && !isDisabled) {
                         matrixDisabler(elytra);
                         isDisabled = true;
                     }
                 }
                 if (isDisabled) {
-                    if (mc.player.age % 8 == 0) {
+                    if (mc.player.tickCount % 8 == 0) {
                         matrixDisabler(elytra);
                     }
                 }
@@ -74,14 +74,14 @@ public class Flight extends Module {
                 if (mc.player == null) return;
                 if (MobilityHandler.isMoving()) {
                     final double[] dir = MobilityHandler.forward(XZspeed.getValue().doubleValue());
-                    mc.player.setVelocity(dir[0], -0.1, dir[1]);
-                } else mc.player.setVelocity(0, -0.1, 0);
+                    mc.player.setDeltaMovement(dir[0], -0.1, dir[1]);
+                } else mc.player.setDeltaMovement(0, -0.1, 0);
 
-                if (mc.options.jumpKey.isPressed()) mc.player.setVelocity(mc.player.getVelocity().add(0, Yspeed.getValue().doubleValue(), 0));
-                if (mc.options.sneakKey.isPressed()) mc.player.setVelocity(mc.player.getVelocity().add(0, -Yspeed.getValue().doubleValue(), 0));
+                if (mc.options.keyJump.isDown()) mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(0, Yspeed.getValue().doubleValue(), 0));
+                if (mc.options.keyShift.isDown()) mc.player.setDeltaMovement(mc.player.getDeltaMovement().add(0, -Yspeed.getValue().doubleValue(), 0));
 
-                if (antiKick.isEnabled() && mc.player.age % 40 == 0 && mc.player.getVelocity().y > -0.04) {
-                    mc.player.setVelocity(mc.player.getVelocity().x, -0.04, mc.player.getVelocity().z);
+                if (antiKick.isEnabled() && mc.player.tickCount % 40 == 0 && mc.player.getDeltaMovement().y > -0.04) {
+                    mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, -0.04, mc.player.getDeltaMovement().z);
                 }
 
             }
@@ -90,18 +90,18 @@ public class Flight extends Module {
             if (mode.is("MatrixElytra")) {
                 int elytra = InventoryHandler.getElytra();
                 if (elytra == -1) return;
-                if (!mc.player.isOnGround() && mc.player.fallDistance > 0.25f && isDisabled) {
+                if (!mc.player.onGround() && mc.player.fallDistance > 0.25f && isDisabled) {
                     float f3 = Yspeed.getValue().floatValue();
                     if (stayOffGround.isEnabled() && !PlayerHandler.checkGround(0.25f) && lastStartFalling > 1) {
-                        IHolder.mc.player.setVelocity(IHolder.mc.player.getVelocity().x, IHolder.mc.player.getVelocity().y + 0.42f, IHolder.mc.player.getVelocity().z);
+                        IHolder.mc.player.setDeltaMovement(IHolder.mc.player.getDeltaMovement().x, IHolder.mc.player.getDeltaMovement().y + 0.42f, IHolder.mc.player.getDeltaMovement().z);
                     } else {
-                        if (!mc.player.isSneaking() && mc.options.jumpKey.isPressed()) {
-                            IHolder.mc.player.setVelocity(IHolder.mc.player.getVelocity().x, f3, IHolder.mc.player.getVelocity().z);
-                        } else if (mc.options.sneakKey.isPressed()) {
-                            IHolder.mc.player.setVelocity(IHolder.mc.player.getVelocity().x, (-f3 - 0.017f), IHolder.mc.player.getVelocity().z);
+                        if (!mc.player.isShiftKeyDown() && mc.options.keyJump.isDown()) {
+                            IHolder.mc.player.setDeltaMovement(IHolder.mc.player.getDeltaMovement().x, f3, IHolder.mc.player.getDeltaMovement().z);
+                        } else if (mc.options.keyShift.isDown()) {
+                            IHolder.mc.player.setDeltaMovement(IHolder.mc.player.getDeltaMovement().x, (-f3 - 0.017f), IHolder.mc.player.getDeltaMovement().z);
                         } else {
-                            IHolder.mc.player.setVelocity(IHolder.mc.player.getVelocity().x, mc.player.age % 2 == 0 ? -0.08f : 0.08f, IHolder.mc.player.getVelocity().z);
-                            eventMove.setY(mc.player.age % 2 == 0 ? -0.08f : 0.08f);
+                            IHolder.mc.player.setDeltaMovement(IHolder.mc.player.getDeltaMovement().x, mc.player.tickCount % 2 == 0 ? -0.08f : 0.08f, IHolder.mc.player.getDeltaMovement().z);
+                            eventMove.setY(mc.player.tickCount % 2 == 0 ? -0.08f : 0.08f);
 
                         }
                     }
@@ -109,7 +109,7 @@ public class Flight extends Module {
                     f2 *= Math.min((acceleration += 9) / 100.0f, 1.0f);
 
                     double[] xz = MobilityHandler.forward(f2);
-                    IHolder.mc.player.setVelocity(xz[0], IHolder.mc.player.getVelocity().y, xz[1]);
+                    IHolder.mc.player.setDeltaMovement(xz[0], IHolder.mc.player.getDeltaMovement().y, xz[1]);
 
                     if (!MobilityHandler.isMoving()) acceleration = 0;
 
@@ -131,20 +131,20 @@ public class Flight extends Module {
     public static void matrixDisabler(int elytra) {
         elytra = elytra >= 0 && elytra < 9 ? elytra + 36 : elytra;
         if (elytra != -2) {
-            mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, elytra, 1, SlotActionType.PICKUP, mc.player);
-            mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, 6, 1, SlotActionType.PICKUP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, elytra, 1, ClickType.PICKUP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, 6, 1, ClickType.PICKUP, mc.player);
         }
-        free.minced.primary.IHolder.sendPacket(new ClientCommandC2SPacket(mc.player, START_FALL_FLYING));
+        free.minced.primary.IHolder.sendPacket(new ServerboundPlayerCommandPacket(mc.player, START_FALL_FLYING));
         if (elytra != -2) {
-            mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, 6, 1, SlotActionType.PICKUP, mc.player);
-            mc.interactionManager.clickSlot(mc.player.currentScreenHandler.syncId, elytra, 1, SlotActionType.PICKUP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, 6, 1, ClickType.PICKUP, mc.player);
+            mc.gameMode.handleInventoryMouseClick(mc.player.containerMenu.containerId, elytra, 1, ClickType.PICKUP, mc.player);
         }
         lastStartFalling++;
     }
 
     /** dont touch **/
     public double getFakeY() {
-        return DrawHandler.interpolate(mc.player.lastRenderY, mc.player.getY(), mc.getRenderTickCounter().getTickProgress(false));
+        return DrawHandler.interpolate(mc.player.yOld, mc.player.getY(), mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
     }
 
     public boolean getElytra() {

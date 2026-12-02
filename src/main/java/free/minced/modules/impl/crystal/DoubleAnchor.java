@@ -3,15 +3,15 @@ package free.minced.modules.impl.crystal;
 
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
 import free.minced.crystal.event.TickListener;
 import free.minced.crystal.Category;
 import free.minced.crystal.CrystalModule;
 import free.minced.crystal.util.BlockUtils;
-import net.minecraft.util.Hand;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.util.hit.BlockHitResult;
 import org.lwjgl.glfw.GLFW;
 
 @ModuleDescriptor(name = "DoubleAnchor", category = ModuleCategory.CRYSTAL)
@@ -39,13 +39,13 @@ public final class DoubleAnchor extends CrystalModule implements TickListener {
 
    @Override
    public void onTick() {
-      if (this.mc.currentScreen == null) {
+      if (this.mc.screen == null) {
          assert this.mc.player != null;
-         if (this.mc.player.getMainHandStack().isOf(Items.RESPAWN_ANCHOR)) {
-            assert this.mc.world != null;
-            if (this.mc.crosshairTarget instanceof BlockHitResult h
+         if (this.mc.player.getMainHandItem().is(Items.RESPAWN_ANCHOR)) {
+            assert this.mc.level != null;
+            if (this.mc.hitResult instanceof BlockHitResult h
                && BlockUtils.isAnchorCharged(h.getBlockPos())
-               && GLFW.glfwGetMouseButton(this.mc.getWindow().getHandle(), 1) == 1) {
+               && GLFW.glfwGetMouseButton(this.mc.getWindow().handle(), 1) == 1) {
                if (h.getBlockPos().equals(this.pos)) {
                   if (this.count >= 1) {
                      return;
@@ -55,7 +55,7 @@ public final class DoubleAnchor extends CrystalModule implements TickListener {
                   this.count = 0;
                }
 
-               this.mc.getNetworkHandler().getConnection().send(new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, h, 0));
+               this.mc.getConnection().getConnection().send(new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, h, 0));
                this.count++;
             }
          }

@@ -1,13 +1,13 @@
 package free.minced.framework.render;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 
 public final class WorldCompat {
     private WorldCompat() {
     }
 
-    public static World getWorld(Entity entity) {
-        return entity == null ? null : entity.getEntityWorld();
+    public static Level getWorld(Entity entity) {
+        return entity == null ? null : entity.level();
     }
 }

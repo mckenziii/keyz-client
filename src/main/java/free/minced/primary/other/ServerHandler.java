@@ -7,32 +7,32 @@ import free.minced.primary.IHolder;
 public class ServerHandler implements IHolder {
 
     public static boolean isOnServer() {
-        if (mc.player == null || mc.world == null) return false;
-        if (mc.isInSingleplayer()) return false;
-        return mc.getCurrentServerEntry() != null;
+        if (mc.player == null || mc.level == null) return false;
+        if (mc.isLocalServer()) return false;
+        return mc.getCurrentServer() != null;
     }
 
     public static String getServerIP() {
-        if (mc.player == null || mc.world == null) return "mainmenu";
+        if (mc.player == null || mc.level == null) return "mainmenu";
         String server;
-        if (mc.isInSingleplayer()) {
+        if (mc.isLocalServer()) {
             server = "local";
         } else {
-            if (mc.getCurrentServerEntry() == null) {
+            if (mc.getCurrentServer() == null) {
                 server = "local";
             } else {
-                server = mc.getCurrentServerEntry().address.toLowerCase();
+                server = mc.getCurrentServer().ip.toLowerCase();
             }
         }
         return server;
     }
 
     public static boolean serverCheck(String ip) {
-        if (mc.getCurrentServerEntry() == null)
+        if (mc.getCurrentServer() == null)
             return false;
 
         ip = ip.toLowerCase();
-        String server = mc.isInSingleplayer() ? "" : mc.getCurrentServerEntry().address.toLowerCase();
+        String server = mc.isLocalServer() ? "" : mc.getCurrentServer().ip.toLowerCase();
         return server.endsWith("." + ip) || server.equals(ip);
     }
 

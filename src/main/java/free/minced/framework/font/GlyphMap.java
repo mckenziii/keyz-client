@@ -1,11 +1,8 @@
 package free.minced.framework.font;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.chars.Char2ObjectArrayMap;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
 import free.minced.mixin.accesors.INativeImage;
 import org.lwjgl.system.MemoryUtil;
 
@@ -20,6 +17,9 @@ import java.awt.image.WritableRaster;
 import java.nio.IntBuffer;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 
 class GlyphMap {
     final char fromIncl, toExcl;
@@ -47,7 +47,7 @@ class GlyphMap {
     }
 
     public void destroy() {
-        MinecraftClient.getInstance().getTextureManager().destroyTexture(this.bindToTexture);
+        Minecraft.getInstance().getTextureManager().release(this.bindToTexture);
         this.glyphs.clear();
         this.width = -1;
         this.height = -1;
@@ -161,11 +161,11 @@ class GlyphMap {
                     backingBuffer.put(abgr);
                 }
             }
-            NativeImageBackedTexture tex = new NativeImageBackedTexture(() -> "glyphmap", image);
+            DynamicTexture tex = new DynamicTexture(() -> "glyphmap", image);
             if (free.minced.framework.render.RenderSystemCompat.isOnRenderThread()) {
-                MinecraftClient.getInstance().getTextureManager().registerTexture(i, tex);
+                Minecraft.getInstance().getTextureManager().register(i, tex);
             } else {
-                free.minced.framework.render.RenderSystemCompat.recordRenderCall(() -> MinecraftClient.getInstance().getTextureManager().registerTexture(i, tex));
+                free.minced.framework.render.RenderSystemCompat.recordRenderCall(() -> Minecraft.getInstance().getTextureManager().register(i, tex));
             }
         } catch (Throwable e) {
             e.printStackTrace();

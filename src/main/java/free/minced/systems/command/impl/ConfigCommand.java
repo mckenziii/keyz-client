@@ -1,7 +1,6 @@
 package free.minced.systems.command.impl;
 
 
-import net.minecraft.util.Formatting;
 import free.minced.Minced;
 import free.minced.primary.chat.ChatHandler;
 import free.minced.systems.command.Command;
@@ -10,6 +9,7 @@ import free.minced.systems.config.Configuration;
 
 import java.util.HashSet;
 import java.util.Set;
+import net.minecraft.ChatFormatting;
 
 /**
  * @author jbk
@@ -61,7 +61,7 @@ public final class ConfigCommand extends Command {
         ChatHandler.display("Configs: ");
         Set<String> uniqueConfigNames = new HashSet<>();
         Minced.getInstance().getConfigHandler().getContents().forEach(configuration -> uniqueConfigNames.add(configuration.getName()));
-        uniqueConfigNames.forEach(configName -> ChatHandler.display(Formatting.GRAY + String.valueOf(Formatting.BOLD) + "> " + Formatting.WHITE + configName));
+        uniqueConfigNames.forEach(configName -> ChatHandler.display(ChatFormatting.GRAY + String.valueOf(ChatFormatting.BOLD) + "> " + ChatFormatting.WHITE + configName));
     }
 
     private void saveConfig(String name) {
@@ -102,11 +102,11 @@ public final class ConfigCommand extends Command {
 
     private void sendErrorMessage() {
         error();
-        ChatHandler.display(Formatting.GRAY + ".config add/create " + Formatting.WHITE + "<name>");
-        ChatHandler.display(Formatting.GRAY + ".config save " + Formatting.WHITE + "<name>");
-        ChatHandler.display(Formatting.GRAY + ".config load " + Formatting.WHITE + "<name>");
-        ChatHandler.display(Formatting.GRAY + ".config remove/del/delete " + Formatting.WHITE + "<name>");
-        ChatHandler.display(Formatting.GRAY + ".config list");
-        ChatHandler.display(Formatting.GRAY + ".config clear");
+        ChatHandler.display(ChatFormatting.GRAY + ".config add/create " + ChatFormatting.WHITE + "<name>");
+        ChatHandler.display(ChatFormatting.GRAY + ".config save " + ChatFormatting.WHITE + "<name>");
+        ChatHandler.display(ChatFormatting.GRAY + ".config load " + ChatFormatting.WHITE + "<name>");
+        ChatHandler.display(ChatFormatting.GRAY + ".config remove/del/delete " + ChatFormatting.WHITE + "<name>");
+        ChatHandler.display(ChatFormatting.GRAY + ".config list");
+        ChatHandler.display(ChatFormatting.GRAY + ".config clear");
     }
 }

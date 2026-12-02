@@ -1,8 +1,8 @@
 package free.minced.framework.interfaces.impl.settings;
 
 
-import net.minecraft.client.gui.DrawContext;
 import lombok.Getter;
+import net.minecraft.client.gui.GuiGraphics;
 import free.minced.Minced;
 import free.minced.framework.interfaces.api.SettingComponent;
 import free.minced.framework.interfaces.impl.module.ModuleComponent;
@@ -56,7 +56,7 @@ public class BooleanSettingComponent extends SettingComponent {
     }
 
     @Override
-    public void render(DrawContext pDrawContext, float x, float y, int mouseX, int mouseY) {
+    public void render(GuiGraphics pDrawContext, float x, float y, int mouseX, int mouseY) {
         if (getClickGUI().getAlpha().getValue() < 0.005) return;
         // обновляем анимации
         color.run(getBooleanSetting().isEnabled() ? ClientColors.getFirstColor() : ClientColors.getFontColor());
@@ -69,17 +69,17 @@ public class BooleanSettingComponent extends SettingComponent {
         float rightMargin = 10; // на самом деле там отступ в 5 пикселей, но рендер настроек начинается с x + 5, поэтому приходится делать так
 
         // бекграунд
-        DrawHandler.drawRound(pDrawContext.getMatrices(), x + getModuleComponent().getWidth() - rightMargin - width, y, width, height, 2.5f, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(pDrawContext.pose(), x + getModuleComponent().getWidth() - rightMargin - width, y, width, height, 2.5f, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
 
         // circle glow
 
         // кружочек ебанный хз как он называется
-        DrawHandler.drawRoundGradient(pDrawContext.getMatrices(), x + getModuleComponent().getWidth() - rightMargin - width + xAnimation.getValue(),
+        DrawHandler.drawRoundGradient(pDrawContext.pose(), x + getModuleComponent().getWidth() - rightMargin - width + xAnimation.getValue(),
                 y + getMiddleOfBox(circleScale, height), circleScale, circleScale,2.5f, color.getColor().withAlpha(enableAlphaAnimation.getValue() * getClickGUI().getAlpha().getValue()), color.getColor().withAlpha(enableAlphaAnimation.getValue() * getClickGUI().getAlpha().getValue()));
 
         // имя сеттинга
         if ((enableAlphaAnimation.getValue() / 255) * getClickGUI().getAlpha().getValue() > 0.05F) {
-            Fonts.SEMI_13.drawString(pDrawContext.getMatrices(), getBooleanSetting().getName(), x, y + 3.5f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(pDrawContext.pose(), getBooleanSetting().getName(), x, y + 3.5f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
         }
         super.render(pDrawContext, x, y, mouseX, mouseY);
     }

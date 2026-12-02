@@ -7,8 +7,6 @@ import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import free.minced.systems.setting.impl.ModeSetting;
 import free.minced.systems.setting.impl.StringSetting;
-import net.minecraft.block.Block;
-import net.minecraft.util.hit.BlockHitResult;
 
 @ModuleDescriptor(name = "ClientSpoof", category = ModuleCategory.MISC)
 public class ClientSpoof extends Module {
