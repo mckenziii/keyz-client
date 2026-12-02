@@ -57,7 +57,10 @@ public class PluginsInspector extends Module {
             }
         } else if (event instanceof PacketEvent packetEvent) {
             if (packetEvent.getPacket() instanceof ClientboundCommandSuggestionsPacket commandSuggestionsS2CPacket) {
+                //? if >=1.20.5 {
                 Set<String> plugins = commandSuggestionsS2CPacket.toSuggestions().getList().stream()
+                //?} else
+                /*Set<String> plugins = commandSuggestionsS2CPacket.getSuggestions().getList().stream()*/
                         .map(cmd -> {
                             String[] command = cmd.getText().split(":");
                             if (command.length > 1) {

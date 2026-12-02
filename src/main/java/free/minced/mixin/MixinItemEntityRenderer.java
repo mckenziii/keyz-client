@@ -119,7 +119,6 @@ public abstract class MixinItemEntityRenderer {
         BakedModel model = this.itemRenderer.getModel(stack, entity.level(), null, entity.getId());
         boolean blocky = model.isGui3d();
         var ground = model.getTransforms().getTransform(ItemDisplayContext.GROUND);
-        this.random.setSeed(ItemEntityRenderer.getSeedForItemStack(stack));
         matrices.pushPose();
         if (physic) {
             matrices.translate(0.0F, (blocky ? 0.5F : 0.0625F) * ground.scale.z() / 2.0F, 0.0F);
@@ -130,8 +129,35 @@ public abstract class MixinItemEntityRenderer {
             matrices.translate(0.0F, bob + 0.25F * ground.scale.y(), 0.0F);
             matrices.mulPose(Axis.YP.rotation(entity.getSpin(partialTick)));
         }
-        ItemEntityRenderer.renderMultipleFromCount(this.itemRenderer, matrices, buffers, light, stack, model, blocky, this.random);
+        drawCopies(matrices, buffers, light, stack, model, blocky);
         matrices.popPose();
+    }
+    *///?}
+
+    // the stack as 1-5 models, like vanilla (its helper for this exists from 1.20.5)
+    //? if >=1.20.5 <1.21.2 {
+    /*private void drawCopies(PoseStack matrices, MultiBufferSource buffers, int light, ItemStack stack, BakedModel model, boolean blocky) {
+        this.random.setSeed(ItemEntityRenderer.getSeedForItemStack(stack));
+        ItemEntityRenderer.renderMultipleFromCount(this.itemRenderer, matrices, buffers, light, stack, model, blocky, this.random);
+    }
+    *///?}
+    //? if <1.20.5 {
+    /*private void drawCopies(PoseStack matrices, MultiBufferSource buffers, int light, ItemStack stack, BakedModel model, boolean blocky) {
+        int count = stack.getCount();
+        int copies = count > 48 ? 5 : count > 32 ? 4 : count > 16 ? 3 : count > 1 ? 2 : 1;
+        this.random.setSeed(stack.isEmpty() ? 187 : net.minecraft.world.item.Item.getId(stack.getItem()) + stack.getDamageValue());
+        for (int i = 0; i < copies; i++) {
+            matrices.pushPose();
+            if (i > 0) {
+                float spread = blocky ? 0.15F : 0.075F;
+                matrices.translate((this.random.nextFloat() * 2.0F - 1.0F) * spread, (this.random.nextFloat() * 2.0F - 1.0F) * spread,
+                        blocky ? (this.random.nextFloat() * 2.0F - 1.0F) * spread : 0.0F);
+            }
+            this.itemRenderer.render(stack, ItemDisplayContext.GROUND, false, matrices, buffers, light,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, model);
+            matrices.popPose();
+            if (!blocky) matrices.translate(0.0F, 0.0F, 0.09375F);
+        }
     }
     *///?}
 }

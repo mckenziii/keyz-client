@@ -126,4 +126,12 @@ public class MixinClientPlayerInteractionManager {
         }
     }
 
+    // Reach before 1.20.5: blocks (and the entity search) use the game mode's pick range
+    //? if <1.20.5 {
+    /*@Inject(method = "getPickRange", at = @At("RETURN"), cancellable = true)
+    private void reachPickRange(CallbackInfoReturnable<Float> cir) {
+        free.minced.modules.impl.combat.Reach reach = Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.combat.Reach.class);
+        if (reach.isEnabled() && reach.getBlocks()) cir.setReturnValue(reach.getRange());
+    }
+    *///?}
 }

@@ -19,7 +19,6 @@ import free.minced.systems.setting.impl.BooleanSetting;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
@@ -28,7 +27,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.level.block.Blocks;
 
 @ModuleDescriptor(name = "AutoPotion", category = ModuleCategory.COMBAT)
@@ -47,11 +45,8 @@ public class AutoPotion extends Module {
             ItemStack stack = mc.player.getInventory().getItem(i);
 
             if (stack.getItem() == Items.SPLASH_POTION) {
-                PotionContents potionContents = stack.get(DataComponents.POTION_CONTENTS);
-                if (potionContents == null) continue;
-
-                for (MobEffectInstance effect1 : potionContents.getAllEffects()) {
-                    Holder<MobEffect> id2 = null;
+                for (MobEffectInstance effect1 : free.minced.compat.Compat.potionEffects(stack)) {
+                    Object id2 = null; // the effect (a registry holder from 1.20.5)
 
                     switch (id) {
                         case 5 -> id2 = Effects.STRENGTH;
@@ -68,7 +63,10 @@ public class AutoPotion extends Module {
         return -1;
     }
 
+    //? if >=1.20.5 {
     private boolean canBuff(Holder<MobEffect> effect, int id) {
+    //?} else
+    /*private boolean canBuff(MobEffect effect, int id) {*/
         if (mc.player.hasEffect(effect)) return false; // Если зелье уже забафанно, то скипаем
 
         int slot = findPotionSlot(id); // Ищем слот с зельем
@@ -139,7 +137,10 @@ public class AutoPotion extends Module {
         if (this.autoOff.isEnabled()) this.toggle();
     }
 
+    //? if >=1.20.5 {
     private void addPotionSlot(List<Integer> slots, Holder<MobEffect> effect, int id) {
+    //?} else
+    /*private void addPotionSlot(List<Integer> slots, MobEffect effect, int id) {*/
         if (mc.player.hasEffect(effect)) return;
         int slot = findPotionSlot(id);
         if (slot != -1 && !slots.contains(slot)) slots.add(slot);
@@ -149,7 +150,10 @@ public class AutoPotion extends Module {
         return (canBuff() && mc.level.getBlockState(mc.player.blockPosition().offset(0, -1, 0)).getBlock() != Blocks.AIR);
     }
 
+    //? if >=1.20.5 {
     private void handlePotion(Holder<MobEffect> effect, int id) {
+    //?} else
+    /*private void handlePotion(MobEffect effect, int id) {*/
         if (mc.player.hasEffect(effect)) return; // Если зелье уже забафанно, то скипаем
 
         int slot = findPotionSlot(id); // Ищем слот с зельем

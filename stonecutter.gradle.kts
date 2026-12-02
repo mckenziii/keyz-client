@@ -16,6 +16,11 @@ stonecutter parameters {
         string(current.parsed >= "1.21.2") {
             replace("ClientboundSetCarriedItemPacket", "ClientboundSetHeldSlotPacket")
         }
+        // enchantments renamed in 1.20.5
+        string(current.parsed >= "1.20.5") {
+            replace("Enchantments.BLOCK_EFFICIENCY", "Enchantments.EFFICIENCY")
+            replace("Enchantments.ALL_DAMAGE_PROTECTION", "Enchantments.PROTECTION")
+        }
         // 1.21 rewrote vertex building: finished buffers are MeshData (BufferBuilder.RenderedBuffer before)
         string(current.parsed >= "1.21") {
             replace("BufferBuilder.RenderedBuffer", "MeshData")

@@ -149,9 +149,9 @@ public class PlayerESP extends Module {
                     GuiMatrix.of(e.getContext()).popMatrix();
 
                     float enchantmentY = 0;
-                    for (var enchantment : stack.getEnchantments().entrySet()) {
-                        String id = enchantment.getKey().unwrapKey().map(Compat::keyId).orElse("");
-                        int level = enchantment.getIntValue();
+                    for (var enchantment : Compat.enchantments(stack).entrySet()) {
+                        String id = enchantment.getKey();
+                        int level = enchantment.getValue();
                         String encName;
                         switch (id) {
                             case "minecraft:blast_protection", "blast_protection" -> encName = "B" + level;

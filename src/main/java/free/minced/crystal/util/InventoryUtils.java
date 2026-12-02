@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.function.Predicate;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.Container;
 import net.minecraft.world.effect.MobEffect;
@@ -17,7 +16,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SplashPotionItem;
-import net.minecraft.world.item.alchemy.PotionContents;
 import free.minced.crystal.CrystalPvP;
 import free.minced.mixin.accesors.IInteractionManager;
 
@@ -110,12 +108,12 @@ public final class InventoryUtils {
 
    public static int findSplash(MobEffect type, int duration, int amplifier) {
       Inventory inv = CrystalPvP.mc.player.getInventory();
-      MobEffectInstance potion = new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(type), duration, amplifier);
+      MobEffectInstance potion = free.minced.compat.Compat.effectInstance(type, duration, amplifier);
 
       for (int i = 0; i < 9; i++) {
          ItemStack itemStack = inv.getItem(i);
          if (itemStack.getItem() instanceof SplashPotionItem) {
-            String s = ((PotionContents)itemStack.get(DataComponents.POTION_CONTENTS)).getAllEffects().toString();
+            String s = free.minced.compat.Compat.potionEffects(itemStack).toString();
             if (s.contains(potion.toString())) {
                return i;
             }
@@ -126,9 +124,9 @@ public final class InventoryUtils {
    }
 
    public static boolean isThatSplash(MobEffect type, int duration, int amplifier, ItemStack itemStack) {
-      MobEffectInstance potion = new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(type), duration, amplifier);
+      MobEffectInstance potion = free.minced.compat.Compat.effectInstance(type, duration, amplifier);
       return itemStack.getItem() instanceof SplashPotionItem
-         && ((PotionContents)itemStack.get(DataComponents.POTION_CONTENTS)).getAllEffects().toString().contains(potion.toString());
+         && free.minced.compat.Compat.potionEffects(itemStack).toString().contains(potion.toString());
    }
 
    public static int findTotemSlot() {
@@ -177,7 +175,7 @@ public final class InventoryUtils {
          int index = (slotIndex + i) % 36;
          ItemStack itemStack = inventory.getItem(index);
          if (itemStack.getItem() instanceof SplashPotionItem && (index != 36 || index != 37 || index != 38 || index != 39)) {
-            return !((PotionContents)itemStack.get(DataComponents.POTION_CONTENTS)).getAllEffects().toString().contains(potion.toString()) ? -1 : index;
+            return !free.minced.compat.Compat.potionEffects(itemStack).toString().contains(potion.toString()) ? -1 : index;
          }
       }
 
@@ -187,11 +185,11 @@ public final class InventoryUtils {
    public static int findPot(MobEffect effect, int duration, int amplifier) {
       assert CrystalPvP.mc.player != null;
       Inventory inv = CrystalPvP.mc.player.getInventory();
-      MobEffectInstance instance = new MobEffectInstance(BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect), duration, amplifier);
+      MobEffectInstance instance = free.minced.compat.Compat.effectInstance(effect, duration, amplifier);
 
       for (int index = 9; index < 34; index++) {
          if (inv.getItem(index).getItem() instanceof SplashPotionItem
-            && ((PotionContents)inv.getItem(index).get(DataComponents.POTION_CONTENTS)).getAllEffects().toString().contains(instance.toString())) {
+            && free.minced.compat.Compat.potionEffects(inv.getItem(index)).toString().contains(instance.toString())) {
             return index;
          }
       }

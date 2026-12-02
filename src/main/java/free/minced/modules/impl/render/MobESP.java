@@ -37,7 +37,10 @@ public class MobESP extends Module {
 
     static {
         GROUPS.put("Zombies", List.of(EntityType.ZOMBIE, EntityType.HUSK, EntityType.DROWNED, EntityType.ZOMBIE_VILLAGER));
+        //? if >=1.20.5 {
         GROUPS.put("Skeletons", List.of(EntityType.SKELETON, EntityType.STRAY, EntityType.BOGGED, EntityType.WITHER_SKELETON));
+        //?} else
+        /*GROUPS.put("Skeletons", List.of(EntityType.SKELETON, EntityType.STRAY, EntityType.WITHER_SKELETON));*/
         GROUPS.put("Creepers", List.of(EntityType.CREEPER));
         GROUPS.put("Spiders", List.of(EntityType.SPIDER, EntityType.CAVE_SPIDER));
         GROUPS.put("Endermen", List.of(EntityType.ENDERMAN, EntityType.ENDERMITE));

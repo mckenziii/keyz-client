@@ -44,7 +44,8 @@ public class MixinPlayerEntity {
         return autoSprint.isEnabled() && autoSprint.keepSprint.isEnabled();
     }
 
-    // Reach is attribute-based since 1.20.5: these two methods replace the old getReachDistance()
+    // Reach is attribute-based since 1.20.5: these two methods replace the old getReachDistance() (before, see MixinClientPlayerInteractionManager / MixinGameRenderer)
+    //? if >=1.20.5 {
     @Inject(method = "blockInteractionRange", at = @At("RETURN"), cancellable = true)
     private void reachBlocks(CallbackInfoReturnable<Double> cir) {
         if ((Object) this != IHolder.mc.player) return;
@@ -58,6 +59,7 @@ public class MixinPlayerEntity {
         Reach reach = Minced.getInstance().getModuleHandler().get(Reach.class);
         if (reach.isEnabled() && reach.getPlayers()) cir.setReturnValue((double) reach.getRange());
     }
+    //?}
 
     // Only your own player: in singleplayer this also ran for the server's copy of you, on the server thread,
     // so movement modules applied their effect twice.

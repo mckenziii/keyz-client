@@ -93,10 +93,10 @@ public final class CrystalUtil implements IHolder {
         int points = 0;
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = entity.getItemBySlot(slot);
-            for (var entry : stack.getEnchantments().entrySet()) {
-                String id = entry.getKey().unwrapKey().map(Compat::keyId).orElse("");
-                if (id.equals("minecraft:protection")) points += entry.getIntValue();
-                else if (id.equals("minecraft:blast_protection")) points += entry.getIntValue() * 2;
+            for (var entry : Compat.enchantments(stack).entrySet()) {
+                String id = entry.getKey();
+                if (id.equals("minecraft:protection")) points += entry.getValue();
+                else if (id.equals("minecraft:blast_protection")) points += entry.getValue() * 2;
             }
         }
         return Math.min(points, 20);

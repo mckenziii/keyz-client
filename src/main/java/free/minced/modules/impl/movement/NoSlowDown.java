@@ -4,7 +4,6 @@ import free.minced.compat.Compat;
 
 
 import free.minced.systems.setting.impl.NumberSetting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
@@ -100,7 +99,7 @@ public class NoSlowDown extends Module {
 
         if (mode.is("Matrix") || mode.is("Matrix2")) return false;
 
-        return (mc.player.getOffhandItem().get(DataComponents.FOOD) == null && mc.player.getOffhandItem().getItem() != Items.SHIELD)
+        return (!free.minced.compat.Compat.isFood(mc.player.getOffhandItem()) && mc.player.getOffhandItem().getItem() != Items.SHIELD)
                 || (!mode.is("Grim")) || mc.player.getUsedItemHand() != InteractionHand.MAIN_HAND;
     }
 }

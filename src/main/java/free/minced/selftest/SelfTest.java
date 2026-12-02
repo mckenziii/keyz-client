@@ -351,7 +351,11 @@ public final class SelfTest implements IHolder {
 
     private static void autoPotionTest() {
         AutoPotion module = Minced.getInstance().getModuleHandler().get(AutoPotion.class);
+        // item components from 1.20.5, NBT before
+        //? if >=1.20.5 {
         prepare("item replace entity @p hotbar.4 with splash_potion[potion_contents={potion:\"minecraft:strength\"}]");
+        //?} else
+        /*prepare("item replace entity @p hotbar.4 with splash_potion{Potion:\"minecraft:strength\"}");*/
         steps.add(once(module::enable));
         steps.add(expect("AutoPotion: strength potion thrown via hotbar key + use", 100,
                 () -> mc.player.hasEffect(Effects.STRENGTH) && Compat.selectedSlot(mc.player.getInventory()) == 0,

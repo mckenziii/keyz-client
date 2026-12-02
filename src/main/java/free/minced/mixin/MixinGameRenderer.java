@@ -51,8 +51,10 @@ public abstract class MixinGameRenderer {
     /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
     *///?} else if >=1.21 {
     /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
+    *///?} else if >=1.20.5 {
+    /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
     *///?} else
-    /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))*/
+    /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/vertex/PoseStack;FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))*/
     private void render3dHook(CallbackInfo ci) {
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         PoseStack matrix = new PoseStack();
@@ -76,4 +78,13 @@ public abstract class MixinGameRenderer {
             ci.cancel();
         }
     }
+
+    // Reach before 1.20.5: pick() drops entity hits further than 3 blocks (9 = 3 squared)
+    //? if <1.20.5 {
+    /*@org.spongepowered.asm.mixin.injection.ModifyConstant(method = "pick", constant = @org.spongepowered.asm.mixin.injection.Constant(doubleValue = 9.0))
+    private double reachEntities(double vanillaSquared) {
+        free.minced.modules.impl.combat.Reach reach = Minced.getInstance().getModuleHandler().get(free.minced.modules.impl.combat.Reach.class);
+        return reach.isEnabled() && reach.getPlayers() ? (double) reach.getRange() * reach.getRange() : vanillaSquared;
+    }
+    *///?}
 }

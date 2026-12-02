@@ -320,6 +320,55 @@ public final class Compat {
         /*return net.minecraft.world.item.CrossbowItem.getChargeDuration(crossbow);*/
     }
 
+    /** The effects a potion item gives (item data components from 1.20.5, NBT before). */
+    public static java.util.List<net.minecraft.world.effect.MobEffectInstance> potionEffects(net.minecraft.world.item.ItemStack stack) {
+        //? if >=1.20.5 {
+        net.minecraft.world.item.alchemy.PotionContents contents = stack.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+        java.util.List<net.minecraft.world.effect.MobEffectInstance> effects = new java.util.ArrayList<>();
+        if (contents != null) contents.getAllEffects().forEach(effects::add);
+        return effects;
+        //?} else
+        /*return net.minecraft.world.item.alchemy.PotionUtils.getMobEffects(stack);*/
+    }
+
+    /** An effect instance (effects are registry holders from 1.20.5). */
+    public static net.minecraft.world.effect.MobEffectInstance effectInstance(net.minecraft.world.effect.MobEffect effect, int duration, int amplifier) {
+        //? if >=1.20.5 {
+        return new net.minecraft.world.effect.MobEffectInstance(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.wrapAsHolder(effect), duration, amplifier);
+        //?} else
+        /*return new net.minecraft.world.effect.MobEffectInstance(effect, duration, amplifier);*/
+    }
+
+    /** An item's enchantments as id ("minecraft:protection") -> level. */
+    public static java.util.Map<String, Integer> enchantments(net.minecraft.world.item.ItemStack stack) {
+        java.util.Map<String, Integer> levels = new java.util.LinkedHashMap<>();
+        //? if >=1.20.5 {
+        for (var entry : stack.getEnchantments().entrySet()) {
+            levels.put(entry.getKey().unwrapKey().map(Compat::keyId).orElse(""), entry.getIntValue());
+        }
+        //?} else {
+        /*net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(stack).forEach((enchantment, level) ->
+                levels.put(String.valueOf(net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT.getKey(enchantment)), level));
+        *///?}
+        return levels;
+    }
+
+    /** The effect of an effect instance (a registry holder from 1.20.5). */
+    public static net.minecraft.world.effect.MobEffect effect(net.minecraft.world.effect.MobEffectInstance instance) {
+        //? if >=1.20.5 {
+        return instance.getEffect().value();
+        //?} else
+        /*return instance.getEffect();*/
+    }
+
+    /** Whether an item can be eaten. */
+    public static boolean isFood(net.minecraft.world.item.ItemStack stack) {
+        //? if >=1.20.5 {
+        return stack.get(net.minecraft.core.component.DataComponents.FOOD) != null;
+        //?} else
+        /*return stack.getItem().isEdible();*/
+    }
+
     // ---------------------------------------------------------------- textures and text
 
     /** A texture made from an image (named for debugging from 1.21.5). */

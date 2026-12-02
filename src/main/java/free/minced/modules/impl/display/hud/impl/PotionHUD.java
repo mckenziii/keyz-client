@@ -156,7 +156,7 @@ public class PotionHUD extends AbstractHUDElement {
         }
     }
     private String getEffectDisplayString(MobEffectInstance effect) {
-        String displayString = effect.getEffect().value().getDisplayName().getString();
+        String displayString = free.minced.compat.Compat.effect(effect).getDisplayName().getString();
 
         // Получаем уровень эффекта
         int amplifier = effect.getAmplifier() + 1;
