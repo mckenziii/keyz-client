@@ -81,19 +81,27 @@ public class MixinClientPlayerInteractionManager {
             cir.setReturnValue(false);
     }
 
-    // Since 1.21.2 the use-item packet carries the rotation itself; method_41929 is interactItem's packet lambda
+    // From 1.21 the use-item packet carries the rotation itself (method_41929 is useItem's packet lambda); before,
+    // useItem sends the rotation in a move packet just ahead of it
+    //? if >=1.21 {
     @ModifyArgs(method = "method_41929", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/game/ServerboundUseItemPacket;<init>(Lnet/minecraft/world/InteractionHand;IFF)V"))
+    //?} else
+    /*@ModifyArgs(method = "useItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/protocol/game/ServerboundMovePlayerPacket$PosRot;<init>(DDDFFZ)V"))*/
     private void onInteractItem(Args args) {
+        //? if >=1.21 {
+        int yaw = 2;
+        //?} else
+        /*int yaw = 3;*/
         float[] keyRotation = KeyPresser.takeUseRotation();
         if (keyRotation != null) {
-            args.set(2, keyRotation[0]);
-            args.set(3, keyRotation[1]);
+            args.set(yaw, keyRotation[0]);
+            args.set(yaw + 1, keyRotation[1]);
             return;
         }
         Rotations.RotationRequest request = Rotations.rotationQueue.peek();
         if (request != null) {
-            args.set(2, (float) request.getYaw());
-            args.set(3, (float) request.getPitch());
+            args.set(yaw, (float) request.getYaw());
+            args.set(yaw + 1, (float) request.getPitch());
         }
     }
 

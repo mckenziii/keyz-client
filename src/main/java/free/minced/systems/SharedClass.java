@@ -52,12 +52,12 @@ public class SharedClass {
 
     private Map<String, Identifier> skinMap = new HashMap<>();
 
-    public static final Identifier ARROW_LOCATION = Identifier.fromNamespaceAndPath("minced", "textures/arrow.png");
-    public static final Identifier LOGO_LOCATION = Identifier.fromNamespaceAndPath("minced", "textures/logo.png");
-    public static final Identifier GLOW_LOCATION = Identifier.fromNamespaceAndPath("minced", "textures/glow.png");
+    public static final Identifier ARROW_LOCATION = Compat.id("minced", "textures/arrow.png");
+    public static final Identifier LOGO_LOCATION = Compat.id("minced", "textures/logo.png");
+    public static final Identifier GLOW_LOCATION = Compat.id("minced", "textures/glow.png");
 
-    public static final Identifier STAR_LOCATION = Identifier.fromNamespaceAndPath("minced", "textures/star.png");
-    public static final Identifier FIRE_FLIES_LOCATION = Identifier.fromNamespaceAndPath("minced", "textures/glow2.png");
+    public static final Identifier STAR_LOCATION = Compat.id("minced", "textures/star.png");
+    public static final Identifier FIRE_FLIES_LOCATION = Compat.id("minced", "textures/glow2.png");
 
     public static BlockPos GPS_POSITION;
 

@@ -158,7 +158,7 @@ public class AutoPotion extends Module {
 
         IHolder.sendPacket(new ServerboundSetCarriedItemPacket(slot));
 
-        IHolder.sendSequencedPacket(id2 -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id2, mc.player.getYRot(), mc.player.getXRot()));
+        IHolder.sendSequencedPacket(id2 -> free.minced.compat.Compat.useItemPacket(InteractionHand.MAIN_HAND, id2, mc.player.getYRot(), mc.player.getXRot()));
     }
 }
 

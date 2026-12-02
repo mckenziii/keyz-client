@@ -1,5 +1,9 @@
 package free.minced.modules.impl.combat;
 
+import free.minced.compat.Compat;
+
+import free.minced.compat.Vertex;
+
 
 import free.minced.Minced;
 import free.minced.events.Event;
@@ -70,46 +74,46 @@ public class BackTrack extends Module {
                         float width = entity.getBbWidth() / 2.0f;
                         float height = entity.getBbHeight();
 
-                        BufferBuilder BUILDER = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+                        BufferBuilder BUILDER = Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
                         // Bottom
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) y, (float) (z - width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) y, (float) (z - width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) y, (float) (z + width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) y, (float) (z + width)).setColor(255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) y, (float) (z - width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) y, (float) (z - width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) y, (float) (z + width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) y, (float) (z + width), 255, 255, 255, 100);
 
                         // Top
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z - width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z - width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z + width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z + width)).setColor(255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z - width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z - width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z + width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z + width), 255, 255, 255, 100);
 
                         // Sides
                         // Front
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) y, (float) (z - width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) y, (float) (z - width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z - width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z - width)).setColor(255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) y, (float) (z - width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) y, (float) (z - width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z - width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z - width), 255, 255, 255, 100);
 
                         // Back
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) y, (float) (z + width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) y, (float) (z + width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z + width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z + width)).setColor(255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) y, (float) (z + width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) y, (float) (z + width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z + width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z + width), 255, 255, 255, 100);
 
                         // Left
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) y, (float) (z - width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) y, (float) (z + width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z + width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z - width)).setColor(255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) y, (float) (z - width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) y, (float) (z + width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z + width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x - width), (float) (y + height), (float) (z - width), 255, 255, 255, 100);
 
                         // Right
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) y, (float) (z - width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) y, (float) (z + width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z + width)).setColor(255, 255, 255, 100);
-                        BUILDER.addVertex(stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z - width)).setColor(255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) y, (float) (z - width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) y, (float) (z + width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z + width), 255, 255, 255, 100);
+                        Vertex.add(BUILDER, stack.last().pose(), (float) (x + width), (float) (y + height), (float) (z - width), 255, 255, 255, 100);
 
-                        free.minced.framework.render.RendererCompat.draw(BUILDER.buildOrThrow());
+                        free.minced.framework.render.RendererCompat.draw(Compat.build(BUILDER));
                         RenderSystemCompat.enableCull();
                         endRender();
                         stack.popPose();

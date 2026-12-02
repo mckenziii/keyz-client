@@ -1,5 +1,7 @@
 package free.minced.framework.particle;
 
+import free.minced.compat.Vertex;
+
 import free.minced.compat.Compat;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -86,10 +88,10 @@ public class CustomParticle implements IHolder {
         matrices.mulPose(Axis.YP.rotationDegrees(-Compat.yaw(camera)));
         matrices.mulPose(Axis.XP.rotationDegrees(Compat.pitch(camera)));
 
-        builder.addVertex(matrix, 0, -currentSize, 0).setUv(0.0F, 1.0F).setColor(renderColor.getRGB());
-        builder.addVertex(matrix, -currentSize, -currentSize, 0).setUv(1.0F, 1.0F).setColor(renderColor.getRGB());
-        builder.addVertex(matrix, -currentSize, 0, 0).setUv(1.0F, 0).setColor(renderColor.getRGB());
-        builder.addVertex(matrix, 0, 0, 0).setUv(0, 0).setColor(renderColor.getRGB());
+        Vertex.addUv(builder, matrix, 0, -currentSize, 0, 0.0F, 1.0F, renderColor.getRGB());
+        Vertex.addUv(builder, matrix, -currentSize, -currentSize, 0, 1.0F, 1.0F, renderColor.getRGB());
+        Vertex.addUv(builder, matrix, -currentSize, 0, 0, 1.0F, 0, renderColor.getRGB());
+        Vertex.addUv(builder, matrix, 0, 0, 0, 0, 0, renderColor.getRGB());
     }
 
     public void setPosition(double x, double y, double z) {
@@ -113,9 +115,9 @@ public class CustomParticle implements IHolder {
     }
 
     private Vec3 getRenderPos(Vec3 prevPosition, Vec3 position) {
-        double x = prevPosition.x() + ((position.x() - prevPosition.x()) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).x();
-        double y = prevPosition.y() + ((position.y() - prevPosition.y()) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).y();
-        double z = prevPosition.z() + ((position.z() - prevPosition.z()) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).z();
+        double x = prevPosition.x() + ((position.x() - prevPosition.x()) * Compat.partialTick(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).x();
+        double y = prevPosition.y() + ((position.y() - prevPosition.y()) * Compat.partialTick(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).y();
+        double z = prevPosition.z() + ((position.z() - prevPosition.z()) * Compat.partialTick(false)) - CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).z();
         return new Vec3(x, y, z);
     }
 }

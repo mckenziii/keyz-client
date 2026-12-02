@@ -1,5 +1,7 @@
 package free.minced.modules.impl.render;
 
+import free.minced.compat.Compat;
+
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.render.Render2DEvent;
@@ -91,7 +93,7 @@ public class Arrows extends Module {
     }
 
     public static double interp(double d, double d2) {
-        return d2 + (d - d2) * (double) mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        return d2 + (d - d2) * (double) Compat.partialTick(false);
     }
 
     public static void drawTracerPointer(GuiGraphics matrices, float x, float y, float size, int color) {

@@ -1,5 +1,7 @@
 package free.minced.modules.impl.combat;
 
+import free.minced.compat.Compat;
+
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.input.binds.InputEvent;
@@ -121,7 +123,7 @@ public class HeadTracking extends Module {
     // ---------------------------------------------------------------- look lines
 
     private void drawLookLines() {
-        float delta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float delta = Compat.partialTick(false);
         double length = lineLength.getValue().doubleValue();
         for (Player player : mc.level.players()) {
             if (player == mc.player || !player.isAlive()) continue;
@@ -203,7 +205,7 @@ public class HeadTracking extends Module {
         if (aimTarget == null || mc.screen != null || !aimTarget.isAlive() || !features.get("Head Aim").isEnabled()) return;
         if (onlyWhileAttacking.isEnabled() && !mc.options.keyAttack.isDown()) return;
 
-        float delta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float delta = Compat.partialTick(false);
         Vec3 head = aimTarget.getPosition(delta).add(0, aimTarget.getEyeHeight(), 0);
         float[] angles = PlayerHandler.calcAngle(head);
         if (angles == null) return;

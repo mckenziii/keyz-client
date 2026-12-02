@@ -96,8 +96,8 @@ public class SwingAnimations extends Module {
                     matrices.mulPose(Axis.XP.rotationDegrees(-11.935F));
                     matrices.mulPose(Axis.YP.rotationDegrees((float) i * 65.3F));
                     matrices.mulPose(Axis.ZP.rotationDegrees((float) i * -9.785F));
-                    float f = (float) item.getUseDuration(mc.player) - ((float) mc.player.getUseItemRemainingTicks() - tickDelta + 1.0F);
-                    float g = f / (float) CrossbowItem.getChargeDuration(item, mc.player);
+                    float f = (float) free.minced.compat.Compat.useDuration(item, mc.player) - ((float) mc.player.getUseItemRemainingTicks() - tickDelta + 1.0F);
+                    float g = f / (float) free.minced.compat.Compat.chargeDuration(item, mc.player);
                     if (g > 1.0F) {
                         g = 1.0F;
                     }
@@ -166,7 +166,7 @@ public class SwingAnimations extends Module {
                             matrices.mulPose(Axis.XP.rotationDegrees(-13.935F));
                             matrices.mulPose(Axis.YP.rotationDegrees((float) l * 35.3F));
                             matrices.mulPose(Axis.ZP.rotationDegrees((float) l * -9.785F));
-                            float mx = (float) item.getUseDuration(mc.player) - ((float) mc.player.getUseItemRemainingTicks() - tickDelta + 1.0F);
+                            float mx = (float) free.minced.compat.Compat.useDuration(item, mc.player) - ((float) mc.player.getUseItemRemainingTicks() - tickDelta + 1.0F);
                             float fxx = mx / 20.0F;
                             fxx = (fxx * fxx + fxx * 2.0F) / 3.0F;
                             if (fxx > 1.0F) {
@@ -193,7 +193,7 @@ public class SwingAnimations extends Module {
                             matrices.mulPose(Axis.XP.rotationDegrees(-55.0F));
                             matrices.mulPose(Axis.YP.rotationDegrees((float) l * 35.3F));
                             matrices.mulPose(Axis.ZP.rotationDegrees((float) l * -9.785F));
-                            float m = (float) item.getUseDuration(mc.player) - ((float) mc.player.getUseItemRemainingTicks() - tickDelta + 1.0F);
+                            float m = (float) free.minced.compat.Compat.useDuration(item, mc.player) - ((float) mc.player.getUseItemRemainingTicks() - tickDelta + 1.0F);
                             float fx = m / 10.0F;
                             if (fx > 1.0F) {
                                 fx = 1.0F;
@@ -270,7 +270,7 @@ public class SwingAnimations extends Module {
 
     private void applyEatOrDrinkTransformation(PoseStack matrices, float tickDelta, HumanoidArm arm, ItemStack stack) {
         float f = (float) mc.player.getUseItemRemainingTicks() - tickDelta + 1.0F;
-        float g = f / (float) stack.getUseDuration(mc.player);
+        float g = f / (float) free.minced.compat.Compat.useDuration(stack, mc.player);
         if (g < 0.8F) {
             float h = Mth.abs(Mth.cos(f / 4.0F * (float) Math.PI) * 0.1F);
             matrices.translate(0.0F, h, 0.0F);

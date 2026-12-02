@@ -1,5 +1,7 @@
 package free.minced.framework.font;
 
+import free.minced.compat.Compat;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.chars.Char2IntArrayMap;
@@ -399,7 +401,7 @@ public class CFontRenderer implements Closeable {
 
     @Contract(value = "-> new", pure = true)
     public static @NotNull Identifier randomIdentifier() {
-        return Identifier.fromNamespaceAndPath("minced", "temp/" + randomString(32));
+        return Compat.id("minced", "temp/" + randomString(32));
     }
 
     private static String randomString(int length) {

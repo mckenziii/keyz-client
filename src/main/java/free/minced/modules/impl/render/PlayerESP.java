@@ -93,7 +93,7 @@ public class PlayerESP extends Module {
     }
 
     private void renderNameTag(Render2DEvent e, Player player) {
-        float delta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float delta = Compat.partialTick(false);
         double x = player.xOld + (player.getX() - player.xOld) * delta;
         double y = player.yOld + (player.getY() - player.yOld) * delta;
         double z = player.zOld + (player.getZ() - player.zOld) * delta;

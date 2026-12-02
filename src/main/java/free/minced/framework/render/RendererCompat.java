@@ -1,5 +1,7 @@
 package free.minced.framework.render;
 
+import free.minced.compat.Compat;
+
 //? if >=1.21.5 {
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -15,6 +17,7 @@ import com.mojang.blaze3d.vertex.BufferUploader;
 import net.minecraft.client.renderer.GameRenderer; // shaders before 1.21.2
 *///?}
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.BufferBuilder; // the finished-buffer type before 1.21
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 //? if >=1.21.11 {
@@ -43,21 +46,28 @@ public final class RendererCompat {
 
     public static void draw(MeshData buffer) {
         if (buffer == null) return;
-        MeshData.DrawState params = buffer.drawState();
+        var params = buffer.drawState();
         boolean textured = params.format() == DefaultVertexFormat.POSITION_TEX_COLOR;
         if (!textured && params.format() != DefaultVertexFormat.POSITION_COLOR) {
-            buffer.close();
+            release(buffer);
             return;
         }
         Identifier texture = textured ? RenderSystemCompat.texture : null;
         if (textured && texture == null) {
-            buffer.close();
+            release(buffer);
             return;
         }
         //? if >=1.21.5 {
         layer(textured, params.mode(), texture).draw(buffer);
         //?} else
         /*drawWithState(buffer, textured, texture);*/
+    }
+
+    private static void release(MeshData buffer) {
+        //? if >=1.21 {
+        buffer.close();
+        //?} else
+        /*buffer.release();*/
     }
 
     //? if <1.21.5 {
@@ -125,7 +135,7 @@ public final class RendererCompat {
 
     private static RenderPipeline buildPipeline(String key, boolean textured, VertexFormat.Mode mode) {
         return RenderPipelines.register(RenderPipeline.builder(textured ? RenderPipelines.GUI_TEXTURED_SNIPPET : RenderPipelines.DEBUG_FILLED_SNIPPET)
-                .withLocation(Identifier.fromNamespaceAndPath("minced", "pipeline/world_" + key))
+                .withLocation(Compat.id("minced", "pipeline/world_" + key))
                 .withVertexFormat(textured ? DefaultVertexFormat.POSITION_TEX_COLOR : DefaultVertexFormat.POSITION_COLOR, mode)
                 .withDepthTestFunction(RenderSystemCompat.depthTest ? DepthTestFunction.LEQUAL_DEPTH_TEST : DepthTestFunction.NO_DEPTH_TEST)
                 .withDepthWrite(RenderSystemCompat.depthWrite)

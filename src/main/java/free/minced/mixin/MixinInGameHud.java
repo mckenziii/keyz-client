@@ -10,6 +10,7 @@ import free.minced.Minced;
 import free.minced.events.EventCollects;
 import free.minced.events.impl.render.Render2DEvent;
 import free.minced.systems.draggable.Draggable;
+//? if >=1.21
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -27,9 +28,13 @@ import static free.minced.primary.IHolder.mc;
 public abstract class MixinInGameHud {
 
     @Inject(at = @At(value = "HEAD"), method = "render")
+    // Gui.render takes a DeltaTracker from 1.21, the partial tick before
+    //? if >=1.21 {
     public void renderHook(GuiGraphics context, DeltaTracker tickCounter, CallbackInfo ci) {
-        if (fullNullCheck() || (mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) || Minced.getInstance().getModuleHandler().get(UnHook.class).isEnabled()) return;
         float tickDelta = tickCounter.getGameTimeDeltaPartialTick(false);
+    //?} else
+    /*public void renderHook(GuiGraphics context, float tickDelta, CallbackInfo ci) {*/
+        if (fullNullCheck() || (mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) || Minced.getInstance().getModuleHandler().get(UnHook.class).isEnabled()) return;
         EventCollects.call(new Render2DEvent(GuiMatrix.of(context), context, tickDelta));
         DrawHandler.drawGPS(context);
         if (mc.screen instanceof ChatScreen) {
@@ -48,7 +53,7 @@ public abstract class MixinInGameHud {
     }
     
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
-    private void onRenderCrosshair(GuiGraphics context, DeltaTracker tickCounter, CallbackInfo ci) {
+    private void onRenderCrosshair(CallbackInfo ci) {
         // Disable crosshair when InterfaceScreen is open
         if (mc.screen instanceof InterfaceScreen) {
             ci.cancel();

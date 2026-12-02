@@ -1,5 +1,7 @@
 package free.minced.primary.game;
 
+import free.minced.compat.Compat;
+
 
 import free.minced.Minced;
 import free.minced.modules.impl.combat.BackTrack;
@@ -209,7 +211,7 @@ public class PlayerHandler implements IHolder {
     }
 
     public static HitResult rayTrace(double dst, float yaw, float pitch) {
-        Vec3 vec3d = mc.player.getEyePosition(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        Vec3 vec3d = mc.player.getEyePosition(Compat.partialTick(false));
         Vec3 vec3d2 = getRotationVector(pitch, yaw);
         Vec3 vec3d3 = vec3d.add(vec3d2.x * dst, vec3d2.y * dst, vec3d2.z * dst);
         return mc.level.clip(new ClipContext(vec3d, vec3d3, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));

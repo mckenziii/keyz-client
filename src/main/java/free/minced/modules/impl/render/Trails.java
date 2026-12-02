@@ -1,5 +1,7 @@
 package free.minced.modules.impl.render;
 
+import free.minced.compat.Vertex;
+
 import free.minced.compat.Compat;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -62,9 +64,9 @@ public class Trails extends Module {
             free.minced.framework.render.RenderSystemCompat.enableDepthTest();
             free.minced.framework.render.RenderSystemCompat.depthMask(false);
 free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
-            BufferBuilder BUILDER = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            BufferBuilder BUILDER = Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             particles.forEach(p -> p.render(BUILDER));
-            MeshData builtBuffer = BUILDER.build();
+            MeshData builtBuffer = Compat.build(BUILDER);
             if (builtBuffer != null) {
                 free.minced.framework.render.RendererCompat.draw(builtBuffer);
             }
@@ -141,10 +143,10 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
             
             Matrix4f matrix1 = matrices.last().pose();
 
-            bufferBuilder.addVertex(matrix1, 0, -0.25F, 0).setUv(0f, 1f).setColor(injectAlpha(color2,255).getRGB());
-            bufferBuilder.addVertex(matrix1, -0.25F, -0.25F, 0).setUv(1f, 1f).setColor(injectAlpha(color1,255).getRGB());
-            bufferBuilder.addVertex(matrix1, -0.25F, 0, 0).setUv(1f, 0).setColor(injectAlpha(color2,255).getRGB());
-            bufferBuilder.addVertex(matrix1, 0, 0, 0).setUv(0, 0).setColor(injectAlpha(color1,255).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, 0, -0.25F, 0, 0f, 1f, injectAlpha(color2,255).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, -0.25F, -0.25F, 0, 1f, 1f, injectAlpha(color1,255).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, -0.25F, 0, 0, 1f, 0, injectAlpha(color2,255).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, 0, 0, 0, 0, 0, injectAlpha(color1,255).getRGB());
         }
 
     }

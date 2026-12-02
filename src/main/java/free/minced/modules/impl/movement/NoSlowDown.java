@@ -87,7 +87,7 @@ public class NoSlowDown extends Module {
                         }
                         IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
                     } else if ((mc.player.getTicksUsingItem() <= 3 || mc.player.tickCount % 2 == 0)) {
-                        IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.OFF_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
+                        IHolder.sendSequencedPacket(id -> free.minced.compat.Compat.useItemPacket(InteractionHand.OFF_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
                     }
                 }
             }

@@ -143,7 +143,7 @@ public class ElytraUtils extends Module {
 
                 IHolder.sendPacket(new ServerboundSetCarriedItemPacket(bestEmptySlotH));
 
-                IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
+                IHolder.sendSequencedPacket(id -> free.minced.compat.Compat.useItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
                 if (mode.is("Packet")) {
                     IHolder.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
                 }
@@ -156,7 +156,7 @@ public class ElytraUtils extends Module {
         } else {
             IHolder.sendPacket(new ServerboundSetCarriedItemPacket(fireworkSlotH));
 
-            IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
+            IHolder.sendSequencedPacket(id -> free.minced.compat.Compat.useItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
             if (mode.is("Packet")) {
                 IHolder.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
             }

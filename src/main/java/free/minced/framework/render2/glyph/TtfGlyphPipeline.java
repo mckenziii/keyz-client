@@ -44,9 +44,9 @@ import org.joml.Vector4fc;
 
 public class TtfGlyphPipeline {
     //? if >=1.21.6 {
-    private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("minced", "pipeline/ttf_glyph");
-    private static final Identifier VERTEX_SHADER = Identifier.fromNamespaceAndPath("minced", "core/ttf_glyph");
-    private static final Identifier FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("minced", "core/ttf_glyph");
+    private static final Identifier PIPELINE_ID = Compat.id("minced", "pipeline/ttf_glyph");
+    private static final Identifier VERTEX_SHADER = Compat.id("minced", "core/ttf_glyph");
+    private static final Identifier FRAGMENT_SHADER = Compat.id("minced", "core/ttf_glyph");
     private static final RenderPipeline PIPELINE = RenderPipelines.register(RenderPipeline.builder(
         RenderPipelines.MATRICES_PROJECTION_SNIPPET
     ).withLocation(PIPELINE_ID)

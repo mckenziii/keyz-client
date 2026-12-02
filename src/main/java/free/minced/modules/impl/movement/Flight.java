@@ -1,5 +1,7 @@
 package free.minced.modules.impl.movement;
 
+import free.minced.compat.Compat;
+
 import free.minced.compat.FallDistance;
 
 
@@ -146,7 +148,7 @@ public class Flight extends Module {
 
     /** dont touch **/
     public double getFakeY() {
-        return DrawHandler.interpolate(mc.player.yOld, mc.player.getY(), mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        return DrawHandler.interpolate(mc.player.yOld, mc.player.getY(), Compat.partialTick(false));
     }
 
     public boolean getElytra() {

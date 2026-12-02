@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import free.minced.Minced;
 import free.minced.modules.impl.render.NoRender;
 import net.minecraft.client.Camera;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import free.minced.events.EventCollects;
@@ -50,9 +49,11 @@ public abstract class MixinGameRenderer {
     /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
     *///?} else if >=1.21.2 {
     /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
+    *///?} else if >=1.21 {
+    /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
     *///?} else
-    /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))*/
-    private void render3dHook(DeltaTracker tickCounter, CallbackInfo ci) {
+    /*@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(FJZLnet/minecraft/client/Camera;Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/renderer/LightTexture;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))*/
+    private void render3dHook(CallbackInfo ci) {
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         PoseStack matrix = new PoseStack();
         matrix.mulPose(Axis.XP.rotationDegrees(Compat.pitch(camera)));
@@ -62,7 +63,7 @@ public abstract class MixinGameRenderer {
         DrawHandler.lastWorldSpaceMatrix.set(matrix.last().pose());
 
         RenderSystemCompat.reset();
-        EventCollects.call(new Render3DEvent(matrix, tickCounter.getGameTimeDeltaPartialTick(false)));
+        EventCollects.call(new Render3DEvent(matrix, Compat.partialTick(false)));
         DrawHandler.onRender3D(matrix);
         RenderSystemCompat.reset();
     }

@@ -239,6 +239,87 @@ public final class Compat {
         /*return level.getMinBuildHeight();*/
     }
 
+    // ---------------------------------------------------------------- ids
+
+    /** A resource id (new ResourceLocation(...) before 1.21). */
+    public static Identifier id(String namespace, String path) {
+        //? if >=1.21 {
+        return Identifier.fromNamespaceAndPath(namespace, path);
+        //?} else
+        /*return new Identifier(namespace, path);*/
+    }
+
+    // ---------------------------------------------------------------- frames and buffers
+
+    /** How far the game is between two ticks (0-1), for smooth drawing. */
+    public static float partialTick(boolean ignoreFrozenGame) {
+        //? if >=1.21 {
+        return Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(ignoreFrozenGame);
+        //?} else
+        /*return Minecraft.getInstance().getFrameTime();*/
+    }
+
+    /** A vertex buffer to draw into (the shared tesselator's). */
+    public static com.mojang.blaze3d.vertex.BufferBuilder begin(com.mojang.blaze3d.vertex.VertexFormat.Mode mode, com.mojang.blaze3d.vertex.VertexFormat format) {
+        //? if >=1.21 {
+        return com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(mode, format);
+        //?} else {
+        /*com.mojang.blaze3d.vertex.BufferBuilder builder = com.mojang.blaze3d.vertex.Tesselator.getInstance().getBuilder();
+        builder.begin(mode, format);
+        return builder;
+        *///?}
+    }
+
+    /** The finished buffer, or null if nothing was drawn into it. */
+    public static com.mojang.blaze3d.vertex.MeshData build(com.mojang.blaze3d.vertex.BufferBuilder builder) {
+        //? if >=1.21 {
+        return builder.build();
+        //?} else {
+        /*com.mojang.blaze3d.vertex.BufferBuilder.RenderedBuffer built = builder.end();
+        if (built.isEmpty()) {
+            built.release();
+            return null;
+        }
+        return built;
+        *///?}
+    }
+
+    // ---------------------------------------------------------------- combat and items
+
+    /** Damage left after armour (1.21 added the target and damage source for enchantment effects). */
+    public static float damageAfterAbsorb(net.minecraft.world.entity.LivingEntity target, float damage, net.minecraft.world.damagesource.DamageSource source, float armor, float toughness) {
+        //? if >=1.21 {
+        return net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(target, damage, source, armor, toughness);
+        //?} else if >=1.20.5 {
+        /*return net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(damage, source, armor, toughness);
+        *///?} else
+        /*return net.minecraft.world.damagesource.CombatRules.getDamageAfterAbsorb(damage, armor, toughness);*/
+    }
+
+    /** "Use item" packet (it carries the view angles from 1.21). */
+    public static net.minecraft.network.protocol.game.ServerboundUseItemPacket useItemPacket(net.minecraft.world.InteractionHand hand, int sequence, float yaw, float pitch) {
+        //? if >=1.21 {
+        return new net.minecraft.network.protocol.game.ServerboundUseItemPacket(hand, sequence, yaw, pitch);
+        //?} else
+        /*return new net.minecraft.network.protocol.game.ServerboundUseItemPacket(hand, sequence);*/
+    }
+
+    /** How long an item can be used (drawn, eaten...), in ticks. */
+    public static int useDuration(net.minecraft.world.item.ItemStack stack, net.minecraft.world.entity.LivingEntity user) {
+        //? if >=1.21 {
+        return stack.getUseDuration(user);
+        //?} else
+        /*return stack.getUseDuration();*/
+    }
+
+    /** Ticks a crossbow takes to load. */
+    public static int chargeDuration(net.minecraft.world.item.ItemStack crossbow, net.minecraft.world.entity.LivingEntity user) {
+        //? if >=1.21 {
+        return net.minecraft.world.item.CrossbowItem.getChargeDuration(crossbow, user);
+        //?} else
+        /*return net.minecraft.world.item.CrossbowItem.getChargeDuration(crossbow);*/
+    }
+
     // ---------------------------------------------------------------- textures and text
 
     /** A texture made from an image (named for debugging from 1.21.5). */

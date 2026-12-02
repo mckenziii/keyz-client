@@ -1,5 +1,7 @@
 package free.minced.modules.impl.misc;
 
+import free.minced.compat.Compat;
+
 import free.minced.events.impl.render.Render2DEvent;
 import free.minced.framework.font.Fonts;
 import free.minced.events.Event;
@@ -126,22 +128,22 @@ public class FreeCam extends Module {
     }
 
     public float getFakeYaw() {
-        return (float) DrawHandler.interpolate(prevFakeYaw, fakeYaw, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        return (float) DrawHandler.interpolate(prevFakeYaw, fakeYaw, Compat.partialTick(false));
     }
 
     public float getFakePitch() {
-        return (float) DrawHandler.interpolate(prevFakePitch, fakePitch, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        return (float) DrawHandler.interpolate(prevFakePitch, fakePitch, Compat.partialTick(false));
     }
 
     public double getFakeX() {
-        return DrawHandler.interpolate(prevFakeX, fakeX, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        return DrawHandler.interpolate(prevFakeX, fakeX, Compat.partialTick(false));
     }
 
     public double getFakeY() {
-        return DrawHandler.interpolate(prevFakeY, fakeY, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        return DrawHandler.interpolate(prevFakeY, fakeY, Compat.partialTick(false));
     }
 
     public double getFakeZ() {
-        return DrawHandler.interpolate(prevFakeZ, fakeZ, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        return DrawHandler.interpolate(prevFakeZ, fakeZ, Compat.partialTick(false));
     }
 }

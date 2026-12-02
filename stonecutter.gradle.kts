@@ -16,6 +16,11 @@ stonecutter parameters {
         string(current.parsed >= "1.21.2") {
             replace("ClientboundSetCarriedItemPacket", "ClientboundSetHeldSlotPacket")
         }
+        // 1.21 rewrote vertex building: finished buffers are MeshData (BufferBuilder.RenderedBuffer before)
+        string(current.parsed >= "1.21") {
+            replace("BufferBuilder.RenderedBuffer", "MeshData")
+            replace("gui.screens.OptionsScreen;", "gui.screens.options.OptionsScreen;")
+        }
         // Minecraft.getTimer() became getDeltaTracker() in 1.21.2
         string(current.parsed >= "1.21.2") {
             replace(".getTimer()", ".getDeltaTracker()")

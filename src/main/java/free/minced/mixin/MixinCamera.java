@@ -1,5 +1,7 @@
 package free.minced.mixin;
 
+import free.minced.compat.Compat;
+
 import free.minced.Minced;
 import free.minced.modules.impl.misc.FreeCam;
 import free.minced.modules.impl.movement.Flight;
@@ -55,14 +57,14 @@ public abstract class MixinCamera {
     @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "setRotation", at = @At("HEAD"), ordinal = 0, argsOnly = true)
     private float crystalSilentYaw(float yaw) {
         if (!free.minced.crystal.rotation.RotationHandler.isSilentActive()) return yaw;
-        return net.minecraft.util.Mth.lerp(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true),
+        return net.minecraft.util.Mth.lerp(Compat.partialTick(true),
                 free.minced.crystal.rotation.RotationHandler.getPrevRenderYaw(), free.minced.crystal.rotation.RotationHandler.getRenderYaw());
     }
 
     @org.spongepowered.asm.mixin.injection.ModifyVariable(method = "setRotation", at = @At("HEAD"), ordinal = 1, argsOnly = true)
     private float crystalSilentPitch(float pitch) {
         if (!free.minced.crystal.rotation.RotationHandler.isSilentActive()) return pitch;
-        return net.minecraft.util.Mth.lerp(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true),
+        return net.minecraft.util.Mth.lerp(Compat.partialTick(true),
                 free.minced.crystal.rotation.RotationHandler.getPrevRenderPitch(), free.minced.crystal.rotation.RotationHandler.getRenderPitch());
     }
 }

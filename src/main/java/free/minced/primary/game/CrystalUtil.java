@@ -73,7 +73,7 @@ public final class CrystalUtil implements IHolder {
             if (difficulty == Difficulty.HARD) damage = damage * 3f / 2f;
         }
 
-        damage = CombatRules.getDamageAfterAbsorb(entity, damage, mc.level.damageSources().explosion(null, null),
+        damage = free.minced.compat.Compat.damageAfterAbsorb(entity, damage, mc.level.damageSources().explosion(null, null),
                 entity.getArmorValue(), (float) entity.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
 
         MobEffectInstance resistance = entity.getEffect(Effects.RESISTANCE);

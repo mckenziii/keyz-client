@@ -1,5 +1,7 @@
 package free.minced.modules.impl.render;
 
+import free.minced.compat.Compat;
+
 import com.mojang.blaze3d.vertex.PoseStack;
 import free.minced.events.Event;
 import free.minced.events.impl.render.Render3DEvent;
@@ -105,9 +107,9 @@ public class Trajectories extends Module {
         return free.minced.primary.math.MathHandler.getPrev(e, field, fallback);
     }
     private void calcTrajectory(Item item, float yaw) {
-        double x = DrawHandler.interpolate(getPrev(mc.player, "prevX", mc.player.getX()), mc.player.getX(), mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
-        double y = DrawHandler.interpolate(getPrev(mc.player, "prevY", mc.player.getY()), mc.player.getY(), mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
-        double z = DrawHandler.interpolate(getPrev(mc.player, "prevZ", mc.player.getZ()), mc.player.getZ(), mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        double x = DrawHandler.interpolate(getPrev(mc.player, "prevX", mc.player.getX()), mc.player.getX(), Compat.partialTick(false));
+        double y = DrawHandler.interpolate(getPrev(mc.player, "prevY", mc.player.getY()), mc.player.getY(), Compat.partialTick(false));
+        double z = DrawHandler.interpolate(getPrev(mc.player, "prevZ", mc.player.getZ()), mc.player.getZ(), Compat.partialTick(false));
 
         y = y + mc.player.getEyeHeight(mc.player.getPose()) - 0.1000000014901161;
 

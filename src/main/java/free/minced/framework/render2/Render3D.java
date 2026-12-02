@@ -1,5 +1,7 @@
 package free.minced.framework.render2;
 
+import free.minced.compat.Vertex;
+
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -41,10 +43,10 @@ public final class Render3D implements IHolder {
 
     private static void drawQuadVertex(PoseStack matrices, VertexConsumer buffer, Quad quad, Vec3 cameraPos) {
         PoseStack.Pose entry = matrices.last();
-        buffer.addVertex(entry, (float)(quad.x.x - cameraPos.x), (float)(quad.x.y - cameraPos.y), (float)(quad.x.z - cameraPos.z)).setColor(quad.color);
-        buffer.addVertex(entry, (float)(quad.y.x - cameraPos.x), (float)(quad.y.y - cameraPos.y), (float)(quad.y.z - cameraPos.z)).setColor(quad.color);
-        buffer.addVertex(entry, (float)(quad.w.x - cameraPos.x), (float)(quad.w.y - cameraPos.y), (float)(quad.w.z - cameraPos.z)).setColor(quad.color);
-        buffer.addVertex(entry, (float)(quad.z.x - cameraPos.x), (float)(quad.z.y - cameraPos.y), (float)(quad.z.z - cameraPos.z)).setColor(quad.color);
+        Vertex.add(buffer, entry, (float)(quad.x.x - cameraPos.x), (float)(quad.x.y - cameraPos.y), (float)(quad.x.z - cameraPos.z), quad.color);
+        Vertex.add(buffer, entry, (float)(quad.y.x - cameraPos.x), (float)(quad.y.y - cameraPos.y), (float)(quad.y.z - cameraPos.z), quad.color);
+        Vertex.add(buffer, entry, (float)(quad.w.x - cameraPos.x), (float)(quad.w.y - cameraPos.y), (float)(quad.w.z - cameraPos.z), quad.color);
+        Vertex.add(buffer, entry, (float)(quad.z.x - cameraPos.x), (float)(quad.z.y - cameraPos.y), (float)(quad.z.z - cameraPos.z), quad.color);
     }
 
     public static void drawQuad(Vec3 x, Vec3 y, Vec3 w, Vec3 z, int color, boolean depth) {

@@ -1,5 +1,7 @@
 package free.minced.modules.impl.render;
 
+import free.minced.compat.Vertex;
+
 import free.minced.compat.Compat;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -70,9 +72,9 @@ public class BlowParticles extends Module {
             free.minced.framework.render.RenderSystemCompat.enableDepthTest();
             free.minced.framework.render.RenderSystemCompat.depthMask(false);
 free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
-            BufferBuilder BUILDER = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+            BufferBuilder BUILDER = Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
             particles.forEach(p -> p.render(BUILDER));
-            MeshData builtBuffer = BUILDER.build();
+            MeshData builtBuffer = Compat.build(BUILDER);
             if (builtBuffer != null) {
                 free.minced.framework.render.RendererCompat.draw(builtBuffer);
             }
@@ -133,9 +135,9 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
         }
 
         public static Vec3 interpolatePos(float prevposX, float prevposY, float prevposZ, float posX, float posY, float posZ) {
-            double x = prevposX + ((posX - prevposX) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).x();
-            double y = prevposY + ((posY - prevposY) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).y();
-            double z = prevposZ + ((posZ - prevposZ) * mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).z();
+            double x = prevposX + ((posX - prevposX) * Compat.partialTick(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).x();
+            double y = prevposY + ((posY - prevposY) * Compat.partialTick(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).y();
+            double z = prevposZ + ((posZ - prevposZ) * Compat.partialTick(false)) - free.minced.framework.render.CameraCompat.getPos(mc.getEntityRenderDispatcher().camera).z();
             return new Vec3(x, y, z);
         }
         public static Color injectAlpha(final Color color, final int alpha) {
@@ -159,10 +161,10 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
 
             Matrix4f matrix1 = matrices.last().pose();
 
-            bufferBuilder.addVertex(matrix1, 0, -0.25F, 0).setUv(0f, 1f).setColor(injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
-            bufferBuilder.addVertex(matrix1, -0.25F, -0.25F, 0).setUv(1f, 1f).setColor(injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
-            bufferBuilder.addVertex(matrix1, -0.25F, 0, 0).setUv(1f, 0).setColor(injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
-            bufferBuilder.addVertex(matrix1, 0, 0, 0).setUv(0, 0).setColor(injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, 0, -0.25F, 0, 0f, 1f, injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, -0.25F, -0.25F, 0, 1f, 1f, injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, -0.25F, 0, 0, 1f, 0, injectAlpha(color2, (int) (255 * ((float) age / (float) maxAge))).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, 0, 0, 0, 0, 0, injectAlpha(color1, (int) (255 * ((float) age / (float) maxAge))).getRGB());
         }
 
     }

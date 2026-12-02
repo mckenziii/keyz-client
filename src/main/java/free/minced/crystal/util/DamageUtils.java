@@ -183,7 +183,10 @@ public class DamageUtils {
       DamageSource damageSource = attacker instanceof Player player
          ? CrystalPvP.mc.level.damageSources().playerAttack(player)
          : CrystalPvP.mc.level.damageSources().mobAttack(attacker);
+      //? if >=1.21 {
       ItemStack stack = attacker.getWeaponItem();
+      //?} else
+      /*ItemStack stack = attacker.getMainHandItem();*/
       float enchantDamage = 0.0F;
       if (attacker instanceof Player playerEntity) {
          float charge = playerEntity.getAttackStrengthScale(0.5F);
@@ -255,7 +258,7 @@ public class DamageUtils {
          }
       }
 
-      damage = CombatRules.getDamageAfterAbsorb(entity, damage, damageSource, getArmor(entity), (float)entity.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
+      damage = free.minced.compat.Compat.damageAfterAbsorb(entity, damage, damageSource, getArmor(entity), (float)entity.getAttributeValue(Attributes.ARMOR_TOUGHNESS));
       damage = resistanceReduction(entity, damage);
       damage = protectionReduction(entity, damage, damageSource);
       return Math.max(damage, 0.0F);

@@ -1,5 +1,7 @@
 package free.minced.framework.font;
 
+import free.minced.compat.Compat;
+
 import net.minecraft.resources.Identifier;
 
 public final class Texture {
@@ -7,11 +9,11 @@ public final class Texture {
     }
 
     public static Identifier of(String path) {
-        return Identifier.fromNamespaceAndPath("minced", validatePath(path));
+        return Compat.id("minced", validatePath(path));
     }
 
     public static Identifier of(Identifier i) {
-        return Identifier.fromNamespaceAndPath(i.getNamespace(), i.getPath());
+        return Compat.id(i.getNamespace(), i.getPath());
     }
 
     static String validatePath(String path) {

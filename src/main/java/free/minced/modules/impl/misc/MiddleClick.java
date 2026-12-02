@@ -91,7 +91,7 @@ public class MiddleClick extends Module {
                 if (!Minced.getInstance().getModuleHandler().get(MiddleClick.class).getInventory().isEnabled() || (Minced.getInstance().getModuleHandler().get(MiddleClick.class).getInventory().isEnabled() && epSlot1 != -1)) {
                     if (epSlot1 != -1) {
                         free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(epSlot1));
-                        IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
+                        IHolder.sendSequencedPacket(id -> free.minced.compat.Compat.useItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
                         free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
                     }
                 } else {
@@ -103,7 +103,7 @@ public class MiddleClick extends Module {
 
                         free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(bestEmptySlotH));
 
-                        IHolder.sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
+                        IHolder.sendSequencedPacket(id -> free.minced.compat.Compat.useItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
 
                         // back to the slot you're holding (epSlot1 is always -1 here, which the server rejects)
                         free.minced.primary.IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));

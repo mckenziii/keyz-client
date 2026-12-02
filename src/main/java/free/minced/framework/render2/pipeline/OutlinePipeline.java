@@ -33,9 +33,9 @@ import org.joml.Vector4fc;
 
 public class OutlinePipeline {
     //? if >=1.21.6 {
-    private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("minced", "pipeline/outline");
-    private static final Identifier VERTEX_SHADER = Identifier.fromNamespaceAndPath("minced", "core/outline");
-    private static final Identifier FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("minced", "core/outline");
+    private static final Identifier PIPELINE_ID = Compat.id("minced", "pipeline/outline");
+    private static final Identifier VERTEX_SHADER = Compat.id("minced", "core/outline");
+    private static final Identifier FRAGMENT_SHADER = Compat.id("minced", "core/outline");
     private static final Vector3f MODEL_OFFSET = new Vector3f(0.0f, 0.0f, 0.0f);
     private static final Matrix4f TEXTURE_MATRIX = new Matrix4f();
     private static final RenderPipeline PIPELINE = RenderPipelines.register(RenderPipeline.builder(

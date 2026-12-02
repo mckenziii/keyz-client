@@ -1,5 +1,7 @@
 package free.minced.framework.render;
 
+import free.minced.compat.Vertex;
+
 import free.minced.compat.GuiMatrix;
 
 import free.minced.compat.Compat;
@@ -70,7 +72,7 @@ public class DrawHandler implements IHolder {
     public static void onRender3D(PoseStack stack) {
         RenderSystemCompat.reset();
         if (!FILLED_QUEUE.isEmpty() || !FADE_QUEUE.isEmpty() || !FILLED_SIDE_QUEUE.isEmpty()) {
-            BufferBuilder BUILDER = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder BUILDER = Compat.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
             FILLED_QUEUE.forEach(action -> setFilledBoxVertexes(BUILDER, stack.last().pose(), action.box(), action.color()));
 
@@ -78,7 +80,7 @@ public class DrawHandler implements IHolder {
 
             FILLED_SIDE_QUEUE.forEach(action -> setFilledSidePoints(BUILDER, stack.last().pose(), action.box, action.color(), action.side()));
 
-            free.minced.framework.render.RendererCompat.draw(BUILDER.buildOrThrow());
+            free.minced.framework.render.RendererCompat.draw(Compat.build(BUILDER));
 
             FADE_QUEUE.clear();
             FILLED_SIDE_QUEUE.clear();
@@ -138,7 +140,7 @@ public class DrawHandler implements IHolder {
     }
     /** The entity's hitbox at its smoothed (render) position this frame, so ESP boxes don't jitter. */
     public static AABB interpolatedBox(Entity e) {
-        float delta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float delta = Compat.partialTick(false);
         double x = e.xOld + (e.getX() - e.xOld) * delta;
         double y = e.yOld + (e.getY() - e.yOld) * delta;
         double z = e.zOld + (e.getZ() - e.zOld) * delta;
@@ -209,44 +211,44 @@ public class DrawHandler implements IHolder {
         float maxZ = (float) (box.maxZ - CameraCompat.getPos(cam).z());
 
         if (dir == Direction.DOWN) {
-            buffer.addVertex(matrix, minX, minY, minZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, minY, minZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, minY, maxZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, minX, minY, maxZ).setColor(c.getRGB());
+            Vertex.add(buffer, matrix, minX, minY, minZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, minY, minZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, minY, maxZ, c.getRGB());
+            Vertex.add(buffer, matrix, minX, minY, maxZ, c.getRGB());
         }
 
         if (dir == Direction.NORTH) {
-            buffer.addVertex(matrix, minX, minY, minZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, minX, maxY, minZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, maxY, minZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, minY, minZ).setColor(c.getRGB());
+            Vertex.add(buffer, matrix, minX, minY, minZ, c.getRGB());
+            Vertex.add(buffer, matrix, minX, maxY, minZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, maxY, minZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, minY, minZ, c.getRGB());
         }
 
         if (dir == Direction.EAST) {
-            buffer.addVertex(matrix, maxX, minY, minZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, maxY, minZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, maxY, maxZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, minY, maxZ).setColor(c.getRGB());
+            Vertex.add(buffer, matrix, maxX, minY, minZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, maxY, minZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, maxY, maxZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, minY, maxZ, c.getRGB());
         }
         if (dir == Direction.SOUTH) {
-            buffer.addVertex(matrix, minX, minY, maxZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, minY, maxZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, maxY, maxZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, minX, maxY, maxZ).setColor(c.getRGB());
+            Vertex.add(buffer, matrix, minX, minY, maxZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, minY, maxZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, maxY, maxZ, c.getRGB());
+            Vertex.add(buffer, matrix, minX, maxY, maxZ, c.getRGB());
         }
 
         if (dir == Direction.WEST) {
-            buffer.addVertex(matrix, minX, minY, minZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, minX, minY, maxZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, minX, maxY, maxZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, minX, maxY, minZ).setColor(c.getRGB());
+            Vertex.add(buffer, matrix, minX, minY, minZ, c.getRGB());
+            Vertex.add(buffer, matrix, minX, minY, maxZ, c.getRGB());
+            Vertex.add(buffer, matrix, minX, maxY, maxZ, c.getRGB());
+            Vertex.add(buffer, matrix, minX, maxY, minZ, c.getRGB());
         }
 
         if (dir == Direction.UP) {
-            buffer.addVertex(matrix, minX, maxY, minZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, minX, maxY, maxZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, maxY, maxZ).setColor(c.getRGB());
-            buffer.addVertex(matrix, maxX, maxY, minZ).setColor(c.getRGB());
+            Vertex.add(buffer, matrix, minX, maxY, minZ, c.getRGB());
+            Vertex.add(buffer, matrix, minX, maxY, maxZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, maxY, maxZ, c.getRGB());
+            Vertex.add(buffer, matrix, maxX, maxY, minZ, c.getRGB());
         }
     }
 
@@ -260,35 +262,35 @@ public class DrawHandler implements IHolder {
         float maxY = (float) (box.maxY - CameraCompat.getPos(cam).y());
         float maxZ = (float) (box.maxZ - CameraCompat.getPos(cam).z());
 
-        bufferBuilder.addVertex(m, minX, minY, minZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, minY, minZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, minY, maxZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, minX, minY, maxZ).setColor(c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, minY, minZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, minY, minZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, minY, maxZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, minY, maxZ, c.getRGB());
 
-        bufferBuilder.addVertex(m, minX, minY, minZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, minX, maxY, minZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, maxY, minZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, minY, minZ).setColor(c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, minY, minZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, maxY, minZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, maxY, minZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, minY, minZ, c.getRGB());
 
-        bufferBuilder.addVertex(m, maxX, minY, minZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, maxY, minZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, maxY, maxZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, minY, maxZ).setColor(c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, minY, minZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, maxY, minZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, maxY, maxZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, minY, maxZ, c.getRGB());
 
-        bufferBuilder.addVertex(m, minX, minY, maxZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, minY, maxZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, maxY, maxZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, minX, maxY, maxZ).setColor(c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, minY, maxZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, minY, maxZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, maxY, maxZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, maxY, maxZ, c.getRGB());
 
-        bufferBuilder.addVertex(m, minX, minY, minZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, minX, minY, maxZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, minX, maxY, maxZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, minX, maxY, minZ).setColor(c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, minY, minZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, minY, maxZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, maxY, maxZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, maxY, minZ, c.getRGB());
 
-        bufferBuilder.addVertex(m, minX, maxY, minZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, minX, maxY, maxZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, maxY, maxZ).setColor(c.getRGB());
-        bufferBuilder.addVertex(m, maxX, maxY, minZ).setColor(c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, maxY, minZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, minX, maxY, maxZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, maxY, maxZ, c.getRGB());
+        Vertex.add(bufferBuilder, m, maxX, maxY, minZ, c.getRGB());
     }
 
     public static void setFilledFadePoints(AABB box, BufferBuilder buffer, Matrix4f posMatrix, Color c, Color c1) {
@@ -302,30 +304,30 @@ public class DrawHandler implements IHolder {
 
         free.minced.framework.render.RenderSystemCompat.enableCull();
 
-        buffer.addVertex(posMatrix, minX, minY, minZ).setColor(c.getRGB());
-        buffer.addVertex(posMatrix, minX, maxY, minZ).setColor(c1.getRGB());
-        buffer.addVertex(posMatrix, maxX, maxY, minZ).setColor(c1.getRGB());
-        buffer.addVertex(posMatrix, maxX, minY, minZ).setColor(c.getRGB());
+        Vertex.add(buffer, posMatrix, minX, minY, minZ, c.getRGB());
+        Vertex.add(buffer, posMatrix, minX, maxY, minZ, c1.getRGB());
+        Vertex.add(buffer, posMatrix, maxX, maxY, minZ, c1.getRGB());
+        Vertex.add(buffer, posMatrix, maxX, minY, minZ, c.getRGB());
 
-        buffer.addVertex(posMatrix, maxX, minY, minZ).setColor(c.getRGB());
-        buffer.addVertex(posMatrix, maxX, maxY, minZ).setColor(c1.getRGB());
-        buffer.addVertex(posMatrix, maxX, maxY, maxZ).setColor(c1.getRGB());
-        buffer.addVertex(posMatrix, maxX, minY, maxZ).setColor(c.getRGB());
+        Vertex.add(buffer, posMatrix, maxX, minY, minZ, c.getRGB());
+        Vertex.add(buffer, posMatrix, maxX, maxY, minZ, c1.getRGB());
+        Vertex.add(buffer, posMatrix, maxX, maxY, maxZ, c1.getRGB());
+        Vertex.add(buffer, posMatrix, maxX, minY, maxZ, c.getRGB());
 
-        buffer.addVertex(posMatrix, minX, minY, maxZ).setColor(c.getRGB());
-        buffer.addVertex(posMatrix, maxX, minY, maxZ).setColor(c.getRGB());
-        buffer.addVertex(posMatrix, maxX, maxY, maxZ).setColor(c1.getRGB());
-        buffer.addVertex(posMatrix, minX, maxY, maxZ).setColor(c1.getRGB());
+        Vertex.add(buffer, posMatrix, minX, minY, maxZ, c.getRGB());
+        Vertex.add(buffer, posMatrix, maxX, minY, maxZ, c.getRGB());
+        Vertex.add(buffer, posMatrix, maxX, maxY, maxZ, c1.getRGB());
+        Vertex.add(buffer, posMatrix, minX, maxY, maxZ, c1.getRGB());
 
-        buffer.addVertex(posMatrix, minX, minY, minZ).setColor(c.getRGB());
-        buffer.addVertex(posMatrix, minX, minY, maxZ).setColor(c.getRGB());
-        buffer.addVertex(posMatrix, minX, maxY, maxZ).setColor(c1.getRGB());
-        buffer.addVertex(posMatrix, minX, maxY, minZ).setColor(c1.getRGB());
+        Vertex.add(buffer, posMatrix, minX, minY, minZ, c.getRGB());
+        Vertex.add(buffer, posMatrix, minX, minY, maxZ, c.getRGB());
+        Vertex.add(buffer, posMatrix, minX, maxY, maxZ, c1.getRGB());
+        Vertex.add(buffer, posMatrix, minX, maxY, minZ, c1.getRGB());
 
-        buffer.addVertex(posMatrix, minX, maxY, minZ).setColor(c1.getRGB());
-        buffer.addVertex(posMatrix, minX, maxY, maxZ).setColor(c1.getRGB());
-        buffer.addVertex(posMatrix, maxX, maxY, maxZ).setColor(c1.getRGB());
-        buffer.addVertex(posMatrix, maxX, maxY, minZ).setColor(c1.getRGB());
+        Vertex.add(buffer, posMatrix, minX, maxY, minZ, c1.getRGB());
+        Vertex.add(buffer, posMatrix, minX, maxY, maxZ, c1.getRGB());
+        Vertex.add(buffer, posMatrix, maxX, maxY, maxZ, c1.getRGB());
+        Vertex.add(buffer, posMatrix, maxX, maxY, minZ, c1.getRGB());
 
         free.minced.framework.render.RenderSystemCompat.disableCull();
     }
@@ -334,8 +336,8 @@ public class DrawHandler implements IHolder {
     public static void vertexLine(@NotNull PoseStack matrices, @NotNull VertexConsumer buffer, float x1, float y1, float z1, float x2, float y2, float z2, @NotNull Color lineColor) {
         PoseStack.Pose entry = matrices.last();
         Vector3f normalVec = getNormal(x1, y1, z1, x2, y2, z2);
-        Compat.lineWidth(buffer.addVertex(entry, x1, y1, z1).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec.x(), normalVec.y(), normalVec.z()), LINE_WIDTH);
-        Compat.lineWidth(buffer.addVertex(entry, x2, y2, z2).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec.x(), normalVec.y(), normalVec.z()), LINE_WIDTH);
+        Vertex.addLine(buffer, entry, x1, y1, z1, lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha(), entry, normalVec.x(), normalVec.y(), normalVec.z(), LINE_WIDTH);
+        Vertex.addLine(buffer, entry, x2, y2, z2, lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha(), entry, normalVec.x(), normalVec.y(), normalVec.z(), LINE_WIDTH);
     }
 
     public static @NotNull Vector3f getNormal(float x1, float y1, float z1, float x2, float y2, float z2) {
@@ -421,7 +423,7 @@ public class DrawHandler implements IHolder {
             //? if >=1.21.5 {
             com.mojang.blaze3d.pipeline.RenderPipeline pipeline = net.minecraft.client.renderer.RenderPipelines.register(
                     com.mojang.blaze3d.pipeline.RenderPipeline.builder(net.minecraft.client.renderer.RenderPipelines.LINES_SNIPPET)
-                            .withLocation(Identifier.fromNamespaceAndPath("minced", "pipeline/lines_through_walls"))
+                            .withLocation(Compat.id("minced", "pipeline/lines_through_walls"))
                             .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST)
                             .withDepthWrite(false)
                             .build());
@@ -454,7 +456,7 @@ public class DrawHandler implements IHolder {
     }
 
     public static void drawTargetEsp(PoseStack stack, Entity target) {
-        float tickDelta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float tickDelta = Compat.partialTick(false);
         double cs = prevCircleStep + (circleStep - prevCircleStep) * tickDelta;
         double prevX = getEntityPrevX(target);
         double prevY = getEntityPrevY(target);
@@ -485,8 +487,8 @@ public class DrawHandler implements IHolder {
             float z2 = (float) (z + Math.sin(nextAngle) * radius);
             Vector3f normal = getNormal(x1, (float) ringY, z1, x2, (float) ringY, z2);
 
-            Compat.lineWidth(buffer.addVertex(entry, x1, (float) ringY, z1).setColor(ringColor.getRGB()).setNormal(entry, normal.x(), normal.y(), normal.z()), 2.0f);
-            Compat.lineWidth(buffer.addVertex(entry, x2, (float) ringY, z2).setColor(ringColor.getRGB()).setNormal(entry, normal.x(), normal.y(), normal.z()), 2.0f);
+            Vertex.addLine(buffer, entry, x1, (float) ringY, z1, ringColor.getRGB(), entry, normal.x(), normal.y(), normal.z(), 2.0f);
+            Vertex.addLine(buffer, entry, x2, (float) ringY, z2, ringColor.getRGB(), entry, normal.x(), normal.y(), normal.z(), 2.0f);
         }
 
         immediate.endBatch();
