@@ -1,5 +1,7 @@
 package free.minced.primary.game;
 
+import free.minced.compat.Compat;
+
 import free.minced.Minced;
 import free.minced.modules.impl.combat.AntiBot;
 import free.minced.primary.IHolder;
@@ -90,7 +92,7 @@ public final class CrystalUtil implements IHolder {
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = entity.getItemBySlot(slot);
             for (var entry : stack.getEnchantments().entrySet()) {
-                String id = entry.getKey().unwrapKey().map(key -> key.identifier().toString()).orElse("");
+                String id = entry.getKey().unwrapKey().map(Compat::keyId).orElse("");
                 if (id.equals("minecraft:protection")) points += entry.getIntValue();
                 else if (id.equals("minecraft:blast_protection")) points += entry.getIntValue() * 2;
             }

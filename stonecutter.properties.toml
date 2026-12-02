@@ -1,0 +1,16 @@
+# Settings shared by every version, then one section per Stonecutter version.
+# See https://stonecutter.kikugie.dev/wiki/config/properties#centralized-properties
+mod.version = "1.1.1"
+mod.archives = "KeYZClient"
+
+deps.fabric_loader = "0.20.1"
+loomx.loom_version = "1.19-SNAPSHOT"
+
+["1.21.10"]
+# Minecraft versions this jar runs on (fabric.mod.json)
+mod.mc_compat = ">=1.21.9 <=1.21.10"
+deps.fabric_api = "0.138.4+1.21.10"
+
+["1.21.11"]
+mod.mc_compat = "1.21.11"
+deps.fabric_api = "0.141.6+1.21.11"

@@ -1,5 +1,8 @@
 package free.minced.bsefndr;
 
+// Only where BseFndr is bundled (see stonecutter.gradle.kts); KeYZ loads this by reflection.
+//? if bsefndr {
+
 import dev.bsefndr.api.BseFndrApi.HostedModule;
 import dev.bsefndr.api.BseFndrApi.HostedSetting;
 import free.minced.events.Event;
@@ -157,3 +160,4 @@ public class BseFndrModule extends Module {
         return null;
     }
 }
+//?}

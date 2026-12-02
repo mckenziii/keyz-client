@@ -1,0 +1,25 @@
+plugins {
+    id("dev.kikugie.stonecutter")
+}
+
+// The version the code is currently switched to (Stonecutter rewrites the //? comments when this changes)
+stonecutter active "1.21.11"
+
+// Version-specific code is marked in the source with //? if <condition> { ... //?} comments.
+// See https://stonecutter.kikugie.dev/wiki/config/params
+stonecutter parameters {
+    // BseFndr (Base Finding + Donut panels) is bundled only where a BseFndr build exists
+    constants["bsefndr"] = current.version == "1.21.11"
+
+    replacements {
+        // Mojang renamed ResourceLocation to Identifier in 1.21.11
+        string(current.parsed >= "1.21.11") {
+            replace("ResourceLocation", "Identifier")
+            // classes Mojang moved into new packages in 1.21.11
+            replace("import net.minecraft.Util;", "import net.minecraft.util.Util;")
+            replace("entity.vehicle.Boat;", "entity.vehicle.boat.Boat;")
+            replace("entity.projectile.ThrownEnderpearl;", "entity.projectile.throwableitemprojectile.ThrownEnderpearl;")
+            replace("entity.projectile.Arrow;", "entity.projectile.arrow.Arrow;")
+        }
+    }
+}

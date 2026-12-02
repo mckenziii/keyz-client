@@ -1,6 +1,7 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.crystal.util;
 
+import free.minced.compat.Compat;
 import free.minced.crystal.CrystalPvP;
 import free.minced.crystal.rotation.Rotation;
 import net.minecraft.core.BlockPos;
@@ -15,7 +16,7 @@ public final class RotationUtils {
    }
 
    public static BlockPos getCameraBlockPos() {
-      return CrystalPvP.mc.gameRenderer.getMainCamera().blockPosition();
+      return Compat.blockPos(CrystalPvP.mc.gameRenderer.getMainCamera());
    }
 
    public static BlockPos getEyesBlockPos() {

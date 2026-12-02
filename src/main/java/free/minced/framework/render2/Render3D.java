@@ -3,7 +3,10 @@ package free.minced.framework.render2;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.renderer.MultiBufferSource;
+//? if >=1.21.11 {
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+//?} else
+/*import net.minecraft.client.renderer.RenderType;*/
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -27,7 +30,10 @@ public final class Render3D implements IHolder {
 
     public static void renderQuads(PoseStack matrices, MultiBufferSource.BufferSource immediate, Vec3 cameraPos) {
         if (QUAD.isEmpty() && QUAD_DEPTH.isEmpty()) return;
+        //? if >=1.21.11 {
         VertexConsumer buffer = immediate.getBuffer(RenderTypes.debugFilledBox());
+        //?} else
+        /*VertexConsumer buffer = immediate.getBuffer(RenderType.debugFilledBox());*/
         for (Quad quad : QUAD) drawQuadVertex(matrices, buffer, quad, cameraPos);
         for (Quad quad : QUAD_DEPTH) drawQuadVertex(matrices, buffer, quad, cameraPos);
         QUAD.clear(); QUAD_DEPTH.clear();

@@ -1,5 +1,6 @@
 package free.minced.framework.particle;
 
+import free.minced.compat.Compat;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -76,14 +77,14 @@ public class CustomParticle implements IHolder {
         PoseStack matrices = new PoseStack();
         Matrix4f matrix = matrices.last().pose();
 
-        matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
-        matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
+        matrices.mulPose(Axis.XP.rotationDegrees(Compat.pitch(camera)));
+        matrices.mulPose(Axis.YP.rotationDegrees(Compat.yaw(camera) + 180.0F));
 
         Vec3 renderPos = getRenderPos(prevPosition, position);
         matrices.translate(renderPos.x(), renderPos.y(), renderPos.z());
 
-        matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
-        matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+        matrices.mulPose(Axis.YP.rotationDegrees(-Compat.yaw(camera)));
+        matrices.mulPose(Axis.XP.rotationDegrees(Compat.pitch(camera)));
 
         builder.addVertex(matrix, 0, -currentSize, 0).setUv(0.0F, 1.0F).setColor(renderColor.getRGB());
         builder.addVertex(matrix, -currentSize, -currentSize, 0).setUv(1.0F, 1.0F).setColor(renderColor.getRGB());

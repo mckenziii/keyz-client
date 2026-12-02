@@ -35,7 +35,8 @@ public abstract class MixinCamera {
         }
     }
     @Inject(method = "setup", at = @At("TAIL"))
-    private void updateHook(Level area, Entity focusedEntity, boolean thirdPerson, boolean inverseView, float tickDelta, CallbackInfo ci) {
+    // no target parameters: setup's first one is a Level from 1.21.11, a BlockGetter before
+    private void updateHook(CallbackInfo ci) {
         if (Minced.getInstance().getModuleHandler().get(FreeCam.class).isEnabled()) {
             this.detached = true;
         }

@@ -1,5 +1,6 @@
 package free.minced.modules.impl.combat;
 
+import free.minced.compat.Compat;
 
 import free.minced.Minced;
 import free.minced.events.Event;
@@ -145,8 +146,8 @@ public class TPAura extends Module {
                     float z2 = (float) (z + Math.sin(nextAngle) * radius);
                     Vector3f normal = DrawHandler.getNormal(x1, (float) y, z1, x2, (float) y, z2);
 
-                    buffer.addVertex(stack.last(), x1, (float) y, z1).setColor(color).setNormal(stack.last(), normal).setLineWidth(2.0f);
-                    buffer.addVertex(stack.last(), x2, (float) y, z2).setColor(color).setNormal(stack.last(), normal).setLineWidth(2.0f);
+                    Compat.lineWidth(buffer.addVertex(stack.last(), x1, (float) y, z1).setColor(color).setNormal(stack.last(), normal), 2.0f);
+                    Compat.lineWidth(buffer.addVertex(stack.last(), x2, (float) y, z2).setColor(color).setNormal(stack.last(), normal), 2.0f);
                 }
                 immediate.endBatch();
                 RenderSystemCompat.enableCull();

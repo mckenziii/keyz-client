@@ -1,5 +1,6 @@
 package free.minced.modules.impl.render;
 
+import free.minced.compat.Compat;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import free.minced.events.Event;
@@ -150,11 +151,11 @@ free.minced.framework.render.RenderSystemCompat.setShader(() -> null);
             Vec3 pos = interpolatePos(prevposX, prevposY, prevposZ, posX, posY, posZ);
 
             PoseStack matrices = new PoseStack();
-            matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
-            matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
+            matrices.mulPose(Axis.XP.rotationDegrees(Compat.pitch(camera)));
+            matrices.mulPose(Axis.YP.rotationDegrees(Compat.yaw(camera) + 180.0F));
             matrices.translate(pos.x, pos.y, pos.z);
-            matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
-            matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+            matrices.mulPose(Axis.YP.rotationDegrees(-Compat.yaw(camera)));
+            matrices.mulPose(Axis.XP.rotationDegrees(Compat.pitch(camera)));
 
             Matrix4f matrix1 = matrices.last().pose();
 

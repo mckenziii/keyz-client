@@ -1,5 +1,6 @@
 package free.minced.framework.render2.pipeline;
 
+import free.minced.compat.Compat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -111,11 +112,11 @@ public class OutlinePipeline {
         int size = this.dataBuffer.remaining();
         if (this.uniformBuffer == null || this.uniformBuffer.size() < (long) size) {
             if (this.uniformBuffer != null) this.uniformBuffer.close();
-            this.uniformBuffer = RenderSystem.getDevice().createBuffer(() -> "minced:outline_uniform", 136, (long) size);
+            this.uniformBuffer = Compat.createBuffer(() -> "minced:outline_uniform", 136, (long) size);
         }
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         encoder.writeToBuffer(this.uniformBuffer.slice(), this.dataBuffer);
-        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+        GpuBufferSlice dynamicTransforms = Compat.writeTransform(
             (Matrix4fc) RenderSystem.getModelViewMatrix(), (Vector4fc) COLOR_MODULATOR, (Vector3fc) MODEL_OFFSET, (Matrix4fc) TEXTURE_MATRIX);
         try (RenderPass renderPass = encoder.createRenderPass(
             () -> "minced:outline_pass",

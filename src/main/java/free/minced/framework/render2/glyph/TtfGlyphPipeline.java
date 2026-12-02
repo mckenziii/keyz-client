@@ -1,5 +1,6 @@
 package free.minced.framework.render2.glyph;
 
+import free.minced.compat.Compat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -10,7 +11,11 @@ import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+//? if >=1.21.11 {
 import com.mojang.blaze3d.textures.GpuSampler;
+//?} else {
+/*import com.mojang.blaze3d.textures.AddressMode;
+*///?}
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -139,15 +144,20 @@ public class TtfGlyphPipeline {
         int size = this.dataBuffer.remaining();
         if (this.uniformBuffer == null || this.uniformBuffer.size() < (long) size) {
             if (this.uniformBuffer != null) this.uniformBuffer.close();
-            this.uniformBuffer = RenderSystem.getDevice().createBuffer(() -> "minced:font_uniform", 136, (long) size);
+            this.uniformBuffer = Compat.createBuffer(() -> "minced:font_uniform", 136, (long) size);
         }
 
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         encoder.writeToBuffer(this.uniformBuffer.slice(), this.dataBuffer);
-        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+        GpuBufferSlice dynamicTransforms = Compat.writeTransform(
             (Matrix4fc) RenderSystem.getModelViewMatrix(), (Vector4fc) COLOR_MODULATOR,
             (Vector3fc) MODEL_OFFSET, (Matrix4fc) TEXTURE_MATRIX);
+        //? if >=1.21.11 {
         GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+        //?} else {
+        /*gpuTexture.setTextureFilter(FilterMode.LINEAR, false);
+        gpuTexture.setAddressMode(AddressMode.CLAMP_TO_EDGE);
+        *///?}
         GpuTextureView textureView = RenderSystem.getDevice().createTextureView(gpuTexture);
 
         try (RenderPass renderPass = encoder.createRenderPass(
@@ -157,7 +167,10 @@ public class TtfGlyphPipeline {
         )) {
             renderPass.setPipeline(PIPELINE);
             renderPass.setVertexBuffer(0, this.dummyVertexBuffer);
+            //? if >=1.21.11 {
             renderPass.bindTexture("Sampler0", textureView, sampler);
+            //?} else
+            /*renderPass.bindSampler("Sampler0", textureView);*/
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("DynamicTransforms", dynamicTransforms);
             renderPass.setUniform("FontData", this.uniformBuffer);

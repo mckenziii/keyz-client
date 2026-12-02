@@ -1,5 +1,6 @@
 package free.minced.modules.impl.combat;
 
+
 import com.mojang.blaze3d.systems.RenderSystem;
 import free.minced.events.Event;
 import free.minced.events.impl.player.UpdatePlayerEvent;

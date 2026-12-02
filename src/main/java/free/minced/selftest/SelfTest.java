@@ -246,7 +246,11 @@ public final class SelfTest implements IHolder {
     private static void bseFndrTests() {
         report.add("");
         report.add("== BseFndr (bundled base finding client)");
-        if (!free.minced.platform.Platform.isModLoaded("bsefndr")) {
+        // bundled only where a BseFndr build for this Minecraft version exists (the bsefndr constant)
+        boolean bundled = /*? if bsefndr {*/true/*?} else {*//*false*//*?}*/;
+        if (!bundled) {
+            report.add("SKIP  BseFndr isn't bundled for this Minecraft version yet");
+        } else if (!free.minced.platform.Platform.isModLoaded("bsefndr")) {
             report.add("FAIL  BseFndr isn't loaded (it should be inside the KeYZ jar)");
         } else {
             try {

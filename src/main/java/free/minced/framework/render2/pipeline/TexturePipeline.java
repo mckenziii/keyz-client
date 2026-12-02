@@ -1,5 +1,6 @@
 package free.minced.framework.render2.pipeline;
 
+import free.minced.compat.Compat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -152,11 +153,11 @@ public class TexturePipeline {
         int size = this.dataBuffer.remaining();
         if (this.uniformBuffer == null || this.uniformBuffer.size() < (long) size) {
             if (this.uniformBuffer != null) this.uniformBuffer.close();
-            this.uniformBuffer = RenderSystem.getDevice().createBuffer(() -> "minced:texture_uniform", 136, (long) size);
+            this.uniformBuffer = Compat.createBuffer(() -> "minced:texture_uniform", 136, (long) size);
         }
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         encoder.writeToBuffer(this.uniformBuffer.slice(), this.dataBuffer);
-        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+        GpuBufferSlice dynamicTransforms = Compat.writeTransform(
             (Matrix4fc) RenderSystem.getModelViewMatrix(), (Vector4fc) COLOR_MODULATOR, (Vector3fc) MODEL_OFFSET, (Matrix4fc) TEXTURE_MATRIX);
         // Through GlStateManager, not raw GL: Minecraft caches which texture is bound and skips binding one it
         // thinks is already there. Raw calls left that cache wrong, so the next text drawn with the same glyph

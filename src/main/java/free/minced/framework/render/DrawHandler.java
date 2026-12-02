@@ -1,5 +1,6 @@
 package free.minced.framework.render;
 
+import free.minced.compat.Compat;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -331,8 +332,8 @@ public class DrawHandler implements IHolder {
     public static void vertexLine(@NotNull PoseStack matrices, @NotNull VertexConsumer buffer, float x1, float y1, float z1, float x2, float y2, float z2, @NotNull Color lineColor) {
         PoseStack.Pose entry = matrices.last();
         Vector3f normalVec = getNormal(x1, y1, z1, x2, y2, z2);
-        buffer.addVertex(entry, x1, y1, z1).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec).setLineWidth(LINE_WIDTH);
-        buffer.addVertex(entry, x2, y2, z2).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec).setLineWidth(LINE_WIDTH);
+        Compat.lineWidth(buffer.addVertex(entry, x1, y1, z1).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec), LINE_WIDTH);
+        Compat.lineWidth(buffer.addVertex(entry, x2, y2, z2).setColor(lineColor.getRed(), lineColor.getGreen(), lineColor.getBlue(), lineColor.getAlpha()).setNormal(entry, normalVec), LINE_WIDTH);
     }
 
     public static @NotNull Vector3f getNormal(float x1, float y1, float z1, float x2, float y2, float z2) {
@@ -347,8 +348,8 @@ public class DrawHandler implements IHolder {
         PoseStack matrices = new PoseStack();
 
         net.minecraft.client.Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
-        matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
+        matrices.mulPose(Axis.XP.rotationDegrees(Compat.pitch(camera)));
+        matrices.mulPose(Axis.YP.rotationDegrees(Compat.yaw(camera) + 180.0F));
 
         Vec3 cameraPos = CameraCompat.getPos(camera);
         matrices.translate(x - cameraPos.x, y - cameraPos.y, z - cameraPos.z);
@@ -401,13 +402,19 @@ public class DrawHandler implements IHolder {
     public static double absSinAnimation(double input) {
         return Math.abs(1 + Math.sin(input)) / 2;
     }
+    //? if >=1.21.11 {
     private static net.minecraft.client.renderer.rendertype.RenderType linesThroughWalls;
+    //?} else
+    /*private static net.minecraft.client.renderer.RenderType linesThroughWalls;*/
 
     /**
      * Vanilla's line layer (normals + line width) without the depth test, so rings show through walls.
      * The RenderSystemCompat depth calls don't affect vanilla layers, which is why this needs its own pipeline.
      */
+    //? if >=1.21.11 {
     public static net.minecraft.client.renderer.rendertype.RenderType linesThroughWalls() {
+    //?} else
+    /*public static net.minecraft.client.renderer.RenderType linesThroughWalls() {*/
         if (linesThroughWalls == null) {
             com.mojang.blaze3d.pipeline.RenderPipeline pipeline = net.minecraft.client.renderer.RenderPipelines.register(
                     com.mojang.blaze3d.pipeline.RenderPipeline.builder(net.minecraft.client.renderer.RenderPipelines.LINES_SNIPPET)
@@ -415,8 +422,13 @@ public class DrawHandler implements IHolder {
                             .withDepthTestFunction(com.mojang.blaze3d.platform.DepthTestFunction.NO_DEPTH_TEST)
                             .withDepthWrite(false)
                             .build());
+            //? if >=1.21.11 {
             linesThroughWalls = net.minecraft.client.renderer.rendertype.RenderType.create("minced_lines_through_walls",
                     net.minecraft.client.renderer.rendertype.RenderSetup.builder(pipeline).createRenderSetup());
+            //?} else {
+            /*linesThroughWalls = net.minecraft.client.renderer.RenderType.create("minced_lines_through_walls", 1536, pipeline,
+                    net.minecraft.client.renderer.RenderType.CompositeState.builder().createCompositeState(false));
+            *///?}
         }
         return linesThroughWalls;
     }
@@ -453,8 +465,8 @@ public class DrawHandler implements IHolder {
             float z2 = (float) (z + Math.sin(nextAngle) * radius);
             Vector3f normal = getNormal(x1, (float) ringY, z1, x2, (float) ringY, z2);
 
-            buffer.addVertex(entry, x1, (float) ringY, z1).setColor(ringColor.getRGB()).setNormal(entry, normal).setLineWidth(2.0f);
-            buffer.addVertex(entry, x2, (float) ringY, z2).setColor(ringColor.getRGB()).setNormal(entry, normal).setLineWidth(2.0f);
+            Compat.lineWidth(buffer.addVertex(entry, x1, (float) ringY, z1).setColor(ringColor.getRGB()).setNormal(entry, normal), 2.0f);
+            Compat.lineWidth(buffer.addVertex(entry, x2, (float) ringY, z2).setColor(ringColor.getRGB()).setNormal(entry, normal), 2.0f);
         }
 
         immediate.endBatch();

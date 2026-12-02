@@ -21,13 +21,19 @@ public class MixinPlayerEntity {
 
     // Keep Sprint: skip the two things a knockback hit does to the attacker in 1.21.11 (slow to 60% and stop
     // sprinting). The old hook ran after every attack and sped you up by 1/0.6 even on hits that hadn't slowed you.
+    //? if >=1.21.11 {
     @Redirect(method = "causeExtraKnockback", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V"))
+    //?} else
+    /*@Redirect(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V"))*/
     private void keepSprintVelocity(Player player, Vec3 velocity) {
         if (player == IHolder.mc.player && keepSprint()) return;
         player.setDeltaMovement(velocity);
     }
 
+    //? if >=1.21.11 {
     @Redirect(method = "causeExtraKnockback", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;setSprinting(Z)V"))
+    //?} else
+    /*@Redirect(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;setSprinting(Z)V"))*/
     private void keepSprintState(Player player, boolean sprinting) {
         if (player == IHolder.mc.player && keepSprint()) return;
         player.setSprinting(sprinting);

@@ -1,5 +1,6 @@
 package free.minced.framework.render2.pipeline;
 
+import free.minced.compat.Compat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -10,7 +11,11 @@ import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+//? if >=1.21.11 {
 import com.mojang.blaze3d.textures.GpuSampler;
+//?} else {
+/*import com.mojang.blaze3d.textures.AddressMode;
+*///?}
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.textures.TextureFormat;
@@ -100,9 +105,14 @@ public class BlurPipeline {
         CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
         encoder.copyTextureToTexture(client.getMainRenderTarget().getColorTexture(), this.copyTexture, 0, 0, 0, 0, 0, fbWidth, fbHeight);
         encoder.writeToBuffer(this.uniformBuffer.slice(), this.dataBuffer);
-        GpuBufferSlice dynamicTransforms = RenderSystem.getDynamicUniforms().writeTransform(
+        GpuBufferSlice dynamicTransforms = Compat.writeTransform(
             (Matrix4fc) RenderSystem.getModelViewMatrix(), (Vector4fc) COLOR_MODULATOR, (Vector3fc) MODEL_OFFSET, (Matrix4fc) TEXTURE_MATRIX);
+        //? if >=1.21.11 {
         GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR);
+        //?} else {
+        /*this.copyTexture.setTextureFilter(FilterMode.LINEAR, false);
+        this.copyTexture.setAddressMode(AddressMode.CLAMP_TO_EDGE);
+        *///?}
         try (RenderPass renderPass = encoder.createRenderPass(
             () -> "minced:blur_pass",
             client.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(),
@@ -110,7 +120,10 @@ public class BlurPipeline {
         )) {
             renderPass.setPipeline(PIPELINE);
             renderPass.setVertexBuffer(0, this.dummyVertexBuffer);
+            //? if >=1.21.11 {
             renderPass.bindTexture("Sampler0", this.copyTextureView, sampler);
+            //?} else
+            /*renderPass.bindSampler("Sampler0", this.copyTextureView);*/
             RenderSystem.bindDefaultUniforms(renderPass);
             renderPass.setUniform("DynamicTransforms", dynamicTransforms);
             renderPass.setUniform("BlurData", this.uniformBuffer);
@@ -148,7 +161,7 @@ public class BlurPipeline {
         int size = this.dataBuffer.remaining();
         if (this.uniformBuffer == null || this.uniformBuffer.size() < (long) size) {
             if (this.uniformBuffer != null) this.uniformBuffer.close();
-            this.uniformBuffer = RenderSystem.getDevice().createBuffer(() -> "minced:blur_uniform", 136, (long) size);
+            this.uniformBuffer = Compat.createBuffer(() -> "minced:blur_uniform", 136, (long) size);
         }
     }
 

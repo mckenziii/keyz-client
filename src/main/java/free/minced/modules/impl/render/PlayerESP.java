@@ -1,5 +1,7 @@
 package free.minced.modules.impl.render;
 
+import free.minced.compat.Compat;
+
 import com.google.common.collect.Ordering;
 import free.minced.Minced;
 import free.minced.events.Event;
@@ -146,7 +148,7 @@ public class PlayerESP extends Module {
 
                     float enchantmentY = 0;
                     for (var enchantment : stack.getEnchantments().entrySet()) {
-                        String id = enchantment.getKey().unwrapKey().map(key -> key.identifier().toString()).orElse("");
+                        String id = enchantment.getKey().unwrapKey().map(Compat::keyId).orElse("");
                         int level = enchantment.getIntValue();
                         String encName;
                         switch (id) {

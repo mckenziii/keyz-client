@@ -1,5 +1,6 @@
 package free.minced.mixin;
 
+import free.minced.compat.Compat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import free.minced.Minced;
@@ -38,8 +39,8 @@ public abstract class MixinGameRenderer {
     private void render3dHook(DeltaTracker tickCounter, CallbackInfo ci) {
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
         PoseStack matrix = new PoseStack();
-        matrix.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
-        matrix.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
+        matrix.mulPose(Axis.XP.rotationDegrees(Compat.pitch(camera)));
+        matrix.mulPose(Axis.YP.rotationDegrees(Compat.yaw(camera) + 180.0F));
 
         DrawHandler.lastModMat.identity();
         DrawHandler.lastWorldSpaceMatrix.set(matrix.last().pose());

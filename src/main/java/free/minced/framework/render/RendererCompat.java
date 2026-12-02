@@ -1,5 +1,6 @@
 package free.minced.framework.render;
 
+
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
@@ -10,8 +11,13 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import net.minecraft.client.renderer.RenderPipelines;
+//? if >=1.21.11 {
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+//?} else {
+/*import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.RenderType;
+*///?}
 import net.minecraft.resources.Identifier;
 
 /**
@@ -51,9 +57,16 @@ public final class RendererCompat {
         String layerKey = texture == null ? pipelineKey : pipelineKey + "|" + texture;
         return LAYERS.computeIfAbsent(layerKey, k -> {
             RenderPipeline pipeline = PIPELINES.computeIfAbsent(pipelineKey, p -> buildPipeline(p, textured, mode));
+            //? if >=1.21.11 {
             RenderSetup.RenderSetupBuilder setup = RenderSetup.builder(pipeline);
             if (texture != null) setup.withTexture("Sampler0", texture);
             return RenderType.create("minced_" + k, setup.createRenderSetup());
+            //?} else {
+            /*// before 1.21.11: a composite state (create and the builder are opened by the access widener)
+            RenderType.CompositeState.CompositeStateBuilder state = RenderType.CompositeState.builder();
+            if (texture != null) state.setTextureState(new RenderStateShard.TextureStateShard(texture, false));
+            return RenderType.create("minced_" + k, 1536, pipeline, state.createCompositeState(false));
+            *///?}
         });
     }
 
