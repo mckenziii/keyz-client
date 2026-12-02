@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * KeYZ global chat: one chat room shared by every KeYZ client, on any server and any game version.
  * <p>
- * Talks JSON over a WebSocket to the KeYZ relay (global-chat/ in the repo, see PROTOCOL.md there):
+ * Talks JSON over a WebSocket to the KeYZ relay:
  * hello -> challenge -> auth (signed with your Mojang chat key + Mojang-signed profile) -> welcome -> chat.
  * Nothing secret leaves your PC: the relay checks Mojang's signatures itself.
  */
@@ -334,7 +334,7 @@ public final class GlobalChat implements IHolder {
     /** The BseFndr plugin inside Meteor Client / RusherHack. */
     public static final int METEOR_COLOR = 0x913DE2;
     public static final int RSHHACK_COLOR = 0xFF5050;
-    /** The stand-alone Global Chat mod (global-chat/mod). */
+    /** The stand-alone Global Chat mod. */
     public static final int GLOBAL_CHAT_COLOR = 0xF2C94C;
 
     private static net.minecraft.text.MutableText prefix(String tag) {

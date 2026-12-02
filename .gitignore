@@ -39,3 +39,6 @@ replay_*.log
 *.hprof
 *.jfr
 /.github
+
+# Global Chat (relay and stand-alone mod) is kept out of this repository
+global-chat/
