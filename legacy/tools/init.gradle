@@ -1,0 +1,20 @@
+// Gradle init script for the legacy KeYZ build: keeps every build directory outside the source tree (OneDrive can't
+// sync Loom's long cache paths), and adds a printPaths task that writes the compile classpaths used by tools/jc.sh to
+// ~/.keyz-legacy-build/<version>-paths.txt.
+// Use with: gradlew.bat --init-script tools/init.gradle --project-cache-dir ~/.keyz-legacy-gradle ...
+// (tools/gw.sh does both)
+allprojects {
+    layout.buildDirectory = new File(System.getProperty("user.home"), ".keyz-legacy-build/" + (project == rootProject ? "_root" : project.name))
+    afterEvaluate {
+        if (project.plugins.hasPlugin("java")) {
+            tasks.register("printPaths") {
+                def cp = project.sourceSets.main.compileClasspath
+                def ap = project.configurations.annotationProcessor
+                def out = new File(System.getProperty("user.home"), ".keyz-legacy-build/" + project.name + "-paths.txt")
+                doLast {
+                    out.text = "CP=" + cp.asPath + "\nAP=" + ap.asPath + "\n"
+                }
+            }
+        }
+    }
+}

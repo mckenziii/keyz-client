@@ -124,6 +124,15 @@ public class ModuleManager {
                 Minced.LOGGER.error("Couldn't create module " + name, e);
             }
         }
+
+        /* Category - Base Finding + Donut: BseFndr's modules (BseFndr is bundled in the jar) */
+        if (free.minced.platform.Platform.isModLoaded("bsefndr")) {
+            try {
+                free.minced.bsefndr.BseFndrBridge.install(this);
+            } catch (Throwable t) {
+                Minced.LOGGER.warn("Couldn't add BseFndr's modules", t);
+            }
+        }
     }
 
     /**

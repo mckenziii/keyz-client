@@ -4,12 +4,26 @@ This directory is a separate copy of KeYZ Client, ported from the modern (1.20/1
 1.12.2 and 1.8.9 on Legacy Fabric. One source tree builds both versions with Stonecutter; the code in git is the
 **1.12.2** form, with `//?` version blocks for 1.8.9.
 
-## Build and check
+## Layout (why the Gradle projects live outside this folder)
 
-- Real build (only one at a time; slow): `./gradlew.bat :1.12.2:build` / `:1.8.9:build` (JAVA_HOME = JDK 27 to run
-  Gradle; it compiles with JDK 23 for Java 8). Jars: `~/.keyz-legacy-build/<ver>/libs/KeYZClient<mod>+<ver>.jar`.
+Loom 1.16 (the newest Legacy Fabric supports) keeps big caches with long paths in `<root project>/.gradle/loom-cache`
+and `<project>/.gradle/loom-cache`; it ignores `--project-cache-dir`. This folder is synced by OneDrive, which fails on
+those paths, so `settings.gradle.kts` moves the Gradle root project and the two version projects to
+`~/.keyz-legacy-projects`, and this folder is the Stonecutter project `:keyz` (its `src/`, `build.gradle.kts` and
+`stonecutter.gradle.kts` are used from here). The empty `versions/1.8.9` and `versions/1.12.2` folders are made by
+Stonecutter and stay empty. Build directories (and the dev game folder `run`) go to `~/.keyz-legacy-build/<project>`
+(`tools/init.gradle`). Never put a `.gradle`, `build` or `run` folder in here: run Gradle only through `tools/gw.sh`.
+
+## Build and check (Git Bash, from this folder)
+
+- `tools/gw.sh <tasks>` runs Gradle on JDK 27 with the init script and `--project-cache-dir ~/.keyz-legacy-gradle`
+  (it compiles with JDK 23 for Java 8). Only one Gradle run at a time; never `--stop`.
+- Real build (slow): `tools/gw.sh :keyz:1.12.2:build` / `:keyz:1.8.9:build`. Jars:
+  `~/.keyz-legacy-build/<ver>/libs/KeYZClient<mod>+<ver>.jar` (BseFndr is inside, see below).
 - Fast error check (no Gradle, ~15 s, safe to run in parallel): `tools/jc.sh 1.12.2` and `tools/jc.sh 1.8.9` (it reads the
-  classpaths from `~/.keyz-legacy-build/<ver>-paths.txt`, written by a `printPaths` task; see the KeYZ notes).
+  classpaths from `~/.keyz-legacy-build/<ver>-paths.txt`, written by `tools/gw.sh :keyz:1.12.2:printPaths :keyz:1.8.9:printPaths`).
+  After changing `loom:injected_interfaces` in fabric.mod.json run `tools/gw.sh :keyz:1.8.9:stonecutterGenerate`, then
+  printPaths again.
   Set `TAG=<name>` so parallel runs don't share output: `TAG=render jc.sh 1.12.2` writes
   `tools/legacy-1.12.2-render.log` and `...-render-errsum.txt`. `python -I tools/errfiles.py <log> 50`
   counts errors per package/file. jc.sh runs 1.8.9 sources through `scratchpad/scproc.py`, a small Stonecutter
@@ -76,8 +90,27 @@ simply skipped there. Code elsewhere must not reference a class that's missing o
 - Core hooks (`free.minced.mixin`): ticks, clicks and key/mouse binds (MinecraftClient), player tick and movement
   packets (ClientPlayerEntity), EventMove, EventFixVelocity, travel, jump, Render2DEvent (after InGameHud.render),
   Render3DEvent (GameRenderer.renderWorld at the "hand" profiler step), PacketEvent, EventKeyboardInput,
-  EventFinishEat, EventBreakBlock, EventClickSlot. Self test: `./gradlew.bat :<ver>:runClient -Pselftest`
-  (report in versions/<ver>/run/selftest-report.txt, screenshots in run/screenshots).
+  EventFinishEat, EventBreakBlock, EventClickSlot.
+
+## Self-test
+
+`tools/selftest.sh <1.12.2|1.8.9> [-PglobalChatUrl=ws://127.0.0.1:8787/ws]` runs `:keyz:<ver>:runClient -Pselftest` (muted,
+1600x900, GUI scale 2, fresh KeYZ config) and prints the report (`~/.keyz-legacy-build/<ver>/run/selftest-report.txt`,
+screenshots in `run/screenshots`; look at `selftest-clickgui.png`, not just the PASS count). Global chat is only tested
+against a local relay (and BseFndr's chat gets the same test URL); without one it is skipped.
+
+## BseFndr inside KeYZ
+
+Like the modern versions, the jar bundles BseFndr (`dev.bsefndr:bsefndr:1.0.1+<ver>` from the repository's
+`../libs/maven`, `modImplementation` + `include`). `free.minced.bsefndr.BseFndrBridge` (called from
+`ModuleManager.initModules`) embeds it through `dev.bsefndr.api.BseFndrApi` and wraps its Base Finding and Donut
+modules (and AutoReconnect, in Misc) as KeYZ modules (`BseFndrModule`: settings kept in step both ways). Modules
+BseFndr doesn't have on a version (LegitTridentFly on both, AutoShulker on 1.8.9) simply aren't offered. BseFndr's own
+global chat steps aside because KeYZ is loaded (one connection, ",message" handled by KeYZ). After rebuilding BseFndr's
+legacy jars (`4e/legacy`), copy `~/.bsefndr-legacy-build/<ver>/libs/BseFndr1.0.1+<ver>.jar` to
+`../libs/maven/dev/bsefndr/bsefndr/1.0.1+<ver>/bsefndr-1.0.1+<ver>.jar`. Dependency interface injection is off
+(`loom.interfaceInjection`): BseFndr injects the same method names under its own interfaces, and its inject mixins
+write them as real methods, so the two never clash at run time.
 
 ## Modern method names on Minecraft classes (`free.minced.compat.inject`)
 

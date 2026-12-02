@@ -1,6 +1,5 @@
 package free.minced.selftest;
 
-import free.minced.events.Event;
 import free.minced.events.EventLogic;
 
 /** KeYZ's in-game self test; see {@link LegacySelfTest}. */
@@ -20,7 +19,8 @@ public final class SelfTest {
         LegacySelfTest.onClientTick();
     }
 
-    public static void reportError(EventLogic listener, Event event, Throwable error) {
+    /** @param event the event being handled, or a String saying what ran (e.g. "BseFndr event") */
+    public static void reportError(EventLogic listener, Object event, Throwable error) {
         LegacySelfTest.moduleError(listener, event, error);
     }
 }

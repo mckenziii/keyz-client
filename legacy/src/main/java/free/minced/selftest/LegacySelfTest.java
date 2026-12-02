@@ -42,7 +42,11 @@ import net.minecraft.world.GameMode;
 public final class LegacySelfTest {
     private static final Logger LOG = LogManager.getLogger("KeYZ SelfTest");
     /** ClickGUI opens a screen, UnHook switches the client off, KTLeave hits yourself (gets you kicked). */
-    private static final Set<String> SKIP = new HashSet<>(Arrays.asList("ClickGUI", "UnHook", "KTLeave"));
+    private static final Set<String> SKIP = new HashSet<>(Arrays.asList("ClickGUI", "UnHook", "KTLeave",
+            // BseFndr's: they disconnect you on purpose (base found / no totem / no spawner) or call the DonutSMP web API
+            "RTPBaseFinder", "TunnelBaseFinder", "SpawnerProtect", "AuctionSniper", "Baltagger",
+            // DonutSMP's /shop: ShopBuyer sends it every few ticks, and the test world kicks you for spamming
+            "ShopBuyer", "AutoShulker"));
 
     static final Map<String, String> ERRORS = new LinkedHashMap<>();
     private static final List<String> REPORT = new ArrayList<>();
@@ -106,9 +110,9 @@ public final class LegacySelfTest {
         }
     }
 
-    static void moduleError(EventLogic listener, Event event, Throwable error) {
+    static void moduleError(EventLogic listener, Object event, Throwable error) {
         String name = listener instanceof Module ? ((Module) listener).getName() : listener.getClass().getSimpleName();
-        String during = event == null ? "enable/disable" : event.getClass().getSimpleName();
+        String during = event == null ? "enable/disable" : event instanceof String ? (String) event : event.getClass().getSimpleName();
         if (ERRORS.containsKey(name)) return;
         ERRORS.put(name, error + "  (during " + during + ")");
         LOG.error("[SelfTest] {} threw during {}", name, during, error);
@@ -149,6 +153,8 @@ public final class LegacySelfTest {
         clickGuiCheck();
         hudCheck();
         attackAuraCheck();
+        bseFndrCheck();
+        globalChatCheck();
         STEPS.add(once(() -> {
             try {
                 org.spongepowered.asm.mixin.MixinEnvironment.getCurrentEnvironment().audit();
@@ -197,6 +203,16 @@ public final class LegacySelfTest {
         STEPS.add(once(() -> {
             boolean open = mc().currentScreen == Minced.getInstance().getInterfaceScreen();
             REPORT.add((open ? "PASS" : "FAIL") + "  click GUI opens");
+            // BseFndr's modules get their own panels (Base Finding, Donut) next to KeYZ's
+            StringBuilder panels = new StringBuilder();
+            boolean baseFinding = false, donut = false;
+            for (free.minced.framework.interfaces.impl.panel.CategoryPanel panel : Minced.getInstance().getInterfaceScreen().getPanels()) {
+                if (panels.length() > 0) panels.append(", ");
+                panels.append(panel.getCategory().getDisplayName()).append(" ").append(panel.getModules().size());
+                if (panel.getCategory() == free.minced.modules.api.ModuleCategory.BASE_FINDING && !panel.getModules().isEmpty()) baseFinding = true;
+                if (panel.getCategory() == free.minced.modules.api.ModuleCategory.DONUT && !panel.getModules().isEmpty()) donut = true;
+            }
+            REPORT.add((baseFinding && donut ? "PASS" : "FAIL") + "  click GUI has the Base Finding and Donut panels (" + panels + ")");
             screenshot("selftest-clickgui");
         }));
         STEPS.add(once(() -> mc().setScreen(null)));
@@ -250,6 +266,75 @@ public final class LegacySelfTest {
             REPORT.add((attacks > 0 ? "PASS" : "FAIL") + "  AttackAura attacks the mob next to you (" + attacks + " attacks"
                     + (hurt ? ", it took damage" : "") + (nearest == Double.MAX_VALUE ? "; the mob is dead" : "; nearest mob " + String.format("%.1f", nearest) + " blocks") + ", target "
                     + (target == null ? "none" : target.getClass().getSimpleName()) + ")");
+        }));
+    }
+
+    /** BseFndr bundled in the jar: its modules are in the Base Finding / Donut panels and follow KeYZ. */
+    private static void bseFndrCheck() {
+        STEPS.add(once(() -> {
+            REPORT.add("");
+            REPORT.add("== BseFndr (bundled base finding client)");
+            if (!free.minced.platform.Platform.isModLoaded("bsefndr")) {
+                REPORT.add("FAIL  BseFndr isn't loaded (it should be inside the KeYZ jar)");
+                return;
+            }
+            try {
+                REPORT.addAll(free.minced.bsefndr.BseFndrBridge.selfTest());
+            } catch (Throwable t) {
+                LOG.error("[SelfTest] BseFndr bridge", t);
+                REPORT.add("FAIL  BseFndr bridge self-test: " + t);
+            }
+        }));
+    }
+
+    /**
+     * Global chat through a test relay (skipped unless one is configured, -PglobalChatUrl=ws://127.0.0.1:8787/ws), and
+     * BseFndr's own chat staying off next to KeYZ's (always).
+     */
+    private static void globalChatCheck() {
+        STEPS.add(once(() -> {
+            REPORT.add("");
+            REPORT.add("== Global chat");
+        }));
+        STEPS.add(new Step() {
+            int t;
+            String text;
+
+            @Override
+            public boolean run() {
+                if (System.getProperty("keyz.globalchat.url") == null) {
+                    REPORT.add("INFO  Global chat: no test relay configured, skipped");
+                    return true;
+                }
+                free.minced.systems.globalchat.GlobalChat chat = free.minced.systems.globalchat.GlobalChat.get();
+                if (text == null) {
+                    if (chat.isConnected() && chat.isVerified()) {
+                        text = "selftest hello from " + free.minced.compat.Compat.minecraftVersion() + " " + System.currentTimeMillis() % 100000;
+                        // through the real chat path: ",message" must go to global chat, not the server
+                        mc().player.sendChatMessage("," + text);
+                    } else if (++t > 300) {
+                        REPORT.add("FAIL  Global chat: never connected/verified to " + System.getProperty("keyz.globalchat.url")
+                                + " (connected=" + chat.isConnected() + ", verified=" + chat.isVerified() + ")");
+                        return true;
+                    }
+                    return false;
+                }
+                boolean echoed = text.equals(chat.lastText);
+                if (!echoed && ++t < 400) return false;
+                boolean tagged = echoed && "KeYZ".equals(chat.lastTag); // the relay marks KeYZ Client users [KeYZ]
+                REPORT.add((echoed && tagged ? "PASS  " : "FAIL  ") + "Global chat: connected and verified to the test relay, sent \"," + text
+                        + "\" and got it back=" + echoed + ", shown as [" + chat.lastTag + "]");
+                return true;
+            }
+        });
+        STEPS.add(once(() -> {
+            if (!free.minced.platform.Platform.isModLoaded("bsefndr")) return;
+            try {
+                REPORT.addAll(free.minced.bsefndr.BseFndrBridge.globalChatCheck());
+            } catch (Throwable t) {
+                LOG.error("[SelfTest] BseFndr global chat", t);
+                REPORT.add("FAIL  BseFndr global chat check: " + t);
+            }
         }));
     }
 
