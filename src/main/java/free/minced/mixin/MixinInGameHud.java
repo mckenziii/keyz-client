@@ -1,5 +1,7 @@
 package free.minced.mixin;
 
+import free.minced.compat.GuiMatrix;
+
 import free.minced.framework.interfaces.InterfaceScreen;
 import free.minced.framework.render.DrawHandler;
 import free.minced.modules.impl.misc.UnHook;
@@ -28,7 +30,7 @@ public abstract class MixinInGameHud {
     public void renderHook(GuiGraphics context, DeltaTracker tickCounter, CallbackInfo ci) {
         if (fullNullCheck() || (mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) || Minced.getInstance().getModuleHandler().get(UnHook.class).isEnabled()) return;
         float tickDelta = tickCounter.getGameTimeDeltaPartialTick(false);
-        EventCollects.call(new Render2DEvent(context.pose(), context, tickDelta));
+        EventCollects.call(new Render2DEvent(GuiMatrix.of(context), context, tickDelta));
         DrawHandler.drawGPS(context);
         if (mc.screen instanceof ChatScreen) {
             for (Draggable draggable : Minced.getInstance().getDraggableHandler().draggables.values()) {

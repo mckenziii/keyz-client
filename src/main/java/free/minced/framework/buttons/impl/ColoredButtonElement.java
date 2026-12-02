@@ -7,7 +7,7 @@ import free.minced.framework.animation.color.ColorAnimation;
 import free.minced.framework.render.DrawHandler;
 import free.minced.framework.color.ClientColors;
 import free.minced.framework.font.Fonts;
-import org.joml.Matrix3x2fStack;
+import free.minced.compat.GuiMatrix;
 /**
  * @author jbk
  * @since 23.12.2023
@@ -39,7 +39,7 @@ public class ColoredButtonElement extends ButtonElement {
     }
 
     @Override
-    public void draw(Matrix3x2fStack pPoseStack, int mouseX, int mouseY) {
+    public void draw(GuiMatrix pPoseStack, int mouseX, int mouseY) {
 
 
         // обновляем анимации

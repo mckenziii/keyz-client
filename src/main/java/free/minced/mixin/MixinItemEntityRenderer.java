@@ -46,7 +46,13 @@ public abstract class MixinItemEntityRenderer {
 
         // Lie flat on the ground, at a fixed random-looking angle, instead of bobbing and spinning
         ci.cancel();
+        //? if >=1.21.6 {
         AABB box = state.item.getModelBoundingBox();
+        //?} else {
+        /*AABB.Builder bounds = new AABB.Builder();
+        state.item.visitExtents(bounds::include);
+        AABB box = bounds.build();
+        *///?}
         matrices.pushPose();
         matrices.translate(0.0F, (float) box.maxZ, 0.0F); // the model's z extent becomes height once laid flat
         matrices.mulPose(Axis.YP.rotation(state.bobOffset));

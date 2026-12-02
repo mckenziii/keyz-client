@@ -1,5 +1,7 @@
 package free.minced.framework.interfaces.impl.settings;
 
+import free.minced.compat.GuiMatrix;
+
 
 import lombok.Getter;
 import net.minecraft.client.gui.GuiGraphics;
@@ -58,16 +60,16 @@ public class BindSettingComponent extends SettingComponent {
         float rightMargin = 10; // на самом деле там отступ в 5 пикселей, но рендер настроек начинается с x + 5, поэтому приходится делать так
 
         // бг
-        DrawHandler.drawRound(pDrawContext.pose(),x + getModuleComponent().getWidth() - width - rightMargin - Fonts.SEMI_13.getStringWidth(KeyHandler.getKeyboardKey(this.getBindSetting().getKey())), y,
+        DrawHandler.drawRound(GuiMatrix.of(pDrawContext),x + getModuleComponent().getWidth() - width - rightMargin - Fonts.SEMI_13.getStringWidth(KeyHandler.getKeyboardKey(this.getBindSetting().getKey())), y,
                 width + Fonts.SEMI_13.getStringWidth(KeyHandler.getKeyboardKey(this.getBindSetting().getKey())),
                 height, 2, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
 
-        Fonts.SEMI_13.drawString(pDrawContext.pose(), KeyHandler.getKeyboardKey(this.getBindSetting().getKey()),
+        Fonts.SEMI_13.drawString(GuiMatrix.of(pDrawContext), KeyHandler.getKeyboardKey(this.getBindSetting().getKey()),
                 x + getModuleComponent().getWidth() - width - rightMargin / 2 - Fonts.SEMI_13.getStringWidth(KeyHandler.getKeyboardKey(this.getBindSetting().getKey())),
                 y + 3f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB()); // рендер кнопки бинда
 
         // название сеттинга
-        Fonts.SEMI_13.drawString(pDrawContext.pose(), getBindSetting().getName(), x, y + 3.5f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+        Fonts.SEMI_13.drawString(GuiMatrix.of(pDrawContext), getBindSetting().getName(), x, y + 3.5f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
 
         super.render(pDrawContext, x, y, mouseX, mouseY);
     }

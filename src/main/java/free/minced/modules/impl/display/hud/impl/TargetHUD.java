@@ -1,5 +1,7 @@
 package free.minced.modules.impl.display.hud.impl;
 
+import free.minced.compat.GuiMatrix;
+
 import free.minced.compat.Compat;
 
 
@@ -148,10 +150,10 @@ public class TargetHUD extends Module {
     }
 
     public static void drawItemStack(GuiGraphics poseStack, ItemStack stack, double x, double y, float scale) {
-        GLHandler.scaleStart(poseStack.pose(), (float) (x + 8), (float) (y + 8), scale);
-        poseStack.pose().scale(-0.01f * -200, -0.01f * -200);
+        GLHandler.scaleStart(GuiMatrix.of(poseStack), (float) (x + 8), (float) (y + 8), scale);
+        GuiMatrix.of(poseStack).scale(-0.01f * -200, -0.01f * -200);
         // (no raw glEnable/glDisable(GL_DEPTH_TEST): DrawContext draws later, and raw GL state desyncs Minecraft's cache)
-        poseStack.pose().scale(0.5f, 0.5f);
+        GuiMatrix.of(poseStack).scale(0.5f, 0.5f);
        // mc.getItemRenderer().renderGuiItem(poseStack, stack, (int) x, (int) y);
         poseStack.renderItem(stack, (int) x, (int) y);
 
@@ -164,7 +166,7 @@ public class TargetHUD extends Module {
 
         //mc.getItemRenderer().renderGuiItemDecorations(poseStack,mc.font, stack, (int) x, (int) y, count);
 
-        GLHandler.scaleEnd(poseStack.pose());
+        GLHandler.scaleEnd(GuiMatrix.of(poseStack));
     }
     public void renderHead(Object poseStack, Entity entity, float x, float y, float scale, float alpha) {
 

@@ -1,5 +1,7 @@
 package free.minced.framework.interfaces.impl.settings.mode;
 
+import free.minced.compat.GuiMatrix;
+
 
 import lombok.Getter;
 import net.minecraft.client.gui.GuiGraphics;
@@ -79,12 +81,12 @@ public class ModeSettingComponent extends SettingComponent {
         rotateAnimation.run(expanded ? 180 : 0);
 
         // бг
-        DrawHandler.drawRound(pDrawContext.pose(), x + getModuleComponent().width - width - 10, y, width, height, 3, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(GuiMatrix.of(pDrawContext), x + getModuleComponent().width - width - 10, y, width, height, 3, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
 
 
         if (getClickGUI().getAlpha().getValue() > 0.05f) {
-            Fonts.SEMI_13.drawString(pDrawContext.pose(), modeSetting.getName(), x, y + 5, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
-            Fonts.SEMI_13.drawString(pDrawContext.pose(), modeSetting.getCurrentMode(), x + getModuleComponent().width - width - 10 + leftMargin, y + 6, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(GuiMatrix.of(pDrawContext), modeSetting.getName(), x, y + 5, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(GuiMatrix.of(pDrawContext), modeSetting.getCurrentMode(), x + getModuleComponent().width - width - 10 + leftMargin, y + 6, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
 
         }
 

@@ -9,6 +9,10 @@ public final class CameraCompat {
     }
 
     public static Vec3 getPos(Object camera) {
-        return camera instanceof Camera c ? c.position() : Vec3.ZERO;
+        if (!(camera instanceof Camera c)) return Vec3.ZERO;
+        //? if >=1.21.6 {
+        return c.position();
+        //?} else
+        /*return c.getPosition();*/
     }
 }

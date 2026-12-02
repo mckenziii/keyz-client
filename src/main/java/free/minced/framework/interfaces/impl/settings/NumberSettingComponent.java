@@ -1,5 +1,7 @@
 package free.minced.framework.interfaces.impl.settings;
 
+import free.minced.compat.GuiMatrix;
+
 
 import lombok.Getter;
 import net.minecraft.client.gui.GuiGraphics;
@@ -80,13 +82,13 @@ public class NumberSettingComponent extends SettingComponent {
 
         // название сеттинга
         if (getClickGUI().getAlpha().getValue() > 0.05) {
-            Fonts.SEMI_13.drawString(pDrawContext.pose(), setting.getName(), x, y + 3.5f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(GuiMatrix.of(pDrawContext), setting.getName(), x, y + 3.5f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
 
             // слайдер
-            DrawHandler.drawRect(pDrawContext.pose(), x + nameWidth, y + (sliderY + 1.5F), sliderWidth, sliderHeight, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
+            DrawHandler.drawRect(GuiMatrix.of(pDrawContext), x + nameWidth, y + (sliderY + 1.5F), sliderWidth, sliderHeight, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
 
             // текущее значение
-            Fonts.SEMI_13.drawString(pDrawContext.pose(), value, x + getModuleComponent().width - Fonts.SEMI_13.getStringWidth(value) - 10, y + 3.5f, ClientColors.getFontColor().withAlpha(200 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(GuiMatrix.of(pDrawContext), value, x + getModuleComponent().width - Fonts.SEMI_13.getStringWidth(value) - 10, y + 3.5f, ClientColors.getFontColor().withAlpha(200 * getClickGUI().getAlpha().getValue()).getRGB());
         }
         float selector = x + nameWidth;
         if (dragging) {
@@ -111,7 +113,7 @@ public class NumberSettingComponent extends SettingComponent {
         float grabberScale = 5;
 
         // граббер
-        DrawHandler.drawRound(pDrawContext.pose(), positionX - grabberScale / 2.0F, y + sliderY, grabberScale, grabberScale, 2.5f, ColorHandler.applyOpacity(ClientColors.getFirstColor(), (255 + (255 * hoverAnimation.getValue())) * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(GuiMatrix.of(pDrawContext), positionX - grabberScale / 2.0F, y + sliderY, grabberScale, grabberScale, 2.5f, ColorHandler.applyOpacity(ClientColors.getFirstColor(), (255 + (255 * hoverAnimation.getValue())) * getClickGUI().getAlpha().getValue()));
 
         timer.reset();
     }

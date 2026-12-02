@@ -6,7 +6,7 @@ import free.minced.modules.impl.misc.NameProtect;
 import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
 import lombok.Getter;
-import org.joml.Matrix3x2fStack;
+import free.minced.compat.GuiMatrix;
 import free.minced.addition.ProfileHandler;
 import free.minced.events.Event;
 import free.minced.events.impl.render.Render2DEvent;
@@ -62,7 +62,7 @@ public class HUD extends Module {
         }
     }
 
-    public void drawStringCoords(Matrix3x2fStack pMatrixStack, boolean reversed) {
+    public void drawStringCoords(GuiMatrix pMatrixStack, boolean reversed) {
         String name = null;
         if (mc.player != null) {
             name = "Coords: " + String.format("%s %s %s", (int) mc.player.getX(), (int) mc.player.getY(), (int) mc.player.getZ());
@@ -79,7 +79,7 @@ public class HUD extends Module {
         Fonts.SEMI_16.drawString(pMatrixStack, name, x + 3, y + 5, ClientColors.getFontColor().withAlpha(255).getRGB());
     }
 
-    public void drawStringWatermark(Matrix3x2fStack pMatrixStack, boolean reversed) {
+    public void drawStringWatermark(GuiMatrix pMatrixStack, boolean reversed) {
         CFontRenderer normalFont = Fonts.SEMI_15;
         CFontRenderer logoIconFont = Fonts.ICONFONT_16;
         CFontRenderer iconFont = Fonts.ICON_18;

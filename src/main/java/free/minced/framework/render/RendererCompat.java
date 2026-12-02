@@ -60,10 +60,14 @@ public final class RendererCompat {
             RenderSetup.RenderSetupBuilder setup = RenderSetup.builder(pipeline);
             if (texture != null) setup.withTexture("Sampler0", texture);
             return RenderType.create("minced_" + k, setup.createRenderSetup());
-            //?} else {
+            //?} else if >=1.21.6 {
             /*// before 1.21.11: a composite state (create and the builder are opened by the access widener)
             RenderType.CompositeState.CompositeStateBuilder state = RenderType.CompositeState.builder();
             if (texture != null) state.setTextureState(new RenderStateShard.TextureStateShard(texture, false));
+            return RenderType.create("minced_" + k, 1536, pipeline, state.createCompositeState(false));
+            *///?} else {
+            /*RenderType.CompositeState.CompositeStateBuilder state = RenderType.CompositeState.builder();
+            if (texture != null) state.setTextureState(new RenderStateShard.TextureStateShard(texture, net.minecraft.util.TriState.FALSE, false));
             return RenderType.create("minced_" + k, 1536, pipeline, state.createCompositeState(false));
             *///?}
         });

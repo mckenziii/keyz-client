@@ -1,5 +1,7 @@
 package free.minced.framework.screens;
 
+import free.minced.compat.GuiMatrix;
+
 
 import free.minced.framework.screens.elements.AltManagerElement;
 
@@ -108,7 +110,7 @@ public class MainScreen extends Screen implements IHolder {
         // затемняем бэкграунд
         pPoseStack.fill(0, 0, width, height, ClientColors.BLACK.withAlpha(75).getRGB());
 
-        Fonts.UNBOUNDED_BOLD.drawCenteredString(pPoseStack.pose(), Minced.NAME, width / 2f, height / 2f - 30 - 15 / 2f, ClientColors.getFontColor().getRGB());
+        Fonts.UNBOUNDED_BOLD.drawCenteredString(GuiMatrix.of(pPoseStack), Minced.NAME, width / 2f, height / 2f - 30 - 15 / 2f, ClientColors.getFontColor().getRGB());
 
         // кнопки
         singlePlayerButton.draw(pPoseStack, pMouseX, pMouseY);

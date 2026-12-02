@@ -23,7 +23,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.scores.PlayerTeam;
-import org.joml.Matrix3x2fStack;
+import free.minced.compat.GuiMatrix;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -120,7 +120,7 @@ public class StaffHUD extends AbstractHUDElement {
     }
 
 
-    public void render(Matrix3x2fStack poseStack) {
+    public void render(GuiMatrix poseStack) {
         if (mc.level == null) return;
 
         // обновляем анимации

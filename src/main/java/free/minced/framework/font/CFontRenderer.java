@@ -12,7 +12,7 @@ import free.minced.Minced;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix3x2fStack;
+import free.minced.compat.GuiMatrix;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
@@ -175,7 +175,7 @@ public class CFontRenderer implements Closeable {
         stack.popPose();
     }
 
-    public void drawString(Matrix3x2fStack stack, String s, double x, double y, int color) {
+    public void drawString(GuiMatrix stack, String s, double x, double y, int color) {
         float r = ((color >> 16) & 0xff) / 255f;
         float g = ((color >> 8) & 0xff) / 255f;
         float b = ((color) & 0xff) / 255f;
@@ -183,15 +183,15 @@ public class CFontRenderer implements Closeable {
         drawString(stack, s, (float) x, (float) y, r, g, b, a);
     }
 
-    public void drawString(Matrix3x2fStack stack, String s, double x, double y, Color color) {
+    public void drawString(GuiMatrix stack, String s, double x, double y, Color color) {
         drawString(stack, s, (float) x, (float) y, color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, color.getAlpha() / 255f);
     }
 
-    public void drawString(Matrix3x2fStack stack, String s, float x, float y, float r, float g, float b, float a) {
+    public void drawString(GuiMatrix stack, String s, float x, float y, float r, float g, float b, float a) {
         drawString(stack, s, x, y, r, g, b, a, false, 0);
     }
 
-    public void drawString(Matrix3x2fStack stack, String s, float x, float y, float r, float g, float b, float a, boolean gradient, int offset) {
+    public void drawString(GuiMatrix stack, String s, float x, float y, float r, float g, float b, float a, boolean gradient, int offset) {
         preDrawChecks();
         stack.pushMatrix();
         y -= 3f;
@@ -313,7 +313,7 @@ public class CFontRenderer implements Closeable {
         drawString(stack, s, x - getStringWidth(s) / 2f, y, r, g, b, a);
     }
 
-    public void drawCenteredString(Matrix3x2fStack stack, String s, double x, double y, int color) {
+    public void drawCenteredString(GuiMatrix stack, String s, double x, double y, int color) {
         float r = ((color >> 16) & 0xff) / 255f;
         float g = ((color >> 8) & 0xff) / 255f;
         float b = ((color) & 0xff) / 255f;
@@ -321,19 +321,19 @@ public class CFontRenderer implements Closeable {
         drawString(stack, s, (float) (x - getStringWidth(s) / 2f), (float) y, r, g, b, a);
     }
 
-    public void drawCenteredString(Matrix3x2fStack stack, String s, double x, double y, Color color) {
+    public void drawCenteredString(GuiMatrix stack, String s, double x, double y, Color color) {
         drawString(stack, s, (float) (x - getStringWidth(s) / 2f), (float) y, color.getRed() / 255f, color.getGreen() / 255f, color.getBlue() / 255f, color.getAlpha() / 255f);
     }
 
-    public void drawCenteredString(Matrix3x2fStack stack, String s, float x, float y, float r, float g, float b, float a) {
+    public void drawCenteredString(GuiMatrix stack, String s, float x, float y, float r, float g, float b, float a) {
         drawString(stack, s, x - getStringWidth(s) / 2f, y, r, g, b, a);
     }
 
-    public void drawGradientString(Matrix3x2fStack stack, String s, float x, float y, int offset) {
+    public void drawGradientString(GuiMatrix stack, String s, float x, float y, int offset) {
         drawString(stack, s, x, y, 255, 255, 255, 255, true, offset);
     }
 
-    public void drawGradientCenteredString(Matrix3x2fStack matrices, String s, float x, float y, int i) {
+    public void drawGradientCenteredString(GuiMatrix matrices, String s, float x, float y, int i) {
         drawGradientString(matrices, s, x - getStringWidth(s) / 2f, y, i);
     }
 

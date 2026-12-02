@@ -1,6 +1,20 @@
 package free.minced.framework.render2.glyph;
 
+//? if >=1.21.11 {
+import com.mojang.blaze3d.textures.GpuSampler;
+//?} else if >=1.21.6 {
+/*import com.mojang.blaze3d.textures.AddressMode;
+*///?}
+import java.nio.Buffer;
+import java.nio.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 import free.minced.compat.Compat;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.system.MemoryUtil;
+//? if >=1.21.6 {
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -11,34 +25,25 @@ import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
-//? if >=1.21.11 {
-import com.mojang.blaze3d.textures.GpuSampler;
-//?} else {
-/*import com.mojang.blaze3d.textures.AddressMode;
-*///?}
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import java.nio.Buffer;
-import java.nio.ByteBuffer;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
-import org.lwjgl.system.MemoryUtil;
+//?} else {
+/*import free.minced.framework.render2.backend.GlShaderDraw;
+*///?}
 
 public class TtfGlyphPipeline {
+    //? if >=1.21.6 {
     private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("minced", "pipeline/ttf_glyph");
     private static final Identifier VERTEX_SHADER = Identifier.fromNamespaceAndPath("minced", "core/ttf_glyph");
     private static final Identifier FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("minced", "core/ttf_glyph");
@@ -58,12 +63,15 @@ public class TtfGlyphPipeline {
     private static final Vector4f COLOR_MODULATOR = new Vector4f(1.0f, 1.0f, 1.0f, 1.0f);
     private static final Vector3f MODEL_OFFSET = new Vector3f(0.0f, 0.0f, 0.0f);
     private static final Matrix4f TEXTURE_MATRIX = new Matrix4f();
+    //?}
     private static final int MAX_CHARS = 1024;
     private static final int FLOATS_PER_CHAR = 16;
     private static final int UNIFORM_HEADER = 16;
     private static final int BUFFER_SIZE = UNIFORM_HEADER * 4 + MAX_CHARS * FLOATS_PER_CHAR * 4;
+    //? if >=1.21.6 {
     private GpuBuffer uniformBuffer;
     private GpuBuffer dummyVertexBuffer;
+    //?}
     private ByteBuffer dataBuffer;
     private boolean initialized = false;
     private final List<GlyphData> charBatch = new ArrayList<>();
@@ -84,11 +92,13 @@ public class TtfGlyphPipeline {
     private void ensureInitialized() {
         if (this.initialized) return;
         this.dataBuffer = MemoryUtil.memAlloc(BUFFER_SIZE);
+        //? if >=1.21.6 {
         ByteBuffer dummyData = MemoryUtil.memAlloc(4);
         dummyData.putInt(0);
         dummyData.flip();
         this.dummyVertexBuffer = RenderSystem.getDevice().createBuffer(() -> "minced:font_dummy_vertex", 32, dummyData);
         MemoryUtil.memFree(dummyData);
+        //?}
         this.initialized = true;
     }
 
@@ -131,6 +141,7 @@ public class TtfGlyphPipeline {
             return;
         }
 
+        //? if >=1.21.6 {
         GpuTexture gpuTexture;
         try {
             gpuTexture = texture.getTexture();
@@ -178,6 +189,13 @@ public class TtfGlyphPipeline {
         }
 
         textureView.close();
+        //?} else {
+        /*int glTexture = Compat.glTextureId(texture);
+        if (glTexture > 0) {
+            this.prepareUniformData(client);
+            GlShaderDraw.draw("ttf_glyph", "FontData", this.dataBuffer, this.charBatch.size() * 6, glTexture);
+        }
+        *///?}
         this.charBatch.clear();
         this.currentTextureId = null;
     }
@@ -222,8 +240,10 @@ public class TtfGlyphPipeline {
 
     public void close() {
         this.flush();
+        //? if >=1.21.6 {
         if (this.uniformBuffer != null) { this.uniformBuffer.close(); this.uniformBuffer = null; }
         if (this.dummyVertexBuffer != null) { this.dummyVertexBuffer.close(); this.dummyVertexBuffer = null; }
+        //?}
         if (this.dataBuffer != null) { MemoryUtil.memFree(this.dataBuffer); this.dataBuffer = null; }
         this.initialized = false;
     }

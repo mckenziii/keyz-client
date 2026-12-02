@@ -6,7 +6,7 @@ import lombok.Setter;
 import free.minced.framework.animation.normal.Animation;
 import free.minced.framework.animation.normal.Easing;
 import free.minced.framework.render.GuiHandler;
-import org.joml.Matrix3x2fStack;
+import free.minced.compat.GuiMatrix;
 
 
 /**
@@ -48,7 +48,7 @@ public class ButtonElement extends GuiHandler implements IHolder {
      * @param mouseY       координата Y мыши
      */
 
-    public void draw(Matrix3x2fStack pPoseStack, int mouseX, int mouseY) {
+    public void draw(GuiMatrix pPoseStack, int mouseX, int mouseY) {
         // обновляем анимацию
         hoverAnimation.setEasing(Easing.EASE_IN_OUT_SINE);
         hoverAnimation.setDuration(250);

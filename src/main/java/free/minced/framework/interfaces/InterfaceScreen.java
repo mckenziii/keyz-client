@@ -1,5 +1,7 @@
 package free.minced.framework.interfaces;
 
+import free.minced.compat.GuiMatrix;
+
 
 import free.minced.Minced;
 import free.minced.framework.animation.normal.Animation;
@@ -133,10 +135,10 @@ public class InterfaceScreen extends Screen implements IHolder {
         alpha.run(closing ? 0 : 1);
         float a = Math.max(0, Math.min(1, alpha.getValue()));
 
-        ctx.pose().pushMatrix();
+        GuiMatrix.of(ctx).pushMatrix();
 
         // slight dim behind the gui
-        DrawHandler.drawRect(ctx.pose(), 0, 0, sr.getScaledWidth().floatValue(), sr.getScaledHeight().floatValue(),
+        DrawHandler.drawRect(GuiMatrix.of(ctx), 0, 0, sr.getScaledWidth().floatValue(), sr.getScaledHeight().floatValue(),
                 new Color(0, 0, 0, (int) (90 * a)));
 
         renderTitle(ctx, mouseX, mouseY, a);
@@ -149,7 +151,7 @@ public class InterfaceScreen extends Screen implements IHolder {
 
         aboutWindow.render(ctx, mouseX, mouseY);
 
-        ctx.pose().popMatrix();
+        GuiMatrix.of(ctx).popMatrix();
 
         if (closing && alpha.getValue() < 0.05) {
             mc.setScreen(null);
@@ -173,12 +175,12 @@ public class InterfaceScreen extends Screen implements IHolder {
         Color bg = ClientColors.getBackgroundColor();
         Color font = ClientColors.getFontColor();
 
-        DrawHandler.drawRound(ctx.pose(), titleX - 0.75f, titleY - 0.75f, titleWidth + 1.5f, titleHeight + 1.5f, 5.5f,
+        DrawHandler.drawRound(GuiMatrix.of(ctx), titleX - 0.75f, titleY - 0.75f, titleWidth + 1.5f, titleHeight + 1.5f, 5.5f,
                 withAlpha(ClientColors.getSecondaryBackgroundColor(), 200 * a));
-        DrawHandler.drawRound(ctx.pose(), titleX, titleY, titleWidth, titleHeight, 5,
+        DrawHandler.drawRound(GuiMatrix.of(ctx), titleX, titleY, titleWidth, titleHeight, 5,
                 withAlpha(bg, 240 * a));
         if (hover > 0.01f) {
-            DrawHandler.drawRound(ctx.pose(), titleX, titleY, titleWidth, titleHeight, 5, withAlpha(font, 10 * hover * a));
+            DrawHandler.drawRound(GuiMatrix.of(ctx), titleX, titleY, titleWidth, titleHeight, 5, withAlpha(font, 10 * hover * a));
         }
 
         if (a > 0.05f) {
@@ -190,10 +192,10 @@ public class InterfaceScreen extends Screen implements IHolder {
                 // logo is purely decorative
             }
             float textX = titleX + 6 + logoSize + 5;
-            Fonts.SEMI_15.drawGradientString(ctx.pose(), name, textX, titleY + 5.5f, 10);
+            Fonts.SEMI_15.drawGradientString(GuiMatrix.of(ctx), name, textX, titleY + 5.5f, 10);
             float sepX = textX + nameWidth + 8;
-            DrawHandler.drawRect(ctx.pose(), sepX, titleY + 4, 1, titleHeight - 8, withAlpha(font, 40 * a));
-            Fonts.SEMI_12.drawString(ctx.pose(), hint, sepX + 9, titleY + 6.5f, withAlpha(font, 120 * a).getRGB());
+            DrawHandler.drawRect(GuiMatrix.of(ctx), sepX, titleY + 4, 1, titleHeight - 8, withAlpha(font, 40 * a));
+            Fonts.SEMI_12.drawString(GuiMatrix.of(ctx), hint, sepX + 9, titleY + 6.5f, withAlpha(font, 120 * a).getRGB());
         }
     }
 

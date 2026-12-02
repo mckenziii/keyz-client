@@ -1,5 +1,11 @@
 package free.minced.framework.render2.pipeline;
 
+import java.nio.Buffer;
+import java.nio.ByteBuffer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.system.MemoryUtil;
+//? if >=1.21.6 {
 import free.minced.compat.Compat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
@@ -12,22 +18,21 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import java.nio.Buffer;
-import java.nio.ByteBuffer;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
-import org.lwjgl.system.MemoryUtil;
+//?} else {
+/*import free.minced.framework.render2.backend.GlShaderDraw;
+*///?}
 
 public class RectPipeline {
+    //? if >=1.21.6 {
     private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("minced", "pipeline/rect");
     private static final Identifier VERTEX_SHADER = Identifier.fromNamespaceAndPath("minced", "core/rect");
     private static final Identifier FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("minced", "core/rect");
@@ -46,20 +51,25 @@ public class RectPipeline {
         .withCull(false)
         .build());
     private static final Vector4f COLOR_MODULATOR = new Vector4f(1.0f, 1.0f, 1.0f, 1.0f);
+    //?}
     private static final int BUFFER_SIZE = 256;
+    //? if >=1.21.6 {
     private GpuBuffer uniformBuffer;
     private GpuBuffer dummyVertexBuffer;
+    //?}
     private ByteBuffer dataBuffer;
     private boolean initialized = false;
 
     private void ensureInitialized() {
         if (this.initialized) return;
         this.dataBuffer = MemoryUtil.memAlloc(256);
+        //? if >=1.21.6 {
         ByteBuffer dummyData = MemoryUtil.memAlloc(4);
         dummyData.putInt(0);
         dummyData.flip();
         this.dummyVertexBuffer = RenderSystem.getDevice().createBuffer(() -> "minced:dummy_vertex", 32, dummyData);
         MemoryUtil.memFree(dummyData);
+        //?}
         this.initialized = true;
     }
 
@@ -73,7 +83,7 @@ public class RectPipeline {
         this.ensureInitialized();
         int framebufferWidth = client.getWindow().getWidth();
         int framebufferHeight = client.getWindow().getHeight();
-        float guiScale = client.getWindow().getGuiScale();
+        float guiScale = (float) client.getWindow().getGuiScale();
         float screenWidth = (float) framebufferWidth / guiScale;
         float screenHeight = (float) framebufferHeight / guiScale;
         int[] colors9 = convertTo9Colors(colors);
@@ -144,6 +154,7 @@ public class RectPipeline {
     }
 
     private void uploadAndDraw(Minecraft client) {
+        //? if >=1.21.6 {
         int size = this.dataBuffer.remaining();
         if (this.uniformBuffer == null || this.uniformBuffer.size() < (long) size) {
             if (this.uniformBuffer != null) this.uniformBuffer.close();
@@ -165,11 +176,16 @@ public class RectPipeline {
             renderPass.setUniform("RectData", this.uniformBuffer);
             renderPass.draw(0, 6);
         }
+        //?} else {
+        /*GlShaderDraw.draw("rect", "RectData", this.dataBuffer, 6, 0);
+        *///?}
     }
 
     public void close() {
+        //? if >=1.21.6 {
         if (this.uniformBuffer != null) { this.uniformBuffer.close(); this.uniformBuffer = null; }
         if (this.dummyVertexBuffer != null) { this.dummyVertexBuffer.close(); this.dummyVertexBuffer = null; }
+        //?}
         if (this.dataBuffer != null) { MemoryUtil.memFree(this.dataBuffer); this.dataBuffer = null; }
         this.initialized = false;
     }

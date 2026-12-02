@@ -1,7 +1,9 @@
 package free.minced.compat;
 
+//? if >=1.21.6 {
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+//?}
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.authlib.GameProfile;
 import com.mojang.authlib.minecraft.MinecraftSessionService;
@@ -67,6 +69,8 @@ public final class Compat {
         /*return vertex;*/
     }
 
+    // GPU device helpers for the 1.21.6+ render pipelines (before 1.21.6 they draw through GlShaderDraw)
+    //? if >=1.21.6 {
     /** A GPU buffer (the size is a long from 1.21.11, an int before). */
     public static GpuBuffer createBuffer(Supplier<String> label, int usage, long size) {
         //? if >=1.21.11 {
@@ -75,6 +79,22 @@ public final class Compat {
         /*return RenderSystem.getDevice().createBuffer(label, usage, (int) size);*/
     }
 
+    //?}
+
+    /** The OpenGL id of a game texture, or 0 if it has none (yet). From 1.21.5 textures sit behind GpuTexture. */
+    public static int glTextureId(net.minecraft.client.renderer.texture.AbstractTexture texture) {
+        if (texture == null) return 0;
+        try {
+            //? if >=1.21.5 {
+            return texture.getTexture() instanceof com.mojang.blaze3d.opengl.GlTexture gl ? gl.glId() : 0;
+            //?} else
+            /*return texture.getId();*/
+        } catch (RuntimeException notUploadedYet) {
+            return 0;
+        }
+    }
+
+    //? if >=1.21.6 {
     /** The per-draw transform uniforms (before 1.21.11 they also carried a line width). */
     public static GpuBufferSlice writeTransform(Matrix4fc modelView, Vector4fc colorModulator, Vector3fc modelOffset, Matrix4fc textureMatrix) {
         //? if >=1.21.11 {
@@ -82,6 +102,7 @@ public final class Compat {
         //?} else
         /*return RenderSystem.getDynamicUniforms().writeTransform(modelView, colorModulator, modelOffset, textureMatrix, 1.0F);*/
     }
+    //?}
 
     // ---------------------------------------------------------------- players and accounts
 
@@ -147,6 +168,16 @@ public final class Compat {
         return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
         //?} else
         /*return InputConstants.isKeyDown(window(), key);*/
+    }
+
+    // ---------------------------------------------------------------- game
+
+    /** The running Minecraft version's name, e.g. "1.21.5". */
+    public static String minecraftVersion() {
+        //? if >=1.21.6 {
+        return net.minecraft.SharedConstants.getCurrentVersion().name();
+        //?} else
+        /*return net.minecraft.SharedConstants.getCurrentVersion().getName();*/
     }
 
     // ---------------------------------------------------------------- registries

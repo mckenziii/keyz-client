@@ -6,7 +6,7 @@ import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.render.Render2DEvent;
-import org.joml.Matrix3x2fStack;
+import free.minced.compat.GuiMatrix;
 import free.minced.modules.Module;
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
@@ -64,7 +64,7 @@ public class ArrayListMod extends AbstractHUDElement {
     }
 
     @Override
-    public void render(Matrix3x2fStack pPoseStack) {
+    public void render(GuiMatrix pPoseStack) {
         float offset = 0.0F;
         boolean right = rightSide.isEnabled();
         for (Module module : getValidModules()) {

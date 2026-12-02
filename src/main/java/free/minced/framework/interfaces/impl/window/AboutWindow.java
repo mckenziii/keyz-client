@@ -1,5 +1,7 @@
 package free.minced.framework.interfaces.impl.window;
 
+import free.minced.compat.GuiMatrix;
+
 
 import free.minced.framework.render.shaders.ShaderHandler;
 import lombok.Getter;
@@ -65,30 +67,30 @@ public class AboutWindow extends CustomElement {
 
         alphaAnimation.run(isDisplayingElement() ? 1 : 0);
 
-        DrawContext.pose().pushMatrix();
+        GuiMatrix.of(DrawContext).pushMatrix();
 
         // бекграунд
-        DrawHandler.drawRound(DrawContext.pose(),x - 0.5f, y - 0.5f, width + 1, height + 1, 3, ClientColors.getSecondaryBackgroundColor().withAlpha((180 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(GuiMatrix.of(DrawContext),x - 0.5f, y - 0.5f, width + 1, height + 1, 3, ClientColors.getSecondaryBackgroundColor().withAlpha((180 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()));
 
         if (getClickGUI().getAlpha().getValue() > 0.05F && getAlphaAnimation().getValue() > 0.05F) {
-            DrawHandler.drawRound(DrawContext.pose(), x, y, width, height, 3, ClientColors.getBackgroundColor().withAlpha((180 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()));
+            DrawHandler.drawRound(GuiMatrix.of(DrawContext), x, y, width, height, 3, ClientColors.getBackgroundColor().withAlpha((180 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()));
         }
         // хеадер (бг)
         float headerHeight = 15;
-        DrawHandler.drawRound(DrawContext.pose(),x, y, width, headerHeight, 3, ColorHandler.applyOpacity(ClientColors.getBackgroundColor().brighter(),255 * alphaAnimation.getValue() * getClickGUI().getAlpha().getValue()));
-        DrawHandler.drawRect(DrawContext.pose(),x, y+ 13, width, 2,  ColorHandler.applyOpacity(ClientColors.getBackgroundColor().brighter(),255 * alphaAnimation.getValue() * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(GuiMatrix.of(DrawContext),x, y, width, headerHeight, 3, ColorHandler.applyOpacity(ClientColors.getBackgroundColor().brighter(),255 * alphaAnimation.getValue() * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRect(GuiMatrix.of(DrawContext),x, y+ 13, width, 2,  ColorHandler.applyOpacity(ClientColors.getBackgroundColor().brighter(),255 * alphaAnimation.getValue() * getClickGUI().getAlpha().getValue()));
 
         // иконка хеадера
         float iconLeftMargin = 3;
         if (getClickGUI().getAlpha().getValue() > 0.05F && getAlphaAnimation().getValue() > 0.05F) {
-            iconFont.drawString(DrawContext.pose(),Icons.SETTING.getCharacter(), x + iconLeftMargin, y + 6.5f, ColorHandler.applyOpacity(ClientColors.getFirstColor(), (255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            iconFont.drawString(GuiMatrix.of(DrawContext),Icons.SETTING.getCharacter(), x + iconLeftMargin, y + 6.5f, ColorHandler.applyOpacity(ClientColors.getFirstColor(), (255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
 
             // текст хеадера
-            smallFont.drawString(DrawContext.pose(),"About %s".formatted(Minced.NAME), x + iconFont.getStringWidth(Icons.SETTING.getCharacter()) + iconLeftMargin * 2, y + 5, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            smallFont.drawString(GuiMatrix.of(DrawContext),"About %s".formatted(Minced.NAME), x + iconFont.getStringWidth(Icons.SETTING.getCharacter()) + iconLeftMargin * 2, y + 5, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
 
             // рендерим крестик
             float rightMargin = 5;
-            iconFont.drawString(DrawContext.pose(),Icons.CLOSE.getCharacter(), x + width - iconFont.getStringWidth(Icons.CLOSE.getCharacter()) - rightMargin, y + 5 + 1, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            iconFont.drawString(GuiMatrix.of(DrawContext),Icons.CLOSE.getCharacter(), x + width - iconFont.getStringWidth(Icons.CLOSE.getCharacter()) - rightMargin, y + 5 + 1, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
 
             hoveringCloseIcon = isHovered(x + width - iconFont.getStringWidth(Icons.CLOSE.getCharacter()) - rightMargin, y + 5 + 1, iconFont.getStringWidth(Icons.CLOSE.getCharacter()), iconFont.getFontHeight(), mouseX, mouseY);
 
@@ -96,12 +98,12 @@ public class AboutWindow extends CustomElement {
         // рендерим название клиента
         float topMargin = 5;
         if (alphaAnimation.getValue() > 0.05 && getClickGUI().getAlpha().getValue() > 0.05) {
-            largeFont.drawCenteredString(DrawContext.pose(),Minced.NAME, x + width / 2f, y + headerHeight + iconFont.getFontHeight() / 2f + 5, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            largeFont.drawCenteredString(GuiMatrix.of(DrawContext),Minced.NAME, x + width / 2f, y + headerHeight + iconFont.getFontHeight() / 2f + 5, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
 
             // разделитель
             float textBottomMargin = 2.5F;
             float separatorHeight = 1;
-            DrawHandler.drawRect(DrawContext.pose(), x, y + topMargin + largeFont.getFontHeight() + textBottomMargin + headerHeight + 2.5f, width, separatorHeight, ClientColors.getFontColor().withAlpha(10 * (alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()));
+            DrawHandler.drawRect(GuiMatrix.of(DrawContext), x, y + topMargin + largeFont.getFontHeight() + textBottomMargin + headerHeight + 2.5f, width, separatorHeight, ClientColors.getFontColor().withAlpha(10 * (alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()));
 
             ChatFormatting Formatting = Minced.getInstance().getThemeHandler().getPrimaryTheme().equals(PrimaryTheme.LIGHT) ? net.minecraft.ChatFormatting.DARK_GRAY : net.minecraft.ChatFormatting.GRAY;
 
@@ -111,16 +113,16 @@ public class AboutWindow extends CustomElement {
             float infoY = y + 5 + topMargin + largeFont.getFontHeight() + textBottomMargin + separatorHeight + separatorBottomMargin + headerHeight;
             float gap = normalFont.getFontHeight() + 6.5f;
 
-            normalFont.drawString(DrawContext.pose(),"Valid until: %s".formatted(Formatting + ProfileHandler.getSubscribe()), x + leftMargin, infoY, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
-            normalFont.drawString(DrawContext.pose(),"Username: %s".formatted(Formatting + ProfileHandler.getUsername()), x + leftMargin, infoY + gap, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
-            normalFont.drawString(DrawContext.pose(),"Version: %s".formatted(Formatting + ProfileHandler.getVersion()), x + leftMargin, infoY + gap  * 2, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            normalFont.drawString(GuiMatrix.of(DrawContext),"Valid until: %s".formatted(Formatting + ProfileHandler.getSubscribe()), x + leftMargin, infoY, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            normalFont.drawString(GuiMatrix.of(DrawContext),"Username: %s".formatted(Formatting + ProfileHandler.getUsername()), x + leftMargin, infoY + gap, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            normalFont.drawString(GuiMatrix.of(DrawContext),"Version: %s".formatted(Formatting + ProfileHandler.getVersion()), x + leftMargin, infoY + gap  * 2, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
 
-            normalFont.drawString(DrawContext.pose(),"Branch: %s".formatted(Formatting + ProfileHandler.getBuild()), x + leftMargin, infoY + gap  * 3, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            normalFont.drawString(GuiMatrix.of(DrawContext),"Branch: %s".formatted(Formatting + ProfileHandler.getBuild()), x + leftMargin, infoY + gap  * 3, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
             // стили
             float styleY = y + topMargin + largeFont.getFontHeight() + textBottomMargin + separatorHeight + separatorBottomMargin + headerHeight + gap * 4;
             float rightMargin = 5;
             float styleX = x + width - rightMargin;
-            normalFont.drawString(DrawContext.pose(),"Style", x + leftMargin, styleY + 6, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            normalFont.drawString(GuiMatrix.of(DrawContext),"Style", x + leftMargin, styleY + 6, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
 
             float offset = 0;
             for (StyleSelectorElement styleSelectorElement : styles) {
@@ -131,13 +133,13 @@ public class AboutWindow extends CustomElement {
             // copyright
             float bottomMargin = 5;
             float copyrightY = y + height - normalFont.getFontHeight() - bottomMargin - bottomMargin;
-            DrawHandler.drawRect(DrawContext.pose(),x, copyrightY, width, separatorHeight, ClientColors.getFontColor().withAlpha(10 * (alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()));
+            DrawHandler.drawRect(GuiMatrix.of(DrawContext),x, copyrightY, width, separatorHeight, ClientColors.getFontColor().withAlpha(10 * (alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()));
 
-            normalFont.drawCenteredString(DrawContext.pose(),Minced.NAME + " © " + Formatting + "2021-2024", x + width / 2f, copyrightY + bottomMargin + 1, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            normalFont.drawCenteredString(GuiMatrix.of(DrawContext),Minced.NAME + " © " + Formatting + "2021-2024", x + width / 2f, copyrightY + bottomMargin + 1, ClientColors.getFontColor().withAlpha((255 * alphaAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
 
         }
 
-        DrawContext.pose().popMatrix();
+        GuiMatrix.of(DrawContext).popMatrix();
 
         super.render(DrawContext, mouseX, mouseY);
     }

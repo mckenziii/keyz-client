@@ -1,6 +1,15 @@
 package free.minced.framework.render2.pipeline;
 
+import java.lang.reflect.Field;
+import java.nio.Buffer;
+import java.nio.ByteBuffer;
 import free.minced.compat.Compat;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.system.MemoryUtil;
+//? if >=1.21.6 {
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -10,31 +19,24 @@ import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import java.lang.reflect.Field;
-import java.nio.Buffer;
-import java.nio.ByteBuffer;
-import java.util.IdentityHashMap;
-import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
-import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.joml.Vector4f;
 import org.joml.Vector4fc;
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.system.MemoryUtil;
+//?} else {
+/*import free.minced.framework.render2.backend.GlShaderDraw;
+*///?}
 
 public class TexturePipeline {
+    //? if >=1.21.6 {
     private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("minced", "pipeline/texture");
     private static final Identifier VERTEX_SHADER = Identifier.fromNamespaceAndPath("minced", "core/texture");
     private static final Identifier FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("minced", "core/texture");
@@ -54,21 +56,25 @@ public class TexturePipeline {
         .withCull(false)
         .build());
     private static final Vector4f COLOR_MODULATOR = new Vector4f(1.0f, 1.0f, 1.0f, 1.0f);
+    //?}
     private static final int BUFFER_SIZE = 256;
+    //? if >=1.21.6 {
     private GpuBuffer uniformBuffer;
     private GpuBuffer dummyVertexBuffer;
+    //?}
     private ByteBuffer dataBuffer;
-    private final Map<GpuTexture, Integer> textureIdCache = new IdentityHashMap<>();
     private boolean initialized = false;
 
     private void ensureInitialized() {
         if (this.initialized) return;
         this.dataBuffer = MemoryUtil.memAlloc(256);
+        //? if >=1.21.6 {
         ByteBuffer dummyData = MemoryUtil.memAlloc(4);
         dummyData.putInt(0);
         dummyData.flip();
         this.dummyVertexBuffer = RenderSystem.getDevice().createBuffer(() -> "minced:texture_dummy_vertex", 32, dummyData);
         MemoryUtil.memFree(dummyData);
+        //?}
         this.initialized = true;
     }
 
@@ -81,17 +87,12 @@ public class TexturePipeline {
         if (client.getMainRenderTarget() == null) return;
         AbstractTexture texture = client.getTextureManager().getTexture(textureId);
         if (texture == null) return;
-        int textureGlId;
-        try {
-            GpuTexture gpuTexture = texture.getTexture();
-            if (gpuTexture == null) return;
-            textureGlId = getTextureGlId(gpuTexture);
-            if (textureGlId <= 0) return;
-        } catch (Exception e) { return; }
+        int textureGlId = Compat.glTextureId(texture);
+        if (textureGlId <= 0) return;
         this.ensureInitialized();
         int framebufferWidth = client.getWindow().getWidth();
         int framebufferHeight = client.getWindow().getHeight();
-        float guiScale = client.getWindow().getGuiScale();
+        float guiScale = (float) client.getWindow().getGuiScale();
         float screenWidth = (float) framebufferWidth / guiScale;
         float screenHeight = (float) framebufferHeight / guiScale;
         prepareUniformData(x, y, width, height, u0, v0, u1, v1, screenWidth, screenHeight, guiScale, colors, radii, smoothness, rotation);
@@ -105,7 +106,7 @@ public class TexturePipeline {
         this.ensureInitialized();
         int framebufferWidth = client.getWindow().getWidth();
         int framebufferHeight = client.getWindow().getHeight();
-        float guiScale = client.getWindow().getGuiScale();
+        float guiScale = (float) client.getWindow().getGuiScale();
         float screenWidth = (float) framebufferWidth / guiScale;
         float screenHeight = (float) framebufferHeight / guiScale;
         prepareUniformData(x, y, width, height, 0.0f, 0.0f, 1.0f, 1.0f, screenWidth, screenHeight, guiScale, colors, radii, 1.0f, 0.0f);
@@ -150,6 +151,7 @@ public class TexturePipeline {
     }
 
     private void uploadAndDraw(Minecraft client, int textureGlId) {
+        //? if >=1.21.6 {
         int size = this.dataBuffer.remaining();
         if (this.uniformBuffer == null || this.uniformBuffer.size() < (long) size) {
             if (this.uniformBuffer != null) this.uniformBuffer.close();
@@ -177,26 +179,17 @@ public class TexturePipeline {
             renderPass.draw(0, 6);
         }
         com.mojang.blaze3d.opengl.GlStateManager._bindTexture(0);
-    }
-
-    private int getTextureGlId(GpuTexture gpuTexture) {
-        Integer cached = this.textureIdCache.get(gpuTexture);
-        if (cached != null) {
-            return cached;
-        }
-        if (!(gpuTexture instanceof com.mojang.blaze3d.opengl.GlTexture glTexture)) return 0;
-        int id = glTexture.glId();
-        if (id > 0) {
-            this.textureIdCache.put(gpuTexture, id);
-        }
-        return id;
+        //?} else {
+        /*GlShaderDraw.draw("texture", "TextureData", this.dataBuffer, 6, textureGlId);
+        *///?}
     }
 
     public void close() {
+        //? if >=1.21.6 {
         if (this.uniformBuffer != null) { this.uniformBuffer.close(); this.uniformBuffer = null; }
         if (this.dummyVertexBuffer != null) { this.dummyVertexBuffer.close(); this.dummyVertexBuffer = null; }
+        //?}
         if (this.dataBuffer != null) { MemoryUtil.memFree(this.dataBuffer); this.dataBuffer = null; }
-        this.textureIdCache.clear();
         this.initialized = false;
     }
 }

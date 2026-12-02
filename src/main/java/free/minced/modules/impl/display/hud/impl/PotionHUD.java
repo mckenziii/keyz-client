@@ -2,7 +2,7 @@ package free.minced.modules.impl.display.hud.impl;
 
 
 
-import org.joml.Matrix3x2fStack;
+import free.minced.compat.GuiMatrix;
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.render.Render2DEvent;
@@ -37,7 +37,7 @@ public class PotionHUD extends AbstractHUDElement {
     }
 
     @Override
-    public void render(Matrix3x2fStack poseStack) {
+    public void render(GuiMatrix poseStack) {
         if (this.mc.player == null || this.mc.level == null) return;
 
 

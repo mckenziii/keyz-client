@@ -6,7 +6,7 @@ import free.minced.framework.buttons.ButtonElement;
 import free.minced.framework.render.DrawHandler;
 import free.minced.framework.color.ClientColors;
 import free.minced.framework.font.Fonts;
-import org.joml.Matrix3x2fStack;
+import free.minced.compat.GuiMatrix;
 /**
  * @author jbk
  * @since 10.10.2023
@@ -31,7 +31,7 @@ public class TextButtonElement extends ButtonElement {
     }
 
     @Override
-    public void draw(Matrix3x2fStack pPoseStack, int mouseX, int mouseY) {
+    public void draw(GuiMatrix pPoseStack, int mouseX, int mouseY) {
         super.draw(pPoseStack, mouseX, mouseY);
 
         int alpha = (int) Math.max(155.0f, getHoverAnimation().getValue());
@@ -47,7 +47,7 @@ public class TextButtonElement extends ButtonElement {
     }
 
     public void draw(GuiGraphics context, int mouseX, int mouseY) {
-        super.draw(context.pose(), mouseX, mouseY);
+        super.draw(GuiMatrix.of(context), mouseX, mouseY);
 
         int alpha = (int) Math.max(185.0f, getHoverAnimation().getValue());
         int borderColor = ClientColors.getBackgroundColor().withAlpha(alpha).getRGB();

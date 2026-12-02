@@ -808,8 +808,13 @@ public final class SelfTest implements IHolder {
     }
 
     private static void screenshot(String name) {
+        //? if >=1.21.6 {
         net.minecraft.client.Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), 1, text -> {
         });
+        //?} else {
+        /*net.minecraft.client.Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), text -> {
+        });
+        *///?}
     }
 
     private static boolean huskAlive() {
@@ -873,8 +878,7 @@ public final class SelfTest implements IHolder {
                         mc.player.setYRot(0);
                         mc.player.setXRot(5);
                     }
-                    case 95 -> net.minecraft.client.Screenshot.grab(mc.gameDirectory, "selftest-headtracking.png", mc.getMainRenderTarget(), 1, text -> {
-                    });
+                    case 95 -> screenshot("selftest-headtracking.png");
                     case 100 -> {
                         free.minced.systems.SharedClass.keyPress(GLFW.GLFW_KEY_H); // and back on
                         aimOnAgain = module.features.get("Head Aim").isEnabled();
@@ -1081,8 +1085,7 @@ public final class SelfTest implements IHolder {
                     mc.player.setXRot(10);
                 }
                 if (++t == 40) {
-                    net.minecraft.client.Screenshot.grab(mc.gameDirectory, "selftest-esp.png", mc.getMainRenderTarget(), 1, text -> {
-                    });
+                    screenshot("selftest-esp.png");
                 }
                 if (t < 50) return false;
 
@@ -1192,8 +1195,7 @@ public final class SelfTest implements IHolder {
                     mc.options.keyUse.setDown(true);
                 }
                 if (++t == 25) {
-                    net.minecraft.client.Screenshot.grab(mc.gameDirectory, "selftest-trajectories.png", mc.getMainRenderTarget(), 1, text -> {
-                    });
+                    screenshot("selftest-trajectories.png");
                     report.add(String.format(java.util.Locale.ROOT, "INFO  Trajectories: bow drawn=%s for %d ticks when the screenshot was taken",
                             mc.player.isUsingItem(), mc.player.getTicksUsingItem()));
                 }
@@ -1269,8 +1271,7 @@ public final class SelfTest implements IHolder {
                     mc.player.setXRot(mc.player.getXRot() + 15); // dummy a bit above the crosshair so its ESP isn't hidden behind TargetHUD
                 }
                 if (++t == 50) {
-                    net.minecraft.client.Screenshot.grab(mc.gameDirectory, "selftest-players.png", mc.getMainRenderTarget(), 1, text -> {
-                    });
+                    screenshot("selftest-players.png");
                 }
                 if (t < 70) return false;
                 aura.disable();

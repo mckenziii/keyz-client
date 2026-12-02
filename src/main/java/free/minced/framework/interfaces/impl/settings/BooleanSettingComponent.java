@@ -1,5 +1,7 @@
 package free.minced.framework.interfaces.impl.settings;
 
+import free.minced.compat.GuiMatrix;
+
 
 import lombok.Getter;
 import net.minecraft.client.gui.GuiGraphics;
@@ -69,17 +71,17 @@ public class BooleanSettingComponent extends SettingComponent {
         float rightMargin = 10; // на самом деле там отступ в 5 пикселей, но рендер настроек начинается с x + 5, поэтому приходится делать так
 
         // бекграунд
-        DrawHandler.drawRound(pDrawContext.pose(), x + getModuleComponent().getWidth() - rightMargin - width, y, width, height, 2.5f, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(GuiMatrix.of(pDrawContext), x + getModuleComponent().getWidth() - rightMargin - width, y, width, height, 2.5f, ClientColors.getSecondaryBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
 
         // circle glow
 
         // кружочек ебанный хз как он называется
-        DrawHandler.drawRoundGradient(pDrawContext.pose(), x + getModuleComponent().getWidth() - rightMargin - width + xAnimation.getValue(),
+        DrawHandler.drawRoundGradient(GuiMatrix.of(pDrawContext), x + getModuleComponent().getWidth() - rightMargin - width + xAnimation.getValue(),
                 y + getMiddleOfBox(circleScale, height), circleScale, circleScale,2.5f, color.getColor().withAlpha(enableAlphaAnimation.getValue() * getClickGUI().getAlpha().getValue()), color.getColor().withAlpha(enableAlphaAnimation.getValue() * getClickGUI().getAlpha().getValue()));
 
         // имя сеттинга
         if ((enableAlphaAnimation.getValue() / 255) * getClickGUI().getAlpha().getValue() > 0.05F) {
-            Fonts.SEMI_13.drawString(pDrawContext.pose(), getBooleanSetting().getName(), x, y + 3.5f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(GuiMatrix.of(pDrawContext), getBooleanSetting().getName(), x, y + 3.5f, ClientColors.getFontColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
         }
         super.render(pDrawContext, x, y, mouseX, mouseY);
     }

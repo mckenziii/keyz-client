@@ -18,7 +18,7 @@ import free.minced.framework.animation.normal.Easing;
 import free.minced.framework.render.DrawHandler;
 import free.minced.framework.color.ClientColors;
 import free.minced.framework.font.Fonts;
-import org.joml.Matrix3x2fStack;
+import free.minced.compat.GuiMatrix;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -51,7 +51,7 @@ public class AccountElement extends CustomElement {
         super.init();
     }
 
-    public void render(Matrix3x2fStack pPoseStack, AltManagerElement parentElement, float x, float y, float width, float height, int mouseX, int mouseY) {
+    public void render(GuiMatrix pPoseStack, AltManagerElement parentElement, float x, float y, float width, float height, int mouseX, int mouseY) {
         this.parentElement = parentElement;
         this.x = x;
         this.y = y + parentElement.getScrollHandler().getScroll();

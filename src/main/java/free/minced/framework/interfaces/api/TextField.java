@@ -1,5 +1,7 @@
 package free.minced.framework.interfaces.api;
 
+import free.minced.compat.GuiMatrix;
+
 
 import lombok.Getter;
 import lombok.Setter;
@@ -65,7 +67,7 @@ public class TextField extends CustomElement {
         // бг
         float padding = 10;
 
-        DrawHandler.drawRound(pDrawContext.pose(), x , y, width + padding, height,3, ClientColors.getBackgroundColor().withAlpha(165 * alpha));
+        DrawHandler.drawRound(GuiMatrix.of(pDrawContext), x , y, width + padding, height,3, ClientColors.getBackgroundColor().withAlpha(165 * alpha));
 
         StringBuilder drawnString = new StringBuilder(this.text);
 
@@ -84,9 +86,9 @@ public class TextField extends CustomElement {
         // отображаем "пустую строку"
         if (alpha > 0.1) {
             if (text.isEmpty()) {
-                this.font.drawString(pDrawContext.pose(), emptyString, textPosX, textPosY, ClientColors.getFontColor().withAlpha(isFocused() ? 150 * alpha : 100 * alpha).getRGB());
+                this.font.drawString(GuiMatrix.of(pDrawContext), emptyString, textPosX, textPosY, ClientColors.getFontColor().withAlpha(isFocused() ? 150 * alpha : 100 * alpha).getRGB());
             } else { // если все же в поле, что-то написано - отображаем обычную строку
-                this.font.drawString(pDrawContext.pose(), drawnString.toString(), textPosX, textPosY, ClientColors.getFontColor().withAlpha(isFocused() ? 255 * alpha : 200 * alpha).getRGB());
+                this.font.drawString(GuiMatrix.of(pDrawContext), drawnString.toString(), textPosX, textPosY, ClientColors.getFontColor().withAlpha(isFocused() ? 255 * alpha : 200 * alpha).getRGB());
             }
         }
 
@@ -104,7 +106,7 @@ public class TextField extends CustomElement {
 
         // рендерим "курсор"
         if (alpha > 0.1) {
-            font.drawString(pDrawContext.pose(), System.currentTimeMillis() % 1000 >= 500 ? "" : "|", textPosX + animatedCursorPosition, textPosY, ClientColors.getFontColor().withAlpha(255 * alpha).getRGB());
+            font.drawString(GuiMatrix.of(pDrawContext), System.currentTimeMillis() % 1000 >= 500 ? "" : "|", textPosX + animatedCursorPosition, textPosY, ClientColors.getFontColor().withAlpha(255 * alpha).getRGB());
         }
         super.render(pDrawContext, mouseX, mouseY);
     }

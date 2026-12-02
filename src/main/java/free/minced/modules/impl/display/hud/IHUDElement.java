@@ -1,13 +1,13 @@
 package free.minced.modules.impl.display.hud;
 
-import org.joml.Matrix3x2fStack;
+import free.minced.compat.GuiMatrix;
 import free.minced.framework.animation.normal.Animation;
 import free.minced.framework.color.CustomColor;
 import free.minced.systems.draggable.Draggable;
 
 public interface IHUDElement {
 
-    void render(Matrix3x2fStack matrixStack);
+    void render(GuiMatrix matrixStack);
 
     float getDefaultWidth();
 

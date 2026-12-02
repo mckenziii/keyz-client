@@ -9,7 +9,6 @@ import free.minced.platform.Platform;
 import free.minced.primary.IHolder;
 import free.minced.primary.chat.ChatHandler;
 import net.minecraft.ChatFormatting;
-import net.minecraft.SharedConstants;
 import net.minecraft.client.User;
 import net.minecraft.network.chat.Component;
 import java.net.URI;
@@ -364,7 +363,7 @@ public final class GlobalChat implements IHolder {
         hello.addProperty("type", "hello");
         hello.addProperty("client", "KeYZ Client");
         hello.addProperty("version", Platform.modVersion());
-        hello.addProperty("mc", SharedConstants.getCurrentVersion().name());
+        hello.addProperty("mc", Compat.minecraftVersion());
         hello.addProperty("loader", Platform.LOADER);
         return hello;
     }

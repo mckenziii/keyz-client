@@ -1,5 +1,7 @@
 package free.minced.framework.render;
 
+import free.minced.compat.GuiMatrix;
+
 import free.minced.compat.Compat;
 
 import com.mojang.blaze3d.platform.NativeImage;
@@ -382,15 +384,15 @@ public class DrawHandler implements IHolder {
             float xOffset = mc.getWindow().getGuiScaledWidth() / 2f;
             float yOffset = mc.getWindow().getGuiScaledHeight() / 2f;
             float yaw = getRotations(new Vec2(SharedClass.GPS_POSITION.getX(), SharedClass.GPS_POSITION.getZ())) - mc.player.getYRot();
-            poseStack.pose().translate(xOffset, yOffset);
-            poseStack.pose().rotate(yaw * (float) Math.PI / 180.0F);
-            poseStack.pose().translate(-xOffset, -yOffset);
+            GuiMatrix.of(poseStack).translate(xOffset, yOffset);
+            GuiMatrix.of(poseStack).rotate(yaw * (float) Math.PI / 180.0F);
+            GuiMatrix.of(poseStack).translate(-xOffset, -yOffset);
             drawTracerPointer(poseStack, xOffset, yOffset - 50, 0.5F, Minced.getInstance().getThemeHandler().getTheme().getFirstColor().getRGB());
-            poseStack.pose().translate(xOffset, yOffset);
-            poseStack.pose().rotate(-yaw * (float) Math.PI / 180.0F);
-            poseStack.pose().translate(-xOffset, -yOffset);
+            GuiMatrix.of(poseStack).translate(xOffset, yOffset);
+            GuiMatrix.of(poseStack).rotate(-yaw * (float) Math.PI / 180.0F);
+            GuiMatrix.of(poseStack).translate(-xOffset, -yOffset);
 
-            Fonts.SEMI_15.drawCenteredString(poseStack.pose(), "GPS (" + (int) dst + " blocks)", (float) (Math.sin(Math.toRadians(yaw)) * 50f) + xOffset, (float) (yOffset - (Math.cos(Math.toRadians(yaw)) * 50f)) - 23, -1);
+            Fonts.SEMI_15.drawCenteredString(GuiMatrix.of(poseStack), "GPS (" + (int) dst + " blocks)", (float) (Math.sin(Math.toRadians(yaw)) * 50f) + xOffset, (float) (yOffset - (Math.cos(Math.toRadians(yaw)) * 50f)) - 23, -1);
 
             if (dst < 10)
                 SharedClass.GPS_POSITION = null;
@@ -481,9 +483,10 @@ public class DrawHandler implements IHolder {
      * unrotated square at the same spot for every target.)
      */
     public static void drawArrow(GuiGraphics matrices, float x, float y, float size1, Color color) {
-        org.joml.Matrix3x2f m = matrices.pose();
-        org.joml.Vector2f center = m.transformPosition(x, y + size1 / 2f, new org.joml.Vector2f());
-        float degrees = (float) Math.toDegrees(Math.atan2(m.m01, m.m00));
+        GuiMatrix m = GuiMatrix.of(matrices);
+        float py = y + size1 / 2f;
+        org.joml.Vector2f center = new org.joml.Vector2f(m.m00() * x + m.m10() * py + m.m20(), m.m01() * x + m.m11() * py + m.m21());
+        float degrees = (float) Math.toDegrees(Math.atan2(m.m01(), m.m00()));
         Minced.getInstance().getRenderCore().getTexturePipeline().drawTexture(SharedClass.ARROW_LOCATION,
                 center.x - size1 / 2f, center.y - size1 / 2f, size1, size1, 0f, 0f, 1f, 1f,
                 free.minced.framework.render2.ColorUtil.textureColors(color.getRGB()), new float[4], 1f, degrees);

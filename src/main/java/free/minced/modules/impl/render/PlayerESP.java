@@ -1,5 +1,7 @@
 package free.minced.modules.impl.render;
 
+import free.minced.compat.GuiMatrix;
+
 import free.minced.compat.Compat;
 
 import com.google.common.collect.Ordering;
@@ -139,12 +141,12 @@ public class PlayerESP extends Module {
 
             for (ItemStack stack : stacks) {
                 if (!stack.isEmpty()) {
-                    e.getContext().pose().pushMatrix();
-                    e.getContext().pose().translate(posX + itemOffset, posY - 20);
-                    e.getContext().pose().scale(0.9f, 0.9f);
+                    GuiMatrix.of(e.getContext()).pushMatrix();
+                    GuiMatrix.of(e.getContext()).translate(posX + itemOffset, posY - 20);
+                    GuiMatrix.of(e.getContext()).scale(0.9f, 0.9f);
                     e.getContext().renderItem(stack, 0, 0);
                     e.getContext().renderItemDecorations(mc.font, stack, 0, 0);
-                    e.getContext().pose().popMatrix();
+                    GuiMatrix.of(e.getContext()).popMatrix();
 
                     float enchantmentY = 0;
                     for (var enchantment : stack.getEnchantments().entrySet()) {
@@ -194,13 +196,18 @@ public class PlayerESP extends Module {
                 case 4 -> "V";
                 default -> "";
             };
-            context.pose().pushMatrix();
-            context.pose().translate(x, y);
+            GuiMatrix.of(context).pushMatrix();
+            GuiMatrix.of(context).translate(x, y);
+            //? if >=1.21.6 {
             context.blitSprite(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED,
                     net.minecraft.client.gui.Gui.getMobEffectSprite(effect.getEffect()), 0, 0, 18, 18);
-            Fonts.SEMI_12.drawCenteredString(context.pose(), PotionHUD.getDuration(effect), 9, -8, -1);
-            Fonts.SEMI_12.drawCenteredString(context.pose(), power, 9, -16, -1);
-            context.pose().popMatrix();
+            //?} else {
+            /*context.blitSprite(net.minecraft.client.renderer.RenderType::guiTextured,
+                    mc.getMobEffectTextures().get(effect.getEffect()), 0, 0, 18, 18);
+            *///?}
+            Fonts.SEMI_12.drawCenteredString(GuiMatrix.of(context), PotionHUD.getDuration(effect), 9, -8, -1);
+            Fonts.SEMI_12.drawCenteredString(GuiMatrix.of(context), power, 9, -16, -1);
+            GuiMatrix.of(context).popMatrix();
         }
         free.minced.framework.render.RenderSystemCompat.disableBlend();
     }

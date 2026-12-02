@@ -1,5 +1,7 @@
 package free.minced.framework.interfaces.impl.settings.mode;
 
+import free.minced.compat.GuiMatrix;
+
 
 import lombok.Getter;
 import net.minecraft.client.gui.GuiGraphics;
@@ -57,7 +59,7 @@ public class ModeComponent extends CustomElement {
         if (alphaAnimation.getValue() > 0.1 && getClickGUI().getAlpha().getValue() > 0.05) {
 
             // рендерим строку
-            Fonts.SEMI_13.drawString(pDrawContext.pose(), mode, x, y + 2.5f, selectColorAnimation.getColor().withAlpha((150 * alphaAnimation.getValue() + 100 * hoverAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_13.drawString(GuiMatrix.of(pDrawContext), mode, x, y + 2.5f, selectColorAnimation.getColor().withAlpha((150 * alphaAnimation.getValue() + 100 * hoverAnimation.getValue()) * getClickGUI().getAlpha().getValue()).getRGB());
         }
 
         super.render(pDrawContext, mouseX, mouseY);

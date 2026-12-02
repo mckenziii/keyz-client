@@ -1,5 +1,7 @@
 package free.minced.framework.interfaces.impl.theme;
 
+import free.minced.compat.GuiMatrix;
+
 
 import lombok.Getter;
 import net.minecraft.client.gui.GuiGraphics;
@@ -53,23 +55,23 @@ public class ThemeComponent extends MenuComponent {
 
         //DrawHandler.drawRoundGradient(DrawContext.getMatrices(), x, y, width, height, 0, startColor, startColor, endColor, endColor);
         // предпросмотр темы
-        DrawHandler.horizontalGradient(DrawContext.pose(), x, y, width, height,
+        DrawHandler.horizontalGradient(GuiMatrix.of(DrawContext), x, y, width, height,
                 ColorHandler.applyOpacity(theme.getFirstColor(), 255 * getClickGUI().getAlpha().getValue()),
                 ColorHandler.applyOpacity(theme.getSecondColor(), 255 * getClickGUI().getAlpha().getValue()));
 
         // рект который будет отображаться при наводке на тему
 
-        DrawHandler.horizontalGradient(DrawContext.pose(), x, y, width, height,
+        DrawHandler.horizontalGradient(GuiMatrix.of(DrawContext), x, y, width, height,
                 ClientColors.WHITE.withAlpha((70 * hoverAnimation.getValue()) * getClickGUI().getAlpha().getValue()).brighter(),
                 ClientColors.WHITE.withAlpha((70 * hoverAnimation.getValue()) * getClickGUI().getAlpha().getValue()).brighter());
 
 
         // ну рект этот снизу кароче PROBLEMA
-        DrawHandler.drawRound(DrawContext.pose(), x - 1, (y + height - nameBoxHeight) - 1, width + 1.5f, nameBoxHeight + 1.5f, 1, ClientColors.getBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
+        DrawHandler.drawRound(GuiMatrix.of(DrawContext), x - 1, (y + height - nameBoxHeight) - 1, width + 1.5f, nameBoxHeight + 1.5f, 1, ClientColors.getBackgroundColor().withAlpha(255 * getClickGUI().getAlpha().getValue()));
 
         // название темы
         if (getClickGUI().getAlpha().getValue() > 0.05F) {
-            Fonts.SEMI_15.drawCenteredString(DrawContext.pose(), theme.getName(), x + width / 2f, y + height - 7.5f, nameAnimatedColor.getColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
+            Fonts.SEMI_15.drawCenteredString(GuiMatrix.of(DrawContext), theme.getName(), x + width / 2f, y + height - 7.5f, nameAnimatedColor.getColor().withAlpha(255 * getClickGUI().getAlpha().getValue()).getRGB());
 
         }
     }
