@@ -20,7 +20,7 @@ plugins {
 stonecutter {
     create(rootProject) {
         // Each is one jar; stonecutter.properties.toml says which Minecraft versions it covers.
-        versions("1.21.10", "1.21.11")
+        versions("1.21.8", "1.21.10", "1.21.11")
         // The version the code in git is written for
         vcsVersion = "1.21.11"
     }

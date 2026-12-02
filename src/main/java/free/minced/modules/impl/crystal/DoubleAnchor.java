@@ -1,6 +1,8 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.modules.impl.crystal;
 
+import free.minced.compat.Compat;
+
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import net.minecraft.core.BlockPos;
@@ -45,7 +47,7 @@ public final class DoubleAnchor extends CrystalModule implements TickListener {
             assert this.mc.level != null;
             if (this.mc.hitResult instanceof BlockHitResult h
                && BlockUtils.isAnchorCharged(h.getBlockPos())
-               && GLFW.glfwGetMouseButton(this.mc.getWindow().handle(), 1) == 1) {
+               && GLFW.glfwGetMouseButton(Compat.window(), 1) == 1) {
                if (h.getBlockPos().equals(this.pos)) {
                   if (this.count >= 1) {
                      return;

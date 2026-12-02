@@ -1,6 +1,8 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.crystal.util;
 
+import free.minced.compat.Compat;
+
 import free.minced.crystal.CrystalPvP;
 import org.apache.commons.lang3.StringUtils;
 import org.lwjgl.glfw.GLFW;
@@ -161,7 +163,7 @@ public final class KeyUtils {
       }
 
       return keyCode <= 8
-         ? GLFW.glfwGetMouseButton(CrystalPvP.mc.getWindow().handle(), keyCode) == 1
-         : GLFW.glfwGetKey(CrystalPvP.mc.getWindow().handle(), keyCode) == 1;
+         ? GLFW.glfwGetMouseButton(Compat.window(), keyCode) == 1
+         : GLFW.glfwGetKey(Compat.window(), keyCode) == 1;
    }
 }

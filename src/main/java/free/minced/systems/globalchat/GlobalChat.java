@@ -1,5 +1,7 @@
 package free.minced.systems.globalchat;
 
+import free.minced.compat.Compat;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import free.minced.Minced;
@@ -256,9 +258,9 @@ public final class GlobalChat implements IHolder {
                 signer.initSign(keys.privateKey());
                 signer.update(serverId.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
-                var profile = mc.services().sessionService().fetchProfile(id, true);
+                var profile = Compat.sessionService().fetchProfile(id, true);
                 if (profile == null) throw new IllegalStateException("couldn't fetch your signed profile");
-                com.mojang.authlib.properties.Property textures = profile.profile().properties().get("textures").stream()
+                com.mojang.authlib.properties.Property textures = Compat.profileProperties(profile.profile()).get("textures").stream()
                         .filter(p -> p.signature() != null).findFirst()
                         .orElseThrow(() -> new IllegalStateException("profile has no Mojang signature"));
 

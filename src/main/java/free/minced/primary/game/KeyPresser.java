@@ -1,5 +1,7 @@
 package free.minced.primary.game;
 
+import free.minced.compat.Compat;
+
 import com.mojang.blaze3d.platform.InputConstants;
 import free.minced.mixin.accesors.IKeyBinding;
 import free.minced.primary.IHolder;
@@ -54,9 +56,9 @@ public final class KeyPresser implements IHolder {
         InputConstants.Key bound = InputConstants.getKey(key.saveString());
         if (bound.getValue() < 0) return false;
         if (bound.getType() == InputConstants.Type.MOUSE) {
-            return GLFW.glfwGetMouseButton(mc.getWindow().handle(), bound.getValue()) == GLFW.GLFW_PRESS;
+            return GLFW.glfwGetMouseButton(Compat.window(), bound.getValue()) == GLFW.GLFW_PRESS;
         }
-        return InputConstants.isKeyDown(mc.getWindow(), bound.getValue());
+        return Compat.isKeyDown(bound.getValue());
     }
 
     /** Presses the hotbar key for {@code slot} (0-8), unless that slot is already selected. */

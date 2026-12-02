@@ -5,10 +5,13 @@ import com.mojang.math.Axis;
 import free.minced.Minced;
 import free.minced.modules.impl.misc.Optimization;
 import free.minced.modules.impl.render.ItemPhysic;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.ItemEntityRenderer;
 import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+//? if >=1.21.9 {
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.state.CameraRenderState;
+//?} else
+/*import net.minecraft.client.renderer.MultiBufferSource;*/
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Final;
@@ -25,8 +28,14 @@ public abstract class MixinItemEntityRenderer {
     @Final
     private RandomSource random;
 
+    // 1.21.9 replaced render(..., MultiBufferSource, light) with submit(..., SubmitNodeCollector, CameraRenderState)
+    //? if >=1.21.9 {
     @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V", at = @At("HEAD"), cancellable = true)
     private void onRender(ItemEntityRenderState state, PoseStack matrices, SubmitNodeCollector queue, CameraRenderState cameraState, CallbackInfo ci) {
+    //?} else {
+    /*@Inject(method = "render(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V", at = @At("HEAD"), cancellable = true)
+    private void onRender(ItemEntityRenderState state, PoseStack matrices, MultiBufferSource queue, int light, CallbackInfo ci) {
+    *///?}
         Optimization optimization = Minced.getInstance().getModuleHandler().get(Optimization.class);
         if (optimization.isEnabled() && optimization.getLimits().get("Dropped Items").isEnabled()) {
             state.count = 1;
@@ -42,7 +51,10 @@ public abstract class MixinItemEntityRenderer {
         matrices.translate(0.0F, (float) box.maxZ, 0.0F); // the model's z extent becomes height once laid flat
         matrices.mulPose(Axis.YP.rotation(state.bobOffset));
         matrices.mulPose(Axis.XP.rotationDegrees(90.0F));
+        //? if >=1.21.9 {
         ItemEntityRenderer.submitMultipleFromCount(matrices, queue, state.lightCoords, state, this.random, box);
+        //?} else
+        /*ItemEntityRenderer.renderMultipleFromCount(matrices, queue, light, state, this.random, box);*/
         matrices.popPose();
     }
 }

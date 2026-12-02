@@ -1,5 +1,7 @@
 package free.minced.systems.command.impl;
 
+import free.minced.compat.Compat;
+
 import free.minced.primary.chat.ChatHandler;
 import free.minced.primary.game.PlayerInfo;
 import free.minced.systems.command.Command;
@@ -22,14 +24,14 @@ public class InfoCommand extends Command {
         if (entry == null) {
             // the tab list is case-sensitive; try ignoring case
             for (net.minecraft.client.multiplayer.PlayerInfo e : mc.getConnection().getOnlinePlayers()) {
-                if (e.getProfile().name().equalsIgnoreCase(args[1])) entry = e;
+                if (Compat.profileName(e.getProfile()).equalsIgnoreCase(args[1])) entry = e;
             }
         }
         if (entry == null) {
             ChatHandler.display(ChatHandler.line(ChatHandler.KEY, args[1], ChatHandler.ERR, " isn't on this server's player list."));
             return;
         }
-        String name = entry.getProfile().name();
+        String name = Compat.profileName(entry.getProfile());
         Component role = PlayerInfo.role(entry);
         String mode = PlayerInfo.gameMode(entry);
         int ping = entry.getLatency();
@@ -39,7 +41,7 @@ public class InfoCommand extends Command {
         ChatHandler.show(ChatHandler.line(ChatHandler.NOTE, "  Game mode: ", modeColor(mode), mode));
         ChatHandler.show(ChatHandler.line(ChatHandler.NOTE, "  Ping: ", ping < 80 ? ChatFormatting.GREEN : ping < 150 ? ChatFormatting.YELLOW : ChatFormatting.RED, ping + " ms"));
         for (Player player : mc.level.players()) {
-            if (player.getUUID().equals(entry.getProfile().id())) {
+            if (player.getUUID().equals(Compat.profileId(entry.getProfile()))) {
                 float health = player.getHealth() + player.getAbsorptionAmount();
                 ChatHandler.show(ChatHandler.line(ChatHandler.NOTE, "  Distance: ", ChatHandler.KEY, String.format(Locale.ROOT, "%.1f blocks", mc.player.distanceTo(player)),
                         ChatHandler.NOTE, "  Health: ", health > 15 ? ChatFormatting.GREEN : health > 7 ? ChatFormatting.YELLOW : ChatFormatting.RED, String.format(Locale.ROOT, "%.1f", health)));

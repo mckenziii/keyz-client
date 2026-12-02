@@ -1,5 +1,7 @@
 package free.minced.primary.game;
 
+import free.minced.compat.Compat;
+
 import free.minced.primary.IHolder;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
@@ -56,7 +58,7 @@ public final class PlayerInfo implements IHolder {
         Component display = entry.getTabListDisplayName();
         if (display != null) {
             String full = display.getString();
-            String name = entry.getProfile().name();
+            String name = Compat.profileName(entry.getProfile());
             int at = full.indexOf(name);
             if (at > 0 && !clean(full.substring(0, at)).isEmpty()) {
                 // keep the formatting of the part before the name

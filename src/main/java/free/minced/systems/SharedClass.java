@@ -1,5 +1,7 @@
 package free.minced.systems;
 
+import free.minced.compat.Compat;
+
 
 import free.minced.modules.impl.combat.BackTrack;
 import free.minced.systems.helpers.IEntityLiving;
@@ -173,8 +175,8 @@ public class SharedClass {
             id = skinMap.get(n);
 
         for (PlayerInfo ple : mc.getConnection().getOnlinePlayers())
-            if (n.contains(ple.getProfile().name())) {
-                id = ple.getSkin().body().texturePath();
+            if (n.contains(Compat.profileName(ple.getProfile()))) {
+                id = Compat.skinTexture(ple.getSkin());
                 if (!skinMap.containsKey(n))
                     skinMap.put(n, id);
                 break;

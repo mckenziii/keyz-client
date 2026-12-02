@@ -1,5 +1,7 @@
 package free.minced.systems.command.impl;
 
+import free.minced.compat.Compat;
+
 import free.minced.primary.chat.ChatHandler;
 import free.minced.systems.FileHandler;
 import free.minced.systems.command.Command;
@@ -45,7 +47,7 @@ public class ParseCommand extends Command {
             Map<String, List<String>> ranks = new HashMap<>();
             for (PlayerInfo entry : sortedPlayers) {
                 String prefix = ChatFormatting.stripFormatting(entry.getTeam().getPlayerPrefix().getString());
-                String name = ChatFormatting.stripFormatting(entry.getProfile().name());
+                String name = ChatFormatting.stripFormatting(Compat.profileName(entry.getProfile()));
                 if (!ranks.containsKey(prefix)) {
                     ranks.put(prefix, new ArrayList<>());
                 }

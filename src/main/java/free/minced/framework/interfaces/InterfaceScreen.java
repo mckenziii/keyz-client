@@ -20,9 +20,11 @@ import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+//? if >=1.21.9 {
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -195,11 +197,57 @@ public class InterfaceScreen extends Screen implements IHolder {
         }
     }
 
+    // Input: 1.21.9+ hands screens event objects, older versions raw numbers. The //? wrappers below pass
+    // either to the same click / release / key / typed methods.
+    //? if >=1.21.9 {
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        double mx = click.x(), my = click.y();
-        int button = click.button();
+        return click(click.x(), click.y(), click.button()) || super.mouseClicked(click, doubled);
+    }
 
+    @Override
+    public boolean mouseReleased(MouseButtonEvent click) {
+        release(click.x(), click.y(), click.button());
+        return super.mouseReleased(click);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent input) {
+        key(input.key(), input.scancode(), input.modifiers());
+        return super.keyPressed(input);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent input) {
+        typed((char) input.codepoint(), input.modifiers());
+        return super.charTyped(input);
+    }
+    //?} else {
+    /*@Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        return click(mx, my, button) || super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        release(mx, my, button);
+        return super.mouseReleased(mx, my, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        key(keyCode, scanCode, modifiers);
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char chr, int modifiers) {
+        typed(chr, modifiers);
+        return super.charTyped(chr, modifiers);
+    }
+    *///?}
+
+    private boolean click(double mx, double my, int button) {
         // about window sits on top of everything
         if (aboutWindow.isDisplayingElement()) {
             aboutWindow.mouseClicked(mx, my, button);
@@ -222,7 +270,7 @@ public class InterfaceScreen extends Screen implements IHolder {
                 return true;
             }
         }
-        return super.mouseClicked(click, doubled);
+        return false;
     }
 
     @Override
@@ -239,34 +287,28 @@ public class InterfaceScreen extends Screen implements IHolder {
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
-    @Override
-    public boolean mouseReleased(MouseButtonEvent click) {
+    private void release(double mx, double my, int button) {
         for (CategoryPanel panel : panels) {
-            panel.mouseReleased(click.x(), click.y(), click.button());
+            panel.mouseReleased(mx, my, button);
         }
-        return super.mouseReleased(click);
     }
 
-    @Override
-    public boolean keyPressed(KeyEvent input) {
+    private void key(int keyCode, int scanCode, int modifiers) {
         boolean binding = panels.stream().anyMatch(CategoryPanel::isBinding);
 
-        if (input.key() == GLFW.GLFW_KEY_ESCAPE && !binding) {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE && !binding) {
             closing = true;
         }
 
         for (CategoryPanel panel : panels) {
-            panel.keyPressed(input.key(), input.scancode(), input.modifiers());
+            panel.keyPressed(keyCode, scanCode, modifiers);
         }
-        return super.keyPressed(input);
     }
 
-    @Override
-    public boolean charTyped(CharacterEvent input) {
+    private void typed(char chr, int modifiers) {
         for (CategoryPanel panel : panels) {
-            panel.charTyped((char) input.codepoint(), input.modifiers());
+            panel.charTyped(chr, modifiers);
         }
-        return super.charTyped(input);
     }
 
     @Override

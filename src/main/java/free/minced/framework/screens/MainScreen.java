@@ -11,9 +11,11 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+//? if >=1.21.9 {
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
+//?}
 import net.minecraft.network.chat.Component;
 import free.minced.framework.animation.normal.Animation;
 import free.minced.framework.animation.normal.Easing;
@@ -120,12 +122,46 @@ public class MainScreen extends Screen implements IHolder {
     }
 
 
+    // Input: 1.21.9+ hands screens event objects, older versions raw numbers; both go to click / key / typed.
+    //? if >=1.21.9 {
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        double mouseX = click.x();
-        double mouseY = click.y();
-        int button = click.button();
+        click(click.x(), click.y(), click.button());
+        return super.mouseClicked(click, doubled);
+    }
 
+    @Override // шорткаты
+    public boolean keyPressed(KeyEvent input) {
+        altManagerElement.keyPressed(input.key(), input.scancode(), input.modifiers());
+        return super.keyPressed(input);
+    }
+
+    @Override
+    public boolean charTyped(CharacterEvent input) {
+        altManagerElement.charTyped((char) input.codepoint(), input.modifiers());
+        return super.charTyped(input);
+    }
+    //?} else {
+    /*@Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        click(mouseX, mouseY, button);
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override // шорткаты
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        altManagerElement.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        altManagerElement.charTyped(codePoint, modifiers);
+        return super.charTyped(codePoint, modifiers);
+    }
+    *///?}
+
+    private void click(double mouseX, double mouseY, int button) {
         altManagerElement.mouseClicked(mouseX, mouseY, button);
 
         // регистрируем нажатия по кнопкам
@@ -135,18 +171,6 @@ public class MainScreen extends Screen implements IHolder {
             settingsButton.mouseClicked(mouseX, mouseY, button);
             exitButton.mouseClicked(mouseX, mouseY, button);
         }
-        return super.mouseClicked(click, doubled);
-    }
-
-    @Override // шорткаты
-    public boolean keyPressed(KeyEvent input) {
-        int keyCode = input.key();
-        int scanCode = input.scancode();
-        int modifiers = input.modifiers();
-
-        altManagerElement.keyPressed(keyCode, scanCode, modifiers);
-
-        return super.keyPressed(input);
     }
 
     @Override // для того чтобы при нажатии ESCAPE анимации не сбрасывались
@@ -154,11 +178,4 @@ public class MainScreen extends Screen implements IHolder {
         return true;
     }
 
-    @Override
-    public boolean charTyped(CharacterEvent input) {
-        char codePoint = (char) input.codepoint();
-        int modifiers = input.modifiers();
-        altManagerElement.charTyped(codePoint, modifiers);
-        return super.charTyped(input);
-    }
 }

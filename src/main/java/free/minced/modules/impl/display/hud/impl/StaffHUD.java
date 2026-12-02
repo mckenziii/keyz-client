@@ -1,5 +1,7 @@
 package free.minced.modules.impl.display.hud.impl;
 
+import free.minced.compat.Compat;
+
 import com.mojang.authlib.GameProfile;
 import free.minced.Minced;
 import free.minced.events.Event;
@@ -65,7 +67,7 @@ public class StaffHUD extends AbstractHUDElement {
     public static List<String> getOnlinePlayer() {
         return mc.player.connection.getOnlinePlayers().stream()
                 .map(PlayerInfo::getProfile)
-                .map(profile -> profile.name())
+                .map(profile -> Compat.profileName(profile))
                 .filter(profileName -> validUserPattern.matcher(profileName).matches())
                 .collect(Collectors.toList());
     }
@@ -76,7 +78,7 @@ public class StaffHUD extends AbstractHUDElement {
             if (mc.isLocalServer() || player.getTeam() == null) break;
             String prefix = player.getTeam().getPlayerPrefix().getString();
             if (check(ChatFormatting.stripFormatting(prefix).toLowerCase())
-                    || Minced.getInstance().getWorkForceHandler().getStaff().toString().toLowerCase().contains(player.getProfile().name().toLowerCase())
+                    || Minced.getInstance().getWorkForceHandler().getStaff().toString().toLowerCase().contains(Compat.profileName(player.getProfile()).toLowerCase())
                     || player.getTeam().getPlayerPrefix().getString().contains("YT")
                     || (player.getTeam().getPlayerPrefix().getString().contains("Y") && player.getTeam().getPlayerPrefix().getString().contains("T"))) {
                 String name = Arrays.asList(player.getTeam().getPlayers().stream().toArray()).toString().replace("[", "").replace("]", "");

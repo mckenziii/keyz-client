@@ -12,7 +12,6 @@ import free.minced.systems.setting.impl.BooleanSetting;
 import free.minced.systems.setting.impl.ModeSetting;
 import free.minced.systems.setting.impl.NumberSetting;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -80,7 +79,7 @@ public class SwingAnimations extends Module {
             ItemStack item,
             float equipProgress,
             PoseStack matrices,
-            SubmitNodeCollector vertexConsumers,
+            Object vertexConsumers, // the game's render queue, passed on to CompatItemRenderer
             int light
     ) {
         if (!player.isScoping()) {
@@ -306,7 +305,7 @@ public class SwingAnimations extends Module {
             Object renderMode,
             boolean leftHanded,
             PoseStack matrices,
-            SubmitNodeCollector vertexConsumers,
+            Object vertexConsumers, // the game's render queue, passed on to CompatItemRenderer
             int light
     ) {
         if (!stack.isEmpty()) {

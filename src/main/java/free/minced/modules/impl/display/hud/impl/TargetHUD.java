@@ -1,5 +1,7 @@
 package free.minced.modules.impl.display.hud.impl;
 
+import free.minced.compat.Compat;
+
 
 import free.minced.modules.impl.misc.NameProtect;
 import free.minced.Minced;
@@ -172,7 +174,7 @@ public class TargetHUD extends Module {
 
          if (entity instanceof Player) {
                 if (!(entity instanceof AbstractClientPlayer clientPlayer)) return;
-                free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, clientPlayer.getSkin().body().texturePath());
+                free.minced.framework.render.RenderSystemCompat.setShaderTexture(0, Compat.skinTexture(clientPlayer.getSkin()));
             } else {
                 return;
             }

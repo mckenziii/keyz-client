@@ -1,6 +1,8 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.modules.impl.crystal;
 
+import free.minced.compat.Compat;
+
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import net.minecraft.world.InteractionHand;
@@ -49,7 +51,7 @@ public final class AutoXP extends CrystalModule implements TickListener, ItemUse
          boolean dontThrow = this.clock != 0;
          int randomInt = MathUtils.randomInt(1, 100);
          if (this.mc.player.getMainHandItem().getItem() == Items.EXPERIENCE_BOTTLE) {
-            if (GLFW.glfwGetMouseButton(this.mc.getWindow().handle(), 1) == 1) {
+            if (GLFW.glfwGetMouseButton(Compat.window(), 1) == 1) {
                if (dontThrow) {
                   this.clock--;
                }

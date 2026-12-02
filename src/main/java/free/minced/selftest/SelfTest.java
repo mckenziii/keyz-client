@@ -1,5 +1,7 @@
 package free.minced.selftest;
 
+import free.minced.compat.Compat;
+
 import free.minced.Minced;
 import free.minced.events.EventLogic;
 import free.minced.modules.Module;
@@ -14,6 +16,7 @@ import free.minced.primary.IHolder;
 import free.minced.systems.setting.impl.MultiBoxSetting;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+//? if >=1.21.9
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -165,8 +168,11 @@ public final class SelfTest implements IHolder {
         if (mc.getOverlay() != null) return;
         if (!worldRequested && ticks > 100 && !(mc.screen instanceof CreateWorldScreen)) {
             worldRequested = true;
+            //? if >=1.21.9 {
             CreateWorldScreen.openFresh(mc, () -> {
             });
+            //?} else
+            /*CreateWorldScreen.openFresh(mc, null);*/
             wait = 40;
             return;
         }
@@ -174,7 +180,10 @@ public final class SelfTest implements IHolder {
             for (var child : screen.children()) {
                 if (child instanceof Button button && button.getMessage().getContents() instanceof TranslatableContents t
                         && t.getKey().equals("selectWorld.create")) {
+                    //? if >=1.21.9 {
                     button.onPress(new KeyEvent(GLFW.GLFW_KEY_ENTER, 0, 0));
+                    //?} else
+                    /*button.onPress();*/
                     wait = 60;
                     return;
                 }
@@ -908,7 +917,10 @@ public final class SelfTest implements IHolder {
             free.minced.modules.impl.display.JoinMessage.onJoin(); // show it again on a clean chat for the screenshot
         }));
         steps.add(waitTicks(70));
+        //? if >=1.21.9 {
         steps.add(once(() -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen("", false))));
+        //?} else
+        /*steps.add(once(() -> mc.setScreen(new net.minecraft.client.gui.screens.ChatScreen(""))));*/
         steps.add(waitTicks(10));
         steps.add(once(() -> screenshot("selftest-joinmessage.png")));
         steps.add(waitTicks(5));
@@ -1329,7 +1341,7 @@ public final class SelfTest implements IHolder {
 
     private static Entity dummy() {
         for (net.minecraft.world.entity.player.Player player : mc.level.players()) {
-            if (player != mc.player && DUMMY_NAME.equals(player.getGameProfile().name())) return player;
+            if (player != mc.player && DUMMY_NAME.equals(Compat.profileName(player.getGameProfile()))) return player;
         }
         return null;
     }

@@ -1,5 +1,7 @@
 package free.minced.modules.impl.combat;
 
+import free.minced.compat.Compat;
+
 
 import com.mojang.authlib.GameProfile;
 import free.minced.Minced;
@@ -129,9 +131,9 @@ public class AntiBot extends Module {
             }
 
             if (isDuplicateProfile(profile)) {
-                botSet.add(profile.id());
+                botSet.add(Compat.profileId(profile));
             } else {
-                suspectSet.add(profile.id());
+                suspectSet.add(Compat.profileId(profile));
             }
         });
     }
@@ -145,8 +147,8 @@ public class AntiBot extends Module {
 
     private boolean isRealPlayer(ClientboundPlayerInfoUpdatePacket.Entry entry, GameProfile profile) {
         // real players have skin properties in their profile; NPC/bot profiles usually don't
-        if (profile.properties() == null) return false;
-        return entry.latency() < 2 || !profile.properties().isEmpty();
+        if (Compat.profileProperties(profile) == null) return false;
+        return entry.latency() < 2 || !Compat.profileProperties(profile).isEmpty();
     }
 
 
@@ -173,7 +175,7 @@ public class AntiBot extends Module {
 
     public boolean isDuplicateProfile(GameProfile profile) {
         return mc.getConnection().getOnlinePlayers().stream()
-                .filter(player -> player.getProfile().name().equals(profile.name()) && !player.getProfile().id().equals(profile.id()))
+                .filter(player -> Compat.profileName(player.getProfile()).equals(Compat.profileName(profile)) && !Compat.profileId(player.getProfile()).equals(Compat.profileId(profile)))
                 .count() == 1;
     }
 

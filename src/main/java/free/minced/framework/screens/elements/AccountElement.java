@@ -1,5 +1,7 @@
 package free.minced.framework.screens.elements;
 
+import free.minced.compat.Compat;
+
 import free.minced.mixin.accesors.IMinecraftClient;
 import lombok.Getter;
 import net.minecraft.client.User;
@@ -94,7 +96,7 @@ public class AccountElement extends CustomElement {
         if (isHovered(x, y, width, height, mouseX, mouseY)) {
             switch (button) {
                 // позволяем менять юзернейм при нажатии на элемент левой кнопкой мыши
-                case 0 -> setSession(new User(getUsername(), UUID.randomUUID(), "0", Optional.of(""), Optional.of("")));                // позволяем удалять аккаунт при нажатии на элемент правой кнопкой мыши
+                case 0 -> setSession(Compat.offlineUser(getUsername(), UUID.randomUUID()));                // позволяем удалять аккаунт при нажатии на элемент правой кнопкой мыши
                 case 1 -> {
                     removing = true;
                     AltManagerConfig.saveAccounts();
@@ -107,7 +109,7 @@ public class AccountElement extends CustomElement {
     public void setSession(User session) {
         IMinecraftClient mca = (IMinecraftClient) mc;
         mca.setSessionT(session);
-        mc.getGameProfile().properties().clear();
+        Compat.profileProperties(mc.getGameProfile()).clear();
         UserApiService apiService;
         apiService = UserApiService.OFFLINE;
         mca.setUserApiService(apiService);

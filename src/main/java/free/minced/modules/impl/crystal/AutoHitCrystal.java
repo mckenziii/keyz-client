@@ -1,6 +1,8 @@
 // Ported from the Respect client (KeYZCPvP) into KeYZ Client's Crystal PvP category.
 package free.minced.modules.impl.crystal;
 
+import free.minced.compat.Compat;
+
 import free.minced.modules.api.ModuleCategory;
 import free.minced.modules.api.ModuleDescriptor;
 import net.minecraft.world.item.ItemStack;
@@ -181,7 +183,7 @@ public final class AutoHitCrystal extends CrystalModule implements TickListener,
    public void onItemUse(ItemUseListener.ItemUseEvent event) {
       ItemStack mainHandStack = this.mc.player.getMainHandItem();
       if ((mainHandStack.is(Items.END_CRYSTAL) || mainHandStack.is(Items.OBSIDIAN))
-         && GLFW.glfwGetMouseButton(this.mc.getWindow().handle(), 1) != 1) {
+         && GLFW.glfwGetMouseButton(Compat.window(), 1) != 1) {
          event.cancel();
       }
    }
@@ -196,7 +198,7 @@ public final class AutoHitCrystal extends CrystalModule implements TickListener,
 
    @Override
    public void onAttack(AttackListener.AttackEvent event) {
-      if (this.mc.player.getMainHandItem().is(Items.END_CRYSTAL) && GLFW.glfwGetMouseButton(this.mc.getWindow().handle(), 0) != 1) {
+      if (this.mc.player.getMainHandItem().is(Items.END_CRYSTAL) && GLFW.glfwGetMouseButton(Compat.window(), 0) != 1) {
          event.cancel();
       }
    }

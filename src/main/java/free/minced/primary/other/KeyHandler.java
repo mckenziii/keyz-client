@@ -1,5 +1,7 @@
 package free.minced.primary.other;
 
+import free.minced.compat.Compat;
+
 
 import com.mojang.blaze3d.platform.InputConstants;
 import free.minced.primary.IHolder;
@@ -20,13 +22,13 @@ public class KeyHandler implements IHolder {
     public static boolean isKeyDown(int key) {
         if (key == -1)
             return false;
-        return InputConstants.isKeyDown(mc.getWindow(), key);
+        return Compat.isKeyDown(key);
     }
     public static boolean isMouseButtonPressed(int button) {
-        return GLFW.glfwGetMouseButton(mc.getWindow().handle(), button) == GLFW.GLFW_PRESS;
+        return GLFW.glfwGetMouseButton(Compat.window(), button) == GLFW.GLFW_PRESS;
     }
     public static boolean isKeyPressed(int key) {
-        return GLFW.glfwGetKey(mc.getWindow().handle(), key) == GLFW.GLFW_PRESS;
+        return GLFW.glfwGetKey(Compat.window(), key) == GLFW.GLFW_PRESS;
     }
 
     public static String getKeyboardKey(int key) {

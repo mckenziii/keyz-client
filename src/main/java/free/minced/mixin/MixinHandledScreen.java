@@ -1,5 +1,7 @@
 package free.minced.mixin;
 
+import free.minced.compat.Compat;
+
 import free.minced.Minced;
 import free.minced.modules.impl.misc.ItemScroller;
 import free.minced.primary.time.TimerHandler;
@@ -60,7 +62,7 @@ public abstract class MixinHandledScreen<T extends AbstractContainerMenu> extend
 
     @Unique
     private boolean shit() {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), 340) || InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), 344);
+        return Compat.isKeyDown(340) || Compat.isKeyDown(344);
     }
 
     @Unique

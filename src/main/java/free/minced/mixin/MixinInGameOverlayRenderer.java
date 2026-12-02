@@ -19,7 +19,7 @@ public class MixinInGameOverlayRenderer {
     @Unique private static final NoRender NO_RENDER = Minced.getInstance().getModuleHandler().get(NoRender.class);
 
     @Inject(method = "renderFire", at = @At("HEAD"), cancellable = true)
-    private static void removeFireOverlay(PoseStack matrices, MultiBufferSource vertexConsumers, TextureAtlasSprite sprite, CallbackInfo ci) {
+    private static void removeFireOverlay(CallbackInfo ci) { // no target parameters: renderFire gained a sprite in 1.21.9
         if (NO_RENDER.canRemoveFireOverlay()) {
             ci.cancel();
         }

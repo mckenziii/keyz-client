@@ -13,12 +13,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(EntityRenderer.class)
 public abstract class MixinEntityRenderer<T extends Entity> {
 
-    /** Colour of the PlayerESP / MobESP glow outline (otherwise the entity's team colour, as vanilla). */
+    /**
+     * Colour of the PlayerESP / MobESP glow outline (otherwise the entity's team colour, as vanilla). From 1.21.9 the
+     * render state picks it up here; before, LevelRenderer reads it while drawing (MixinWorldRenderer).
+     */
+    //? if >=1.21.9 {
     @org.spongepowered.asm.mixin.injection.Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getTeamColor()I"))
     private int espOutlineColor(Entity entity) {
         int color = free.minced.modules.impl.render.EspGlow.color(entity);
         return color != -1 ? color : entity.getTeamColor();
     }
+    //?}
 
     @Inject(method = "getSkyLightLevel", at = @At("RETURN"), cancellable = true)
     private void onGetSkyLight(CallbackInfoReturnable<Integer> cir) {

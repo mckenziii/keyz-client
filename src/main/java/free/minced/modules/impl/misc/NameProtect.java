@@ -1,5 +1,7 @@
 package free.minced.modules.impl.misc;
 
+import free.minced.compat.Compat;
+
 import free.minced.Minced;
 import free.minced.modules.Module;
 import free.minced.modules.api.ModuleCategory;
@@ -17,12 +19,12 @@ public class NameProtect extends Module {
     public static String getCustomName() {
         return Minced.getInstance().getModuleHandler().get(NameProtect.class).isEnabled() ?
                 Minced.getInstance().getModuleHandler().get(NameProtect.class).name.getText().replaceAll("&", "\u00a7")
-                : mc.getGameProfile().name();
+                : Compat.profileName(mc.getGameProfile());
     }
 
     public static String getCustomName(Player entity) {
         return Minced.getInstance().getModuleHandler().get(NameProtect.class).isEnabled() ?
                 Minced.getInstance().getModuleHandler().get(NameProtect.class).name.getText().replaceAll("&", "\u00a7")
-                : entity.getGameProfile().name();
+                : Compat.profileName(entity.getGameProfile());
     }
 }

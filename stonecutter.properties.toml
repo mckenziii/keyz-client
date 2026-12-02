@@ -6,6 +6,10 @@ mod.archives = "KeYZClient"
 deps.fabric_loader = "0.20.1"
 loomx.loom_version = "1.19-SNAPSHOT"
 
+["1.21.8"]
+mod.mc_compat = ">=1.21.6 <=1.21.8"
+deps.fabric_api = "0.136.1+1.21.8"
+
 ["1.21.10"]
 # Minecraft versions this jar runs on (fabric.mod.json)
 mod.mc_compat = ">=1.21.9 <=1.21.10"

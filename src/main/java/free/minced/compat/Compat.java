@@ -3,10 +3,23 @@ package free.minced.compat;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.minecraft.MinecraftSessionService;
+import com.mojang.authlib.properties.PropertyMap;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.User;
+//? if >=1.21.9 {
+import net.minecraft.world.entity.player.PlayerSkin;
+//?} else
+/*import net.minecraft.client.resources.PlayerSkin;*/
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import org.joml.Matrix4fc;
 import org.joml.Vector3fc;
@@ -68,6 +81,72 @@ public final class Compat {
         return RenderSystem.getDynamicUniforms().writeTransform(modelView, colorModulator, modelOffset, textureMatrix);
         //?} else
         /*return RenderSystem.getDynamicUniforms().writeTransform(modelView, colorModulator, modelOffset, textureMatrix, 1.0F);*/
+    }
+
+    // ---------------------------------------------------------------- players and accounts
+
+    // GameProfile is a record (name(), id(), properties()) from 1.21.9's authlib 7; before, getName() etc.
+
+    public static String profileName(GameProfile profile) {
+        //? if >=1.21.9 {
+        return profile.name();
+        //?} else
+        /*return profile.getName();*/
+    }
+
+    public static UUID profileId(GameProfile profile) {
+        //? if >=1.21.9 {
+        return profile.id();
+        //?} else
+        /*return profile.getId();*/
+    }
+
+    public static PropertyMap profileProperties(GameProfile profile) {
+        //? if >=1.21.9 {
+        return profile.properties();
+        //?} else
+        /*return profile.getProperties();*/
+    }
+
+    /** A player's skin texture. */
+    public static Identifier skinTexture(PlayerSkin skin) {
+        //? if >=1.21.9 {
+        return skin.body().texturePath();
+        //?} else
+        /*return skin.texture();*/
+    }
+
+    /** An offline account (the alt manager), "0" as its token. */
+    public static User offlineUser(String name, UUID id) {
+        //? if >=1.21.9 {
+        return new User(name, id, "0", Optional.of(""), Optional.of(""));
+        //?} else
+        /*return new User(name, id, "0", Optional.of(""), Optional.of(""), User.Type.LEGACY);*/
+    }
+
+    public static MinecraftSessionService sessionService() {
+        //? if >=1.21.9 {
+        return Minecraft.getInstance().services().sessionService();
+        //?} else
+        /*return Minecraft.getInstance().getMinecraftSessionService();*/
+    }
+
+    // ---------------------------------------------------------------- window and keys
+
+    /** The game window's GLFW handle. */
+    public static long window() {
+        //? if >=1.21.9 {
+        return Minecraft.getInstance().getWindow().handle();
+        //?} else
+        /*return Minecraft.getInstance().getWindow().getWindow();*/
+    }
+
+    /** Whether a keyboard key is held. */
+    public static boolean isKeyDown(int key) {
+        //? if >=1.21.9 {
+        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
+        //?} else
+        /*return InputConstants.isKeyDown(window(), key);*/
     }
 
     // ---------------------------------------------------------------- registries

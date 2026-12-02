@@ -103,7 +103,7 @@ public class PlayerESP extends Module {
         boolean showRole = elements.get("Role").isEnabled();
         boolean hidden = nameProtect.isEnabled() && nameProtect.hideFriends.isEnabled() && Minced.getInstance().getPartnerHandler().isFriend(player);
         // with Role on, the rank comes from the tab list below, so use the bare name (the display name already has the team prefix)
-        String playerName = hidden ? NameProtect.getCustomName(player) : showRole ? player.getGameProfile().name() : player.getDisplayName().getString();
+        String playerName = hidden ? NameProtect.getCustomName(player) : showRole ? Compat.profileName(player.getGameProfile()) : player.getDisplayName().getString();
         net.minecraft.client.multiplayer.PlayerInfo info = free.minced.primary.game.PlayerInfo.entry(player.getUUID());
         String role = showRole && !hidden ? free.minced.primary.game.PlayerInfo.roleLegacy(info) : "";
         String mode = elements.get("Game Mode").isEnabled() ? free.minced.primary.game.PlayerInfo.gameModeTag(info) : "";
