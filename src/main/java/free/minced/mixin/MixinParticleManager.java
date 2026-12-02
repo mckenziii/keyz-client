@@ -1,7 +1,13 @@
 package free.minced.mixin;
 import free.minced.Minced;
 import free.minced.modules.impl.misc.Optimization;
-import net.minecraft.client.particle.*;
+import net.minecraft.client.particle.BlockDustParticle;
+import net.minecraft.client.particle.CampfireSmokeParticle;
+import net.minecraft.client.particle.ExplosionLargeParticle;
+import net.minecraft.client.particle.FireworksSparkParticle;
+import net.minecraft.client.particle.Particle;
+import net.minecraft.client.particle.ParticleManager;
+import net.minecraft.client.particle.RainSplashParticle;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
