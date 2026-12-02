@@ -19,7 +19,7 @@ public class MixinKeyboard {
     @Inject(method = "keyPress", at = @At("HEAD"))
     //? if >=1.21.9 {
     private void onKey(long windowPointer, int action, KeyEvent input, CallbackInfo ci) {
-        int key = input.key();
+        int key = free.minced.compat.Keys.fromGame(input.key());
     //?} else {
     /*private void onKey(long windowPointer, int key, int scancode, int action, int modifiers, CallbackInfo ci) {
     *///?}

@@ -6,6 +6,9 @@ import com.mojang.blaze3d.buffers.GpuBufferSlice;
 //?}
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.authlib.GameProfile;
+//? if >=26.3 {
+/*import com.mojang.authlib.minecraft.SessionService;
+*///?} else
 import com.mojang.authlib.minecraft.MinecraftSessionService;
 import com.mojang.authlib.properties.PropertyMap;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -197,6 +200,10 @@ public final class Compat {
         /*return Minecraft.getInstance().options.renderDebug;*/
     }
 
+    // (authlib 10, from 26.3, calls it SessionService)
+    //? if >=26.3 {
+    /*public static SessionService sessionService() {
+    *///?} else
     public static MinecraftSessionService sessionService() {
         //? if >=1.21.9 {
         return Minecraft.getInstance().services().sessionService();
@@ -242,13 +249,30 @@ public final class Compat {
         /*return Minecraft.getInstance().getWindow().getWindow();*/
     }
 
-    /** Whether a keyboard key is held. */
+    /** Whether a keyboard key (a GLFW key code, see {@link Keys}) is held. */
     public static boolean isKeyDown(int key) {
-        //? if >=1.21.9 {
+        return Keys.isKeyDown(key);
+    }
+
+    /** Whether a key is held, by Minecraft's own key code (an SDL scancode from 26.3). */
+    public static boolean isGameKeyDown(int key) {
+        //? if >=26.3 {
+        /*return InputConstants.isKeyDown(key);
+        *///?} else if >=1.21.9 {
         return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
         //?} else
         /*return InputConstants.isKeyDown(window(), key);*/
     }
+
+    //? if >=1.21.9 {
+    /** A key event's scancode (26.3's SDL events carry the scancode as the key itself). */
+    public static int scancode(net.minecraft.client.input.KeyEvent event) {
+        //? if >=26.3 {
+        /*return event.key();
+        *///?} else
+        return event.scancode();
+    }
+    //?}
 
     // ---------------------------------------------------------------- inventory
 
@@ -328,7 +352,23 @@ public final class Compat {
         //?}
     }
 
+    /** The packet that swings your arm (26.3 replaced it with a hand-less "punch"). */
+    public static net.minecraft.network.protocol.Packet<?> swingPacket(net.minecraft.world.InteractionHand hand) {
+        //? if >=26.3 {
+        /*return net.minecraft.network.protocol.game.ServerboundPunchPacket.INSTANCE;
+        *///?} else
+        return new net.minecraft.network.protocol.game.ServerboundSwingPacket(hand);
+    }
+
     // ---------------------------------------------------------------- items and world
+
+    /** Whether an item is an axe (26.3 has no AxeItem class; axes are the items tagged as axes). */
+    public static boolean isAxe(net.minecraft.world.item.ItemStack stack) {
+        //? if >=26.3 {
+        /*return stack.is(net.minecraft.tags.ItemTags.AXES);
+        *///?} else
+        return stack.getItem() instanceof net.minecraft.world.item.AxeItem;
+    }
 
     /** A chunk position's x/z (a record from 26.1, public fields before). */
     public static int chunkX(net.minecraft.world.level.ChunkPos pos) {

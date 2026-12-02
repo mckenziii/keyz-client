@@ -56,9 +56,9 @@ public final class KeyPresser implements IHolder {
         InputConstants.Key bound = InputConstants.getKey(key.saveString());
         if (bound.getValue() < 0) return false;
         if (bound.getType() == InputConstants.Type.MOUSE) {
-            return GLFW.glfwGetMouseButton(Compat.window(), bound.getValue()) == GLFW.GLFW_PRESS;
+            return GLFW.glfwGetMouseButton(Compat.window(), free.minced.compat.Keys.mouseFromGame(bound.getValue())) == GLFW.GLFW_PRESS;
         }
-        return Compat.isKeyDown(bound.getValue());
+        return Compat.isKeyDown(free.minced.compat.Keys.fromGame(bound.getValue()));
     }
 
     /** Presses the hotbar key for {@code slot} (0-8), unless that slot is already selected. */

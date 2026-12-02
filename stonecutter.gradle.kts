@@ -71,5 +71,14 @@ stonecutter parameters {
             replace("gui.Gui.getMobEffectSprite", "gui.Hud.getMobEffectSprite")
             replace("EntityType.", "EntityTypes.")
         }
+        // 26.3 moved the GPU API out of blaze3d into com.mojang.renderpearl and replaced GLFW with SDL3
+        // (KeYZ's GLFW constants then come from free.minced.compat.GLFW, see Keys)
+        string(current.parsed >= "26.3") {
+            replace("org.lwjgl.glfw.GLFW", "free.minced.compat.GLFW")
+            replace("com.mojang.blaze3d.opengl.GlTexture", "com.mojang.renderpearl.backend.opengl.GlTexture")
+            replace("com.mojang.blaze3d.vertex.VertexFormat", "com.mojang.renderpearl.api.vertex.VertexFormat")
+            replace("com.mojang.blaze3d.PrimitiveTopology", "com.mojang.renderpearl.api.pipeline.PrimitiveTopology")
+            replace("com/mojang/blaze3d/buffers/GpuBufferSlice", "com/mojang/renderpearl/api/buffers/GpuBufferSlice")
+        }
     }
 }

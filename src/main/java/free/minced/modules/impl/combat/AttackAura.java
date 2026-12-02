@@ -28,7 +28,6 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -476,7 +475,7 @@ public class AttackAura extends Module {
     private boolean shieldBreaker() {
         int axe = -1;
         for (int i = 0; i < 36; ++i) {
-            if (mc.player.getInventory().getItem(i).getItem() instanceof AxeItem) {
+            if (free.minced.compat.Compat.isAxe(mc.player.getInventory().getItem(i))) {
                 axe = i;
             }
         }

@@ -12,7 +12,6 @@ import free.minced.systems.setting.impl.ModeSetting;
 import free.minced.systems.setting.impl.NumberSetting;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.ClickType;
@@ -145,7 +144,7 @@ public class ElytraUtils extends Module {
 
                 IHolder.sendSequencedPacket(id -> free.minced.compat.Compat.useItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
                 if (mode.is("Packet")) {
-                    IHolder.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                    IHolder.sendPacket(free.minced.compat.Compat.swingPacket(InteractionHand.MAIN_HAND));
                 }
 
                 IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
@@ -158,7 +157,7 @@ public class ElytraUtils extends Module {
 
             IHolder.sendSequencedPacket(id -> free.minced.compat.Compat.useItemPacket(InteractionHand.MAIN_HAND, id, mc.player.getYRot(), mc.player.getXRot()));
             if (mode.is("Packet")) {
-                IHolder.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                IHolder.sendPacket(free.minced.compat.Compat.swingPacket(InteractionHand.MAIN_HAND));
             }
 
             IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));

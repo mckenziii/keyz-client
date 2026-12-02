@@ -137,19 +137,19 @@ public class MainScreen extends Screen implements IHolder {
     //? if >=1.21.9 {
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled) {
-        click(click.x(), click.y(), click.button());
+        click(click.x(), click.y(), free.minced.compat.Keys.mouseFromGame(click.button()));
         return super.mouseClicked(click, doubled);
     }
 
     @Override // шорткаты
     public boolean keyPressed(KeyEvent input) {
-        altManagerElement.keyPressed(input.key(), input.scancode(), input.modifiers());
+        altManagerElement.keyPressed(free.minced.compat.Keys.fromGame(input.key()), free.minced.compat.Compat.scancode(input), free.minced.compat.Keys.modsFromGame(input.modifiers()));
         return super.keyPressed(input);
     }
 
     @Override
     public boolean charTyped(CharacterEvent input) {
-        altManagerElement.charTyped((char) input.codepoint(), free.minced.compat.Compat.modifiers(input));
+        altManagerElement.charTyped((char) input.codepoint(), free.minced.compat.Keys.modsFromGame(free.minced.compat.Compat.modifiers(input)));
         return super.charTyped(input);
     }
     //?} else {

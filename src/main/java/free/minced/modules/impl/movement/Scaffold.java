@@ -15,7 +15,6 @@ import free.minced.systems.setting.impl.BooleanSetting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -121,7 +120,7 @@ public class Scaffold extends Module {
 
             mc.gameMode.useItemOn(mc.player, prevItem == -2 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, bhr);
 
-            free.minced.primary.IHolder.sendPacket(new ServerboundSwingPacket(prevItem == -2 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND));
+            free.minced.primary.IHolder.sendPacket(free.minced.compat.Compat.swingPacket(prevItem == -2 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND));
 
             prevY = currentblock.position().getY();
 

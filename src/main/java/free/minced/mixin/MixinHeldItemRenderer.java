@@ -5,6 +5,10 @@ import free.minced.Minced;
 import free.minced.modules.impl.render.SwingAnimations;
 import free.minced.modules.impl.render.ViewModel;
 import net.minecraft.client.player.AbstractClientPlayer;
+// (26.3: FirstPersonHandsAndItemsRenderer, working from the player's render state)
+//? if >=26.3 {
+/*import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+*///?} else
 import net.minecraft.client.renderer.ItemInHandRenderer;
 //? if >=1.21.9 {
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -18,6 +22,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+//? if >=26.3 {
+/*@Mixin(FirstPersonHandsAndItemsRenderer.class)
+*///?} else
 @Mixin(ItemInHandRenderer.class)
 public abstract class MixinHeldItemRenderer {
 
@@ -25,7 +32,14 @@ public abstract class MixinHeldItemRenderer {
     /*@Inject(method = "submitArmWithItem", at = @At(value = "HEAD"), cancellable = true)
     *///?} else
     @Inject(method = "renderArmWithItem", at = @At(value = "HEAD"), cancellable = true)
-    private void onRenderItemHook(AbstractClientPlayer player, float tickDelta, float pitch, InteractionHand hand, float swingProgress, ItemStack item, float equipProgress, PoseStack matrices, /*? if >=1.21.9 {*/SubmitNodeCollector/*?} else {*//*MultiBufferSource*//*?}*/ orderedRenderCommandQueue, int light, CallbackInfo ci) {
+    //? if >=26.3 {
+    /*private void onRenderItemHook(net.minecraft.client.renderer.state.level.PlayerRenderState playerState, net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState handsState, float tickDelta, float pitch, InteractionHand hand, float swingProgress, ItemStack item, float equipProgress, PoseStack matrices, SubmitNodeCollector orderedRenderCommandQueue, int light, CallbackInfo ci) {
+        AbstractClientPlayer player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player == null) return;
+    *///?} else if >=1.21.9 {
+    private void onRenderItemHook(AbstractClientPlayer player, float tickDelta, float pitch, InteractionHand hand, float swingProgress, ItemStack item, float equipProgress, PoseStack matrices, SubmitNodeCollector orderedRenderCommandQueue, int light, CallbackInfo ci) {
+    //?} else
+    /*private void onRenderItemHook(AbstractClientPlayer player, float tickDelta, float pitch, InteractionHand hand, float swingProgress, ItemStack item, float equipProgress, PoseStack matrices, MultiBufferSource orderedRenderCommandQueue, int light, CallbackInfo ci) {*/
         // SwingAnimations' renderer also applies ViewModel; with both off, vanilla draws the item
         SwingAnimations swingAnimations = Minced.getInstance().getModuleHandler().get(SwingAnimations.class);
         boolean customRender = swingAnimations.isEnabled() || Minced.getInstance().getModuleHandler().get(ViewModel.class).isEnabled();

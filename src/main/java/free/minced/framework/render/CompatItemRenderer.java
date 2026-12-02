@@ -29,7 +29,12 @@ public final class CompatItemRenderer {
         if (stack.isEmpty() || !(renderMode instanceof ItemDisplayContext context) || !(queue instanceof SubmitNodeCollector commandQueue)) return;
         //?} else
         /*if (stack.isEmpty() || !(renderMode instanceof ItemDisplayContext context) || !(queue instanceof MultiBufferSource commandQueue)) return;*/
-        //? if >=1.21.5 {
+        // 26.3 dropped the first-person renderer's renderItem: resolve the item's model state and submit it
+        //? if >=26.3 {
+        /*net.minecraft.client.renderer.item.ItemStackRenderState state = new net.minecraft.client.renderer.item.ItemStackRenderState();
+        Minecraft.getInstance().getItemModelResolver().updateForLiving(state, stack, context, entity);
+        state.submit(matrices, commandQueue, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0);
+        *///?} else if >=1.21.5 {
         Minecraft.getInstance().gameRenderer.itemInHandRenderer.renderItem(entity, stack, context, matrices, commandQueue, light);
         //?} else
         /*Minecraft.getInstance().gameRenderer.itemInHandRenderer.renderItem(entity, stack, context, leftHanded, matrices, commandQueue, light);*/

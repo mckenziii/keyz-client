@@ -20,7 +20,7 @@ public class MixinMouse {
     //? if >=1.21.9 {
     @Inject(method = "onButton", at = @At("HEAD"))
     public void onMouseButtonHook(long window, MouseButtonInfo button, int action, CallbackInfo ci) {
-        int btn = button.button();
+        int btn = free.minced.compat.Keys.mouseFromGame(button.button());
     //?} else {
     /*@Inject(method = "onPress", at = @At("HEAD"))
     public void onMouseButtonHook(long window, int btn, int action, int mods, CallbackInfo ci) {

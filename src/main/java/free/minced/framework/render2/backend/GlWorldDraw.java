@@ -1,5 +1,9 @@
 package free.minced.framework.render2.backend;
 
+// (26.3 moved the OpenGL backend into com.mojang.renderpearl)
+//? if >=26.3 {
+/*import com.mojang.renderpearl.backend.opengl.GlStateManager;
+*///?} else
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import java.nio.ByteBuffer;

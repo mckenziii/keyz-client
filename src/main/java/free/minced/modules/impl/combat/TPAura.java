@@ -50,7 +50,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -283,7 +282,7 @@ public class TPAura extends Module {
     private boolean shieldBreaker() {
         int axe = -1;
         for (int i = 0; i < 9; ++i) {
-            if (mc.player.getInventory().getItem(i).getItem() instanceof AxeItem) {
+            if (free.minced.compat.Compat.isAxe(mc.player.getInventory().getItem(i))) {
                 axe = i;
             }
         }
