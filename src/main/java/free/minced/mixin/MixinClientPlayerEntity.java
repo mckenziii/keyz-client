@@ -36,9 +36,6 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayer {
     private Runnable postAction;
 
     @Shadow
-    public abstract float getViewXRot(float tickDelta);
-
-    @Shadow
     protected abstract void sendPosition();
 
     public MixinClientPlayerEntity(ClientLevel world, GameProfile profile) {
@@ -145,8 +142,11 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayer {
         if (event.isCancel()) info.cancel();
     }
 
-    // While riding: right before the rotation packet is built. (sendPacket ordinal 0 is the input packet in
+    // While riding: right before the rotation packet is built (26.3 sends the movement packets from sendChanges). (sendPacket ordinal 0 is the input packet in
     // 1.21.11, sent only when keys change, so queued rotations piled up and later snapped the camera.)
+    //? if >=26.3 {
+    /*@Inject(method = "sendChanges", at = @At(value = "NEW", target = "net/minecraft/network/protocol/game/ServerboundMovePlayerPacket$Rot"))
+    *///?} else
     @Inject(method = "tick", at = @At(value = "NEW", target = "net/minecraft/network/protocol/game/ServerboundMovePlayerPacket$Rot"))
     private void onTickHasVehicleBeforeSendPackets(CallbackInfo info) {
         Rotations.onSendMovementPacketsPre();
@@ -159,6 +159,9 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayer {
 
     // While riding: right after the rotation packet is sent, i.e. just before getRootVehicle(). (Anchored on
     // getRootVehicle rather than sendPacket, which NeoForge's mappings rename, so the hook works on every loader.)
+    //? if >=26.3 {
+    /*@Inject(method = "sendChanges", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getRootVehicle()Lnet/minecraft/world/entity/Entity;"))
+    *///?} else
     @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;getRootVehicle()Lnet/minecraft/world/entity/Entity;"))
     private void onTickHasVehicleAfterSendPackets(CallbackInfo info) {
         Rotations.onSendMovementPacketsPost();

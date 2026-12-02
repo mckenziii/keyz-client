@@ -147,7 +147,7 @@ public final class WorldUtils {
    public static void placeBlock(BlockHitResult blockHit, boolean swingHand) {
       InteractionResult result = CrystalPvP.mc.gameMode.useItemOn(CrystalPvP.mc.player, InteractionHand.MAIN_HAND, blockHit);
       if (result.consumesAction() && swingHand) {
-         CrystalPvP.mc.player.swing(InteractionHand.MAIN_HAND);
+         free.minced.compat.Compat.swing(CrystalPvP.mc.player, InteractionHand.MAIN_HAND);
       }
    }
 
@@ -229,7 +229,7 @@ public final class WorldUtils {
    public static void hitEntity(Entity entity, boolean swingHand) {
       CrystalPvP.mc.gameMode.attack(CrystalPvP.mc.player, entity);
       if (swingHand) {
-         CrystalPvP.mc.player.swing(InteractionHand.MAIN_HAND);
+         free.minced.compat.Compat.swing(CrystalPvP.mc.player, InteractionHand.MAIN_HAND);
       }
    }
 }

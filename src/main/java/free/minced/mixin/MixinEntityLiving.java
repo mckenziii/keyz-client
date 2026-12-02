@@ -48,6 +48,9 @@ public class MixinEntityLiving implements IEntityLiving {
         }
     }
 
+    //? if >=26.3 {
+    /*@Inject(method = "getModifiedSwingDuration", at = {@At("HEAD")}, cancellable = true)
+    *///?} else
     @Inject(method = "getCurrentSwingDuration", at = {@At("HEAD")}, cancellable = true)
     private void getArmSwingAnimationEnd(final CallbackInfoReturnable<Integer> info) {
         if (Minced.getInstance().getModuleHandler().get(SwingAnimations.class).isEnabled() && Minced.getInstance().getModuleHandler().get(SwingAnimations.class).slowAnimation.isEnabled())

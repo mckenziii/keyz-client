@@ -241,7 +241,7 @@ public final class CrystalUtil implements IHolder {
             return;
         }
         InteractionResult result = mc.gameMode.useItemOn(mc.player, hand, hit);
-        if (result.consumesAction()) mc.player.swing(hand);
+        if (result.consumesAction()) free.minced.compat.Compat.swing(mc.player, hand);
     }
 
     /** Hits an entity: through the attack key (aimed at it) or directly. */
@@ -251,6 +251,6 @@ public final class CrystalUtil implements IHolder {
             return;
         }
         mc.gameMode.attack(mc.player, entity);
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        free.minced.compat.Compat.swing(mc.player, InteractionHand.MAIN_HAND);
     }
 }

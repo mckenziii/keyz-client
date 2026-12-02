@@ -91,7 +91,7 @@ public class AutoAttack extends Module {
                     PlayerHandler.disableSprint();
                 }
                 mc.gameMode.attack(mc.player, ent);
-                mc.player.swing(InteractionHand.MAIN_HAND);
+                free.minced.compat.Compat.swing(mc.player, InteractionHand.MAIN_HAND);
                 delay = 10;
                 if (crit && isBeforeSprint) {
                     PlayerHandler.enableSprint();

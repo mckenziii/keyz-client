@@ -527,7 +527,7 @@ public final class SafeAnchor extends CrystalModule implements TickListener, Gam
       if (this.mc.player != null && this.mc.gameMode != null && hit != null) {
          if (this.mode.isMode(SafeAnchor.Mode.CAMERA)) {
             if (this.mc.gameMode.useItemOn(this.mc.player, InteractionHand.MAIN_HAND, hit).consumesAction()) {
-               this.mc.player.swing(InteractionHand.MAIN_HAND);
+               free.minced.compat.Compat.swing(this.mc.player, InteractionHand.MAIN_HAND);
             } else {
                this.mc.gameMode.useItem(this.mc.player, InteractionHand.MAIN_HAND);
             }

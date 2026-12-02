@@ -60,7 +60,7 @@ public class ContainerStealer extends Module {
                         if (mc.player.distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos())) > 39)
                             continue;
                         mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(be.getBlockPos()).add(MathHandler.random(-0.4f, 0.4f), 0.375, MathHandler.random(-0.4f, 0.4f)), Direction.UP, be.getBlockPos(), false));
-                        mc.player.swing(InteractionHand.MAIN_HAND);
+                        free.minced.compat.Compat.swing(mc.player, InteractionHand.MAIN_HAND);
                         break;
                     }
                 }

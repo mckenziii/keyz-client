@@ -508,7 +508,7 @@ public class AttackAura extends Module {
                     () -> {
                         if (shieldTarget.isAlive() && Compat.selectedSlot(mc.player.getInventory()) == hotbarSlot) {
                             mc.gameMode.attack(mc.player, shieldTarget);
-                            mc.player.swing(InteractionHand.MAIN_HAND);
+                            free.minced.compat.Compat.swing(mc.player, InteractionHand.MAIN_HAND);
                         }
                         KeyPresser.selectHotbar(prevSlot);
                     });
@@ -521,12 +521,12 @@ public class AttackAura extends Module {
 
             IHolder.sendPacket(new ServerboundSetCarriedItemPacket(bestEmptySlotH));
             mc.gameMode.attack(mc.player, target);
-            mc.player.swing(InteractionHand.MAIN_HAND);
+            free.minced.compat.Compat.swing(mc.player, InteractionHand.MAIN_HAND);
             IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
         } else {
             IHolder.sendPacket(new ServerboundSetCarriedItemPacket(axe));
             mc.gameMode.attack(mc.player, target);
-            mc.player.swing(InteractionHand.MAIN_HAND);
+            free.minced.compat.Compat.swing(mc.player, InteractionHand.MAIN_HAND);
             IHolder.sendPacket(new ServerboundSetCarriedItemPacket(Compat.selectedSlot(mc.player.getInventory())));
         }
         cpsLimit = 10;
@@ -568,7 +568,7 @@ public class AttackAura extends Module {
         cpsLimit = getCpsLimit();
 
         mc.gameMode.attack(mc.player, target);
-        mc.player.swing(InteractionHand.MAIN_HAND);
+        free.minced.compat.Compat.swing(mc.player, InteractionHand.MAIN_HAND);
 
         if (onlyCriticals.isEnabled() && shouldBackSprint) {
             PlayerHandler.enableSprint();

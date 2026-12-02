@@ -63,7 +63,7 @@ public final class AutoXP extends CrystalModule implements TickListener, ItemUse
 
                   InteractionResult result = this.mc.gameMode.useItem(this.mc.player, InteractionHand.MAIN_HAND);
                   if (result.consumesAction()) {
-                     this.mc.player.swing(InteractionHand.MAIN_HAND);
+                     free.minced.compat.Compat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                   }
 
                   this.clock = this.delay.getValueInt();

@@ -231,10 +231,15 @@ public final class GlobalChat implements IHolder {
         if (token == null || token.isBlank()) throw new IllegalStateException("no Mojang chat key (offline account?)");
         Minced.LOGGER.info("[GlobalChat] the game's chat key manager ({}) had no key, asking Mojang directly",
                 game == null ? "none" : game.getClass().getName());
+        // (authlib 10, from 26.3, has no stand-alone Yggdrasil service to ask; the game's key manager is the only source)
+        //? if >=26.3 {
+        /*throw new IllegalStateException("no Mojang chat key (the game has none for this account)");
+        *///?} else {
         var api = new com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService(mc.getProxy()).createUserApiService(token);
         return new net.minecraft.client.multiplayer.AccountProfileKeyPairManager(api, id, mc.gameDirectory.toPath()).prepareKeyPair()
                 .get(15, TimeUnit.SECONDS)
                 .orElseThrow(() -> new IllegalStateException("no Mojang chat key (offline account?)"));
+        //?}
     }
 
     /**

@@ -225,7 +225,7 @@ public final class Compat {
 
     /** Minecraft's options screen opened from {@code parent} (from 26.1 it also asks whether it's opened in game). */
     public static net.minecraft.client.gui.screens.Screen optionsScreen(net.minecraft.client.gui.screens.Screen parent) {
-        //? if >=26.1 {
+        //? if >=26.1 <26.3 {
         /*return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, Minecraft.getInstance().options, false);
         *///?} else if >=1.21 {
         return new net.minecraft.client.gui.screens.options.OptionsScreen(parent, Minecraft.getInstance().options);
@@ -350,6 +350,31 @@ public final class Compat {
         net.minecraft.ChatFormatting format = net.minecraft.ChatFormatting.getByName(color.serialize());
         return format != null && format.isColor() ? format : null;
         //?}
+    }
+
+    /**
+     * Swings an arm, which for you also tells the server (a swing packet; from 26.3 the swing needs an animation
+     * and the server is told with a "punch" when the swing starts, like vanilla does).
+     */
+    public static void swing(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.InteractionHand hand) {
+        //? if >=26.3 {
+        /*boolean started = entity.swing(hand, net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
+        var connection = Minecraft.getInstance().getConnection();
+        if (started && entity == Minecraft.getInstance().player && connection != null) {
+            connection.send(net.minecraft.network.protocol.game.ServerboundPunchPacket.INSTANCE);
+        }
+        *///?} else
+        entity.swing(hand);
+    }
+
+    /** Opens a web link in the system browser (26.3 moved this from Util's platform to Blaze3D). */
+    public static void openUri(java.net.URI uri) {
+        //? if >=26.3 {
+        /*com.mojang.blaze3d.Blaze3D.openUri(uri);
+        *///?} else if >=1.21.11 {
+        net.minecraft.util.Util.getPlatform().openUri(uri);
+        //?} else
+        /*net.minecraft.Util.getPlatform().openUri(uri);*/
     }
 
     /** The packet that swings your arm (26.3 replaced it with a hand-less "punch"). */

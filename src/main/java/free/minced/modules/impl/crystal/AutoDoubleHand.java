@@ -128,7 +128,7 @@ public final class AutoDoubleHand extends CrystalModule implements HudListener {
                            BlockPos playerBlockPos = new BlockPos(
                               (int)playerPos.x, (int)playerPos.y - (int)above, (int)playerPos.z
                            );
-                           if (this.mc.level.getBlockState(new BlockPos(playerBlockPos)).isAir()) {
+                           if (this.mc.level.getBlockState(playerBlockPos).isAir()) {
                               List<EndCrystal> crystals = this.nearbyCrystals();
                               ArrayList<Vec3> pos = new ArrayList<>();
                               crystals.forEach(e -> pos.add(e.position()));

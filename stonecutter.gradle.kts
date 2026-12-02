@@ -79,6 +79,8 @@ stonecutter parameters {
             replace("com.mojang.blaze3d.vertex.VertexFormat", "com.mojang.renderpearl.api.vertex.VertexFormat")
             replace("com.mojang.blaze3d.PrimitiveTopology", "com.mojang.renderpearl.api.pipeline.PrimitiveTopology")
             replace("com/mojang/blaze3d/buffers/GpuBufferSlice", "com/mojang/renderpearl/api/buffers/GpuBufferSlice")
+            // PoseStack takes rotations as rotate(Quaternionfc) from 26.3 (mulPose is for matrices only)
+            replace(".mulPose(Axis.", ".rotate(Axis.")
         }
     }
 }

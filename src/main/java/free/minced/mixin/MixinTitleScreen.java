@@ -31,7 +31,7 @@ public class MixinTitleScreen extends Screen {
             Minced.isOutdated = false; // ask once per launch
             mc.setScreen(new ConfirmScreen(
                     confirm -> {
-                        if (confirm) Util.getPlatform().openUri(URI.create(Minced.RELEASES));
+                        if (confirm) free.minced.compat.Compat.openUri(URI.create(Minced.RELEASES));
                         mc.setScreen(new TitleScreen());
                     },
                     Component.nullToEmpty(ChatFormatting.RED + "A newer version of KeYZ Client is out"), Component.nullToEmpty("Download it from the KeYZClient releases page"),

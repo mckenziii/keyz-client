@@ -131,7 +131,7 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
                                     && randomInt <= this.particleChance.getValue()
                                     && CrystalUtils.canPlaceCrystalClientAssumeObsidian(hit.getBlockPos())
                                     && hit.getDirection() == Direction.UP) {
-                                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                    free.minced.compat.Compat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                                  }
 
                                  this.placeClock = this.placeDelay.getValueInt();
@@ -154,7 +154,7 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
                                     }
 
                                     this.mc.gameMode.startDestroyBlock(hit.getBlockPos(), hit.getDirection());
-                                    this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                    free.minced.compat.Compat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                                     this.mc.gameMode.continueDestroyBlock(hit.getBlockPos(), hit.getDirection());
                                     this.breakClock = this.breakDelay.getValueInt();
                                  }
@@ -175,7 +175,7 @@ public final class AutoCrystal extends CrystalModule implements TickListener, It
                                     MouseSimulation.mouseClick(0);
                                  }
 
-                                 this.mc.player.swing(InteractionHand.MAIN_HAND);
+                                 free.minced.compat.Compat.swing(this.mc.player, InteractionHand.MAIN_HAND);
                                  this.breakClock = this.breakDelay.getValueInt();
                               }
 

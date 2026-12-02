@@ -75,7 +75,7 @@ public class NoClip extends Module {
                 InventoryHandler.switchTo(best_tool);
 
                 mc.gameMode.continueDestroyBlock(blockToBreak, mc.player.getDirection());
-                mc.player.swing(InteractionHand.MAIN_HAND);
+                free.minced.compat.Compat.swing(mc.player, InteractionHand.MAIN_HAND);
 
                 if (silent.isEnabled()) {
                     InventoryHandler.switchTo(prevItem);
