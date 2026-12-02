@@ -1,0 +1,159 @@
+package free.minced.framework.screens;
+
+import net.minecraft.text.LiteralText;
+import free.minced.compat.GuiMatrix;
+
+
+import free.minced.framework.screens.elements.AltManagerElement;
+
+
+import free.minced.framework.buttons.impl.TextButtonElement;
+import free.minced.primary.IHolder;
+import free.minced.compat.DrawContext;
+import free.minced.compat.ModernScreen;
+import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
+import net.minecraft.client.gui.screen.SettingsScreen;
+import net.minecraft.client.gui.screen.world.SelectWorldScreen;
+import net.minecraft.text.Text;
+import free.minced.framework.animation.normal.Animation;
+import free.minced.framework.animation.normal.Easing;
+import free.minced.framework.render.DrawHandler;
+import free.minced.framework.color.ClientColors;
+import free.minced.framework.font.Fonts;
+import free.minced.Minced;
+
+
+/**
+ * @author tuskevich
+ * @since 05.10.2023
+ */
+public class MainScreen extends ModernScreen implements IHolder {
+
+    public MainScreen() {
+        super(new LiteralText("MainScreen"));
+    }
+
+    // анимации
+    public static Animation initAnimation;
+    private Animation yTranslateAnimation;
+
+    // элементы
+    public static AltManagerElement altManagerElement;
+    // элементы
+    private TextButtonElement singlePlayerButton, multiPlayerButton, settingsButton, exitButton;
+
+
+    @Override
+    public void init() {
+
+        float elementX = 10;
+        float elementY = 7.5F;
+        float elementWidth = 100;
+        float elementHeight = 200;
+
+
+        // анимации
+        yTranslateAnimation = new Animation(Easing.EASE_IN_OUT_CUBIC, 400);
+        initAnimation = new Animation(Easing.EASE_OUT_EXPO, 300);
+
+        // кнопки
+        float buttonWidth = 90;
+        float buttonHeight = 20;
+        float buttonSpacing = 5;
+        float buttonY = sr.getScaledHeight().floatValue() / 2f - buttonHeight; // не делим на два потому что кнопки будут в два ряда
+        float buttonX = sr.getScaledWidth().floatValue() / 2f - buttonWidth / 2f;
+
+        this.singlePlayerButton = new TextButtonElement(buttonX, buttonY, buttonWidth, buttonHeight, () -> mc.setScreen(new SelectWorldScreen(this)), "Singleplayer");
+
+        this.multiPlayerButton = new TextButtonElement(buttonX, buttonY + buttonHeight + buttonSpacing, buttonWidth, buttonHeight, () -> mc.setScreen(new MultiplayerScreen(this)), "Multiplayer");
+
+        this.settingsButton = new TextButtonElement(buttonX, buttonY + buttonSpacing * 2 + buttonHeight * 2, buttonWidth, buttonHeight, () -> altManagerElement.setDisplayingElement(true), "AltManager");
+
+        this.exitButton = new TextButtonElement(buttonX, buttonY + buttonSpacing * 3 + buttonHeight * 3, buttonWidth, buttonHeight, () ->  mc.setScreen(new SettingsScreen(this, mc.options)), "Settings");
+
+        // элементы
+        float altManagerWidth = 200;
+        float altManagerHeight = 150;
+        altManagerElement = new AltManagerElement(sr.getScaledWidth().floatValue() / 2f - altManagerWidth / 2f, sr.getScaledHeight().floatValue() / 2f - altManagerHeight / 2f, altManagerWidth, altManagerHeight);
+        altManagerElement.init();
+
+        super.init();
+    }
+
+
+    @Override
+    public void render(DrawContext pPoseStack, int pMouseX, int pMouseY, float pPartialTick) {
+        // prevent rendering during splash overlay (GL context not ready)
+        try {
+            if (!free.minced.framework.render.RenderSystemCompat.isOnRenderThread()) {
+                super.render(pPoseStack, pMouseX, pMouseY, pPartialTick);
+                return;
+            }
+        } catch (Throwable ignored) {
+            super.render(pPoseStack, pMouseX, pMouseY, pPartialTick);
+            return;
+        }
+
+        // обновляем анимации
+        initAnimation.setDuration(2500);
+        initAnimation.run(1);
+        yTranslateAnimation.run(altManagerElement.isDisplayingElement() ? 1 : 0);
+
+        // бэкграунд - use DrawContext.fill() as fallback
+        int bgColor = ClientColors.getBrighterBackgroundColor().getRGB();
+        pPoseStack.fill(0, 0, width, height, bgColor);
+
+        // затемняем бэкграунд
+        pPoseStack.fill(0, 0, width, height, ClientColors.BLACK.withAlpha(75).getRGB());
+
+        Fonts.UNBOUNDED_BOLD.drawCenteredString(GuiMatrix.of(pPoseStack), Minced.NAME, width / 2f, height / 2f - 30 - 15 / 2f, ClientColors.getFontColor().getRGB());
+
+        // кнопки
+        singlePlayerButton.draw(pPoseStack, pMouseX, pMouseY);
+        multiPlayerButton.draw(pPoseStack, pMouseX, pMouseY);
+        settingsButton.draw(pPoseStack, pMouseX, pMouseY);
+        exitButton.draw(pPoseStack, pMouseX, pMouseY);
+
+        altManagerElement.render(pPoseStack, pMouseX, pMouseY);
+
+        // super.render(pPoseStack, pMouseX, pMouseY, pPartialTick);
+    }
+
+
+    // Input: 1.21.9+ hands screens event objects, older versions raw numbers; both go to click / key / typed.
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        click(mouseX, mouseY, button);
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override // шорткаты
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        altManagerElement.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        altManagerElement.charTyped(codePoint, modifiers);
+        return super.charTyped(codePoint, modifiers);
+    }
+
+    private void click(double mouseX, double mouseY, int button) {
+        altManagerElement.mouseClicked(mouseX, mouseY, button);
+
+        // регистрируем нажатия по кнопкам
+        if (!altManagerElement.isDisplayingElement()) {
+            singlePlayerButton.mouseClicked(mouseX, mouseY, button);
+            multiPlayerButton.mouseClicked(mouseX, mouseY, button);
+            settingsButton.mouseClicked(mouseX, mouseY, button);
+            exitButton.mouseClicked(mouseX, mouseY, button);
+        }
+    }
+
+    @Override // для того чтобы при нажатии ESCAPE анимации не сбрасывались
+    public boolean shouldCloseOnEsc() {
+        return true;
+    }
+
+}

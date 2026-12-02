@@ -1,0 +1,80 @@
+{
+	"schemaVersion": 1,
+	"id": "keyz-client",
+	"version": "${version}",
+	"icon": "icon.png",
+	"name": "KeYZ Client",
+	"description": "KeYZ Client - a Fabric utility mod (based on Minced, GPLv3), for Minecraft ${minecraft} on Legacy Fabric",
+	"authors": [
+		{ "name": "etc1337", "contact": { "discord": "etc1337" } },
+		{ "name": "tuskevich", "contact": { "discord": "tusky1337" } }
+	],
+	"license": "GNU General Public License v3.0",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"free.minced.platform.FabricEntry"
+		]
+	},
+	"mixins": [
+		"minced.mixins.json",
+		"minced-combat.mixins.json",
+		"minced-crystal.mixins.json",
+		"minced-movement.mixins.json",
+		"minced-render.mixins.json",
+		"minced-misc.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.15",
+		"minecraft": "${minecraft}"
+	},
+	"custom": {
+		"loom:injected_interfaces": {
+		   "net/minecraft/class_864": [
+		      "free/minced/compat/inject/IEntity"
+		   ],
+		   "net/minecraft/class_1699": [
+		      "free/minced/compat/inject/ILivingEntity"
+		   ],
+		   "net/minecraft/class_988": [
+		      "free/minced/compat/inject/IPlayerEntity"
+		   ],
+		   "net/minecraft/class_1600": [
+		      "free/minced/compat/inject/IMinecraftClient"
+		   ],
+		   "net/minecraft/class_1150": [
+		      "free/minced/compat/inject/IWorld"
+		   ],
+		   "net/minecraft/class_1071": [
+		      "free/minced/compat/inject/IItemStack"
+		   ],
+		   "net/minecraft/class_236": [
+		      "free/minced/compat/inject/IVec3d"
+		   ],
+		   "net/minecraft/class_231": [
+		      "free/minced/compat/inject/IBox"
+		   ],
+		   "net/minecraft/class_234": [
+		      "free/minced/compat/inject/IHitResult"
+		   ],
+		   "net/minecraft/class_477": [
+		      "free/minced/compat/inject/IInteractionManager"
+		   ],
+		   "net/minecraft/class_1845": [
+		      "free/minced/compat/inject/INetworkHandler"
+		   ],
+		   "net/minecraft/class_987": [
+		      "free/minced/compat/inject/IInventory"
+		   ],
+		   "net/minecraft/class_861": [
+		      "free/minced/compat/inject/IStatusEffectInstance"
+		   ],
+		   "net/minecraft/class_347": [
+		      "free/minced/compat/inject/IGameOptions"
+		   ],
+		   "net/minecraft/class_327": [
+		      "free/minced/compat/inject/IKeyBinding"
+		   ]
+		}
+	}
+}

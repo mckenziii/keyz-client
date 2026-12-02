@@ -1,0 +1,141 @@
+package free.minced.modules.impl.combat;
+
+// the offhand is 1.9+, so there's no AutoSwap on 1.8.9
+//? if >=1.12 {
+
+import free.minced.compat.Compat;
+
+import free.minced.events.Event;
+import free.minced.events.impl.input.binds.InputEvent;
+import free.minced.modules.Module;
+import free.minced.modules.api.ModuleCategory;
+import free.minced.modules.api.ModuleDescriptor;
+import free.minced.primary.IHolder;
+import free.minced.primary.chat.ChatHandler;
+import free.minced.primary.game.KeyPresser;
+import free.minced.primary.game.PlayerHandler;
+import free.minced.systems.setting.impl.BindSetting;
+import free.minced.systems.setting.impl.BooleanSetting;
+import free.minced.systems.setting.impl.ModeSetting;
+import net.minecraft.item.Item;
+import net.minecraft.item.Items;
+import net.minecraft.network.packet.c2s.play.GuiCloseC2SPacket;
+import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
+import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
+import free.minced.compat.SlotActionType;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Direction;
+
+@ModuleDescriptor(name = "AutoSwap", category = ModuleCategory.COMBAT)
+public class AutoSwap extends Module {
+    private final ModeSetting swapMode = new ModeSetting("Swap Mode", this, "Keys", "Keys", "Window", "ViaVersion 1.17+", "Pick");
+
+    private final BindSetting bindSetting = new BindSetting("Key for swap", this, 0);
+    private final BooleanSetting takeIfEmpty = new BooleanSetting("Take If Empty", this, false);
+
+    public final ModeSetting firstItem = new ModeSetting("First item", this, "Firework Star", "Firework Star",
+            "Totem of Undying", "Head", "Golden Apple", "Shield");
+
+    public final ModeSetting secondItem = new ModeSetting("Second item", this, "Firework Star", "Firework Star",
+            "Totem of Undying", "Head", "Golden Apple", "Shield");
+
+    @Override
+    public void onEvent(Event event) {
+        if (event instanceof InputEvent inputEvent) {
+            if (inputEvent.getButtonOrKey() == bindSetting.getKey()) {
+                if (firstItem.getCurrentMode().equals(secondItem.getCurrentMode())) {
+                    ChatHandler.display("Один и тот же предмет нельзя свапать =)");
+                    return;
+                }
+
+                Item item = mc.player.getOffHandStack().getItem();
+
+                if (item == getItem(firstItem.getCurrentMode())) {
+                    swapItem(getItem(secondItem.getCurrentMode()));
+                } else if (item == getItem(secondItem.getCurrentMode())) {
+                    swapItem(getItem(firstItem.getCurrentMode()));
+                } else {
+                    if (takeIfEmpty.isEnabled()) {
+                        swapItem(getItem(firstItem.getCurrentMode()));
+                    }
+                }
+            }
+        }
+    }
+
+    private Item getItem(String itemName) {
+        return switch (itemName) {
+            case "Firework Star" -> Items.FIREWORK_CHARGE;
+            case "Totem of Undying" -> Items.TOTEM_OF_UNDYING;
+            case "Head" -> Items.SKULL;
+            case "Golden Apple" -> Items.GOLDEN_APPLE;
+            case "Shield" -> Items.SHIELD;
+            default -> Items.AIR;
+        };
+    }
+    private void swapItem(Item item) {
+        int itemSlot = PlayerHandler.findItemSlot(item);
+
+        if (itemSlot == -1) {
+            return;
+        }
+
+        if (mc.player.getOffHandStack().getItem() != item) {
+            swapItem(itemSlot);
+        }
+    }
+    public static int findNearestCurrentItem() {
+        int i = Compat.selectedSlot(mc.player.getInventory());
+        if (i == 8) return 7;
+        if (i == 0) return 1;
+        return i - 1;
+    }
+    public void swapItem(int slot) {
+        if (swapMode.is("Keys")) {
+            swapWithKeys(slot);
+            return;
+        }
+        if (swapMode.is("Window")) {
+            AutoTotem.windowSwapToOffhand(slot);
+        }
+        if (swapMode.is("ViaVersion 1.17+")) {
+            mc.interactionManager.clickSlot(mc.player.openScreenHandler.syncId, slot, 40, SlotActionType.SWAP, mc.player);
+            IHolder.sendPacket(new GuiCloseC2SPacket(mc.player.openScreenHandler.syncId));
+        }
+        if (swapMode.is("Pick")) {
+            int nearestSlot = findNearestCurrentItem();
+
+            int prevCurrentItem = Compat.selectedSlot(mc.player.getInventory());
+
+            mc.interactionManager.clickSlot(mc.player.openScreenHandler.syncId, slot, nearestSlot, SlotActionType.SWAP, mc.player);
+
+            IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(nearestSlot));
+            IHolder.sendPacket(new PlayerActionC2SPacket(PlayerActionC2SPacket.Action.SWAP_HELD_ITEMS, BlockPos.ORIGIN, Direction.DOWN));
+            IHolder.sendPacket(new UpdateSelectedSlotC2SPacket(prevCurrentItem));
+
+        }
+    }
+
+    // Hotbar key for the item's slot + the swap-hands key, then the old slot's key.
+    private void swapWithKeys(int slot) {
+        if (slot < 0 || !KeyPresser.canPress() || KeyPresser.isBusy()) return;
+        int prevSlot = Compat.selectedSlot(mc.player.getInventory());
+        int hotbarSlot;
+        if (slot >= 36 && slot <= 44) {
+            hotbarSlot = slot - 36;
+        } else {
+            // in the main inventory: a swap click moves it to the hotbar, like pressing that number over it
+            hotbarSlot = findNearestCurrentItem();
+            mc.interactionManager.clickSlot(mc.player.openScreenHandler.syncId, slot, hotbarSlot, SlotActionType.SWAP, mc.player);
+        }
+        // F goes one tick after the hotbar key: the game sends the swap at once but tells the server
+        // about the new slot only at the start of the next tick, so the same tick would swap the old slot
+        KeyPresser.sequence(
+                () -> KeyPresser.selectHotbar(hotbarSlot),
+                () -> KeyPresser.press(mc.options.getSwapHandsKey()),
+                () -> KeyPresser.selectHotbar(prevSlot));
+    }
+
+
+}
+//?}

@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "free.minced.mixin.movement",
+	"compatibilityLevel": "JAVA_8",
+	"client": [
+		"MixinClientPlayerNoSlow",
+		"MixinPlayerEntityKeepSprint",
+		"MixinTickTrackerTimer",
+		"MixinWorldNoClip"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

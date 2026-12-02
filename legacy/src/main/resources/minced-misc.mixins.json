@@ -1,0 +1,24 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "free.minced.mixin.misc",
+	"compatibilityLevel": "JAVA_8",
+	"client": [
+		"MinecraftClientCameraAccessor",
+		"MixinClientBrandRetriever",
+		"MixinClientPlayNetworkHandler",
+		"MixinClientPlayerEntity",
+		"MixinClientPlayerInteractionManager",
+		"MixinEntity",
+		"MixinGameRenderer",
+		"MixinHandledScreen",
+		"MixinInGameHud",
+		"MixinItemEntityRenderer",
+		"MixinParticleManager",
+		"MixinPlayerEntity",
+		"MixinTextRenderer"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

@@ -1,0 +1,106 @@
+package free.minced.systems.command.impl;
+
+import free.minced.systems.macros.MacrosHandler;
+import free.minced.Minced;
+import free.minced.primary.chat.ChatHandler;
+import free.minced.primary.other.KeyHandler;
+import free.minced.systems.command.Command;
+import free.minced.systems.command.api.CommandInfo;
+import free.minced.systems.macros.Macros;
+
+import java.util.Arrays;
+import net.minecraft.util.Formatting;
+
+@CommandInfo(name = "Macros", description = "Macros management", aliases = {"macro", "macros"})
+public class MacrosCommand extends Command {
+    @Override
+    public void execute(String[] args) {
+        if (args.length == 1) {
+            sendErrorMessage();
+        } else {
+            switch (args[1].toLowerCase()) {
+                case "add" -> addMacros(args);
+                case "remove", "del", "delete" -> removeMacros(args);
+                case "list" -> displayMacrosList();
+                case "clear" -> clearMacrosList();
+            }
+        }
+    }
+
+    public void clearMacrosList() {
+        MacrosHandler.macrosList.clear();
+        ChatHandler.display("The list of macros has been cleared!");
+        Minced.getInstance().getConfigHandler().saveAutoCfg();
+    }
+
+    public void displayMacrosList() {
+
+        if (MacrosHandler.macrosList.isEmpty()) {
+            ChatHandler.display("Macros list is empty :(");
+        } else {
+            for (Macros macros : MacrosHandler.macrosList) {
+                ChatHandler.display(Formatting.GRAY + String.valueOf(Formatting.BOLD) + "> " + Formatting.WHITE + String.format("%s [%s]: %s", 
+                        Formatting.GRAY + macros.getName() + Formatting.RESET,
+                        KeyHandler.getKeyboardKey(macros.getKey()),
+                        Formatting.GRAY + macros.getMessage() + Formatting.RESET));
+            }
+        }
+    }
+
+    public void removeMacros(String[] args) {
+
+
+        if (args.length != 3) {
+            sendErrorMessage();
+        } else {
+            String name = args[2];
+            Macros macros = Minced.getInstance().getMacrosHandler().get(name);
+
+            if (macros == null) {
+                ChatHandler.display(String.format("A macro with the name %s was not found!", name));
+            } else {
+                MacrosHandler.macrosList.remove(macros);
+                ChatHandler.display(String.format("Macro %s was deleted!", name));
+                Minced.getInstance().getConfigHandler().saveAutoCfg();
+            }
+        }
+    }
+
+    public void addMacros(String[] args) {
+
+
+        if (args.length < 5) {
+            sendErrorMessage();
+        } else {
+
+            String name = args[2];
+            String keyName = args[3];
+            String message = String.join(" ", Arrays.copyOfRange(args, 4, args.length));
+
+            int key = KeyHandler.getKeyIndex(keyName);
+
+            // key exists check
+            if (key == - 1) {
+                ChatHandler.display(String.format("Кнопки с именем %s не существует!", name));
+                return;
+            }
+
+            Macros macros = new Macros(name, key, message);
+            if (Minced.getInstance().getMacrosHandler().get(macros.getName()) != null) {
+                ChatHandler.display(String.format("Макрос %s уже существует!", name));
+            } else {
+                MacrosHandler.macrosList.add(macros);
+                ChatHandler.display(String.format("Макрос %s был добавлен!", name));
+                Minced.getInstance().getConfigHandler().saveAutoCfg();
+            }
+        }
+    }
+
+    public void sendErrorMessage() {
+        error();
+        ChatHandler.display(Formatting.GRAY + ".macros add " + Formatting.WHITE + "<name> <key> <message>");
+        ChatHandler.display(Formatting.GRAY + ".macros remove/del/delete " + Formatting.WHITE + "<name>");
+        ChatHandler.display(Formatting.GRAY + ".macros list");
+        ChatHandler.display(Formatting.GRAY + ".macros clear");
+    }
+}

@@ -1,0 +1,8 @@
+.gradle/
+build/
+run/
+versions/*/run/
+versions/*/build/
+versions/*/.gradle/
+tools/*.log
+tools/*-errsum.txt

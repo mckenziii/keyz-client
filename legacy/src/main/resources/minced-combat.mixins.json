@@ -1,0 +1,17 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "free.minced.mixin.combat",
+	"compatibilityLevel": "JAVA_8",
+	"client": [
+		"MixinEntityHitBox",
+		"MixinFireworkRocketElytra",
+		"MixinGameRendererReach",
+		"MixinInteractionManagerCombat",
+		"MixinLivingEntityBackTrack",
+		"MixinOtherClientPlayerResolver"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

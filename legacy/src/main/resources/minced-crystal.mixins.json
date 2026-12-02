@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"minVersion": "0.8",
+	"package": "free.minced.mixin.crystal",
+	"compatibilityLevel": "JAVA_8",
+	"client": [
+		"CrystalBlockMixin",
+		"CrystalClientPlayerEntityMixin",
+		"CrystalMinecraftClientMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

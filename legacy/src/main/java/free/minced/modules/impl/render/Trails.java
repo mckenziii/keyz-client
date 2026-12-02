@@ -1,0 +1,111 @@
+package free.minced.modules.impl.render;
+
+import free.minced.compat.Vertex;
+import free.minced.events.Event;
+import free.minced.events.impl.player.UpdatePlayerEvent;
+import free.minced.events.impl.render.Render3DEvent;
+import free.minced.framework.color.ClientColors;
+import free.minced.modules.Module;
+import free.minced.modules.api.ModuleCategory;
+import free.minced.modules.api.ModuleDescriptor;
+import free.minced.primary.math.MathHandler;
+import free.minced.systems.SharedClass;
+import free.minced.systems.setting.impl.BooleanSetting;
+import java.awt.*;
+import java.util.ArrayList;
+import net.minecraft.client.render.BufferBuilder;
+import org.joml.Matrix4f;
+
+import static free.minced.framework.color.ColorHandler.injectAlpha;
+import static free.minced.modules.impl.render.BlowParticles.interpolatePos;
+
+/** A short glowing trail of particles behind you. */
+@ModuleDescriptor(name = "Trails", category = ModuleCategory.RENDER)
+public class Trails extends Module {
+    public final BooleanSetting Glow = new BooleanSetting("Glow", this, true);
+
+    private final ArrayList<ParticleBase> particles = new ArrayList<>();
+
+    @Override
+    public void onEvent(Event e) {
+        if (e instanceof UpdatePlayerEvent) {
+            particles.removeIf(ParticleBase::tick);
+            if (mc.player == null) return;
+
+            for (int j = 0; j < 15; j++) {
+                float posX = (float) (mc.player.getX());
+                float posY = (float) (mc.player.getY() + 0.19);
+                float posZ = (float) (mc.player.getZ());
+
+                particles.add(new ParticleBase(posX, posY, posZ,
+                        MathHandler.randomize(-0.05f, 0.05f),
+                        0,
+                        MathHandler.randomize(-0.05f, 0.05f)));
+            }
+        }
+        if (e instanceof Render3DEvent) {
+            if (particles.isEmpty() || mc.player == null) return;
+            BufferBuilder buffer = RenderCompat.beginBillboards(Glow.isEnabled() ? SharedClass.FIRE_FLIES_LOCATION : SharedClass.GLOW_LOCATION);
+            particles.forEach(p -> p.render(buffer));
+            RenderCompat.endBillboards();
+        }
+    }
+
+    public class ParticleBase {
+
+        protected float prevposX;
+        protected float prevposY;
+        protected float prevposZ;
+        protected float posX;
+        protected float posY;
+        protected float posZ;
+        protected final float motionX;
+        protected final float motionY;
+        protected final float motionZ;
+        protected int age;
+        protected final int maxAge;
+
+        public ParticleBase(float posX, float posY, float posZ, float motionX, float motionY, float motionZ) {
+            this.posX = posX;
+            this.posY = posY;
+            this.posZ = posZ;
+            prevposX = posX;
+            prevposY = posY;
+            prevposZ = posZ;
+            this.motionX = motionX;
+            this.motionY = motionY;
+            this.motionZ = motionZ;
+            age = 25;
+            maxAge = 25;
+        }
+
+        public boolean tick() {
+            age -= 2;
+
+            if (age < 0)
+                return true;
+
+            prevposX = posX;
+            prevposY = posY;
+            prevposZ = posZ;
+
+            posX += motionX;
+            posY += motionY;
+            posZ += motionZ;
+
+            return false;
+        }
+
+        public void render(BufferBuilder bufferBuilder) {
+            Color color1 = ClientColors.getTheme().getSecondColor();
+            Color color2 = ClientColors.getTheme().getSecondColor();
+
+            Matrix4f matrix1 = interpolatePos(prevposX, prevposY, prevposZ, posX, posY, posZ);
+
+            Vertex.addUv(bufferBuilder, matrix1, 0, -0.25F, 0, 0f, 1f, injectAlpha(color2, 255).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, -0.25F, -0.25F, 0, 1f, 1f, injectAlpha(color1, 255).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, -0.25F, 0, 0, 1f, 0, injectAlpha(color2, 255).getRGB());
+            Vertex.addUv(bufferBuilder, matrix1, 0, 0, 0, 0, 0, injectAlpha(color1, 255).getRGB());
+        }
+    }
+}
