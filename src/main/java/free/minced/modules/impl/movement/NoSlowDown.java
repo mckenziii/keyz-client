@@ -1,7 +1,6 @@
 package free.minced.modules.impl.movement;
 
 
-
 import free.minced.systems.setting.impl.NumberSetting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;

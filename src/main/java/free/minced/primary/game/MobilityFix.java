@@ -1,6 +1,5 @@
 package free.minced.primary.game;
 
-
 import free.minced.Minced;
 import free.minced.events.impl.input.EventKeyboardInput;
 import free.minced.events.impl.mobility.EventFixVelocity;

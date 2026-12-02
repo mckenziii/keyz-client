@@ -1,7 +1,6 @@
 package free.minced.modules.impl.combat;
 
 
-
 import free.minced.Minced;
 import free.minced.events.Event;
 import free.minced.events.impl.player.UpdatePlayerEvent;

@@ -1,7 +1,6 @@
 package free.minced.modules.impl.display.hud.impl;
 
 
-
 import free.minced.modules.impl.misc.NameProtect;
 import free.minced.Minced;
 import free.minced.events.Event;

@@ -1,7 +1,6 @@
 package free.minced.framework.screens;
 
 
-
 import free.minced.framework.screens.elements.AltManagerElement;
 
 

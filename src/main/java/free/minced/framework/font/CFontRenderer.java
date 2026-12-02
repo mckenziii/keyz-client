@@ -1,6 +1,5 @@
 package free.minced.framework.font;
 
-
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.chars.Char2IntArrayMap;
