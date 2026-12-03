@@ -130,11 +130,11 @@ public class Minced {
     }
 
     /**
-     * Is version {@code a} (like "1.2") newer than {@code b}?
+     * Is version {@code a} (like "1.2") newer than {@code b}? The "+1.12.2" Minecraft part of a jar's version is ignored.
      */
     private static boolean isNewer(String a, String b) {
-        String[] x = a.split("\\.");
-        String[] y = b.split("\\.");
+        String[] x = a.split("\\+")[0].split("\\.");
+        String[] y = b.split("\\+")[0].split("\\.");
         for (int i = 0; i < Math.max(x.length, y.length); i++) {
             int p = i < x.length ? parseOr0(x[i]) : 0;
             int q = i < y.length ? parseOr0(y[i]) : 0;
